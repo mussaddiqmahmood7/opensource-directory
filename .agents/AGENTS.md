@@ -1,0 +1,22 @@
+# Device Management Workspace Rules
+
+These rules apply universally to all tasks in this project. You MUST follow them strictly.
+
+## 1. Documentation-First & Dual-Read Approach
+Before writing any code or making architectural changes, you MUST:
+1. **Read `docs/project-tree.md`**: To see the Master Map of all files and folders in the project.
+2. **Read `docs/modules/[module-name].md`**: To find the strict Dependency Tracking summary (`Uses` / `Used By`) for the specific component you are about to modify. This ensures you know exactly which other files rely on this code before you change it.
+
+## 2. File Size constraint
+No single file (code or markdown) should exceed **300 lines**. If a file grows beyond 300 lines, you must refactor it into smaller, logically divided modules/components, and register the new files in the corresponding module documentation.
+
+## 3. Architecture (Feature-Sliced Design)
+- **Module Isolation**: Everything belongs to a specific domain module (e.g., Auth, Devices) or the `Shared` module.
+- **Business Logic**: Must be isolated per module. Business logic functions or state management are strictly tied to their module and MUST NOT be reused across different modules.
+
+## 4. Standardized Styling
+- Always use **Tailwind CSS**.
+- The theme of the whole website must be standardized (consistent heading sizes, weights, body text, sub-headings). Avoid complex, unnecessary Tailwind logic. Keep styling simple, robust, and completely consistent.
+
+> [!TIP]
+> If you are tasked with creating a new file or updating an existing one, use the `documentation_manager` skill to handle the documentation updates properly.
