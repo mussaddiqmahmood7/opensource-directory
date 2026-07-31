@@ -1,6 +1,6 @@
 ---
 name: documentation_manager
-description: Triggers when updating or creating documentation files in the `docs/` directory, specifically `project-tree.md` or files inside `docs/modules/`.
+description: Triggers when updating or creating documentation files in the `docs/` directory, specifically `PROJECT-DESCRIPTION.md`, `project-tree.md`, or files inside `docs/modules/`.
 ---
 
 # Documentation Manager Skill
@@ -8,6 +8,7 @@ description: Triggers when updating or creating documentation files in the `docs
 When you are updating the `docs/` directory, follow these strict rules to ensure perfect Dependency Tracking:
 
 ## 1. Documentation Structure
+- `docs/PROJECT-DESCRIPTION.md`: The main project overview. Contains goals, feature details, and how things work. Update this when requirements or goals change.
 - `docs/project-tree.md`: The Master Directory Map. This just lists the folders and files that exist.
 - `docs/modules/[module-name].md`: Contains the detailed documentation for a specific domain module (e.g., Auth, Devices, Shared). Everything belonging to a module goes into its respective file.
 

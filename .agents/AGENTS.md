@@ -4,8 +4,9 @@ These rules apply universally to all tasks in this project. You MUST follow them
 
 ## 1. Documentation-First & Dual-Read Approach
 Before writing any code or making architectural changes, you MUST:
-1. **Read `docs/project-tree.md`**: To see the Master Map of all files and folders in the project.
-2. **Read `docs/modules/[module-name].md`**: To find the strict Dependency Tracking summary (`Uses` / `Used By`) for the specific component you are about to modify. This ensures you know exactly which other files rely on this code before you change it.
+1. **Read `docs/PROJECT-DESCRIPTION.md`**: To understand the project goals, features, and what we are building. If you are confused about any feature or how it works, check this file first.
+2. **Read `docs/project-tree.md`**: To see the Master Map of all files and folders in the project.
+3. **Read `docs/modules/[module-name].md`**: To find the strict Dependency Tracking summary (`Uses` / `Used By`) for the specific component you are about to modify. This ensures you know exactly which other files rely on this code before you change it.
 
 ## 2. File Size constraint
 No single file (code or markdown) should exceed **300 lines**. If a file grows beyond 300 lines, you must refactor it into smaller, logically divided modules/components, and register the new files in the corresponding module documentation.
