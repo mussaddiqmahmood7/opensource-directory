@@ -6,16 +6,65 @@ The AI uses this to understand what files exist in the project.
 *(Note: AI will add paths to this map as files are created).*
 
 ## 📂 app/
-*(Empty - add pages here)*
+- `app/layout.tsx` — Root layout (Geist fonts, metadata)
+- `app/page.tsx` — Default Next.js homepage (to be replaced in Phase 2)
+- `app/globals.css` — Global styles (Tailwind v4 + Shadcn theme variables)
+- `app/favicon.ico` — Favicon
 
 ## 📂 components/
-*(Empty - add global components here)*
+- `components/ui/button.tsx` — Shadcn Button component
 
 ## 📂 lib/
-*(Empty - add utilities here)*
+- `lib/utils.ts` — Shadcn utility (cn function)
 
-## 📂 features/
-*(Empty - add module-specific logic here)*
+## 📂 docs/
+- `docs/PROJECT-DESCRIPTION.md` — Full product specification (v2.0)
+- `docs/project-tree.md` — This file (master directory map)
+
+### 📂 docs/phases/
+- `docs/phases/PHASE-STATUS.md` — Phase tracker (single source of truth for build progress)
+- `docs/phases/phase-1.md` — Phase 1: Foundation & Infrastructure spec
+- `docs/phases/phase-2.md` — Phase 2: Content & Discovery spec
+- `docs/phases/phase-3.md` — Phase 3: MCP Server spec
+- `docs/phases/phase-4.md` — Phase 4: Community & Admin spec
+
+### 📂 docs/modules/
+- `docs/modules/modules.md` — Module-specific logic index
+- `docs/modules/shared.md` — Shared module documentation
+
+### 📂 docs/common/
+- `docs/common/common.md` — Common utilities documentation
+
+### 📂 docs/components/
+- `docs/components/business-components.md` — Business component docs
+- `docs/components/dumb-components.md` — Presentational component docs
+
+### 📂 docs/pages/
+- `docs/pages/pages.md` — Page-level documentation
+
+### 📂 docs/sections/
+- `docs/sections/sections.md` — Section component documentation
+
+### 📂 docs/server/
+- `docs/server/server-actions.md` — Server action documentation
+
+### 📂 docs/utilities/
+- `docs/utilities/utilities.md` — Utility function documentation
+
+## 📂 public/
+*(Static assets)*
+
+## 📄 Config Files
+- `.env.example` — Environment variable template
+- `components.json` — Shadcn/UI config (radix-nova style)
+- `drizzle.config.ts` — *(Phase 1 — not yet created)*
+- `eslint.config.mjs` — ESLint config
+- `next.config.ts` — Next.js config
+- `package.json` — Package manifest (pnpm)
+- `postcss.config.mjs` — PostCSS config
+- `tsconfig.json` — TypeScript config (strict, @/* alias)
+- `.prettierrc` — Prettier config
+- `.npmrc` — npm config
 
 ---
 > **AI Instruction**: To read the detailed 5-line summary (with Dependency Tracking) of any file listed above, check the corresponding module documentation in `docs/modules/[module-name].md`.

@@ -1,4 +1,4 @@
-# Device Management Workspace Rules
+# TiloBox Workspace Rules
 
 These rules apply universally to all tasks in this project. You MUST follow them strictly.
 
@@ -8,16 +8,23 @@ Before writing any code or making architectural changes, you MUST:
 2. **Read `docs/project-tree.md`**: To see the Master Map of all files and folders in the project.
 3. **Read `docs/modules/[module-name].md`**: To find the strict Dependency Tracking summary (`Uses` / `Used By`) for the specific component you are about to modify. This ensures you know exactly which other files rely on this code before you change it.
 
-## 2. File Size constraint
+## 2. Phase Continuity System
+This project is built in **4 phases**. Before starting any work, you MUST:
+1. **Read `docs/phases/PHASE-STATUS.md`**: To see which phases are done, in-progress, or pending.
+2. **Read `docs/phases/phase-N.md`**: For the phase you are about to execute — it contains every file to create, every package to install, exact code patterns, and acceptance criteria.
+3. **After completing a phase**: Update `PHASE-STATUS.md`, `project-tree.md`, and `docs/modules/*.md` with all changes.
+
+## 3. File Size Constraint
 No single file (code or markdown) should exceed **300 lines**. If a file grows beyond 300 lines, you must refactor it into smaller, logically divided modules/components, and register the new files in the corresponding module documentation.
 
-## 3. Architecture (Feature-Sliced Design)
-- **Module Isolation**: Everything belongs to a specific domain module (e.g., Auth, Devices) or the `Shared` module.
+## 4. Architecture (Feature-Sliced Design)
+- **Module Isolation**: Everything belongs to a specific domain module (e.g., Listings, Admin, MCP) or the `Shared` module.
 - **Business Logic**: Must be isolated per module. Business logic functions or state management are strictly tied to their module and MUST NOT be reused across different modules.
 
-## 4. Standardized Styling
+## 5. Standardized Styling
 - Always use **Tailwind CSS**.
 - The theme of the whole website must be standardized (consistent heading sizes, weights, body text, sub-headings). Avoid complex, unnecessary Tailwind logic. Keep styling simple, robust, and completely consistent.
 
 > [!TIP]
 > If you are tasked with creating a new file or updating an existing one, use the `documentation_manager` skill to handle the documentation updates properly.
+
