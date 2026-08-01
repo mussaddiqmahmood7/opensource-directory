@@ -20,8 +20,14 @@ import {
 } from '@/lib/mcp/schemas';
 
 export async function GET() {
-  // Return the tool manifest
+  // Return the tool manifest and OAuth discovery metadata
+  // In production, we construct absolute URLs using the request URL or an env variable.
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tilobox.com';
+
   return NextResponse.json({
+    name: 'TiloBox MCP',
+    authorization_url: `${baseUrl}/api/mcp/oauth/authorize`,
+    token_url: `${baseUrl}/api/mcp/oauth/token`,
     tools: [
       {
         name: 'insert_tilobox_listing',
