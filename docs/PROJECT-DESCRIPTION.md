@@ -118,17 +118,8 @@ export const listings = pgTable('listings', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
-// User-submitted tools
-export const submissions = pgTable('submissions', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  name: text('name').notNull(),
-  githubUrl: text('github_url').notNull(),
-  websiteUrl: text('website_url'),
-  submittedBy: text('submitted_by'), // email, optional
-  note: text('note'),
-  status: text('status').default('pending').notNull(), // 'pending' | 'approved' | 'rejected'
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+// User-submitted tools (REMOVED: Currently not allowing public submissions)
+// export const submissions = pgTable('submissions', { ... });
 ```
 
 **Category values at launch:** `'Open Source'` | `'Free SaaS'` | `'AI Models'` — three only. Expand later when data fills in.
@@ -270,11 +261,9 @@ Returns lightweight JSON representations of matching published listings.
 /browse                      → Full catalog with search, filter by category/tag
 /tools/[slug]                → Individual tool landing page (pSEO)
 /category/[slug]             → Category listing page (pSEO)
-/submit                      → Public tool submission form
 /admin                       → Protected admin dashboard (Supabase Auth gate)
 /admin/listings              → List all drafts + published, edit, publish/unpublish
 /admin/listings/[id]         → Edit single listing
-/admin/submissions           → Review user-submitted tools
 /api/mcp                     → MCP server endpoint (external agent entry point)
 /api/v1/track-click          → POST endpoint — writes to Redis only, never Postgres directly
 /sitemap.xml                 → Auto-generated from all published slugs
@@ -426,25 +415,14 @@ Pages:
 
 - `/admin/listings` — table of all listings (draft + published). Columns: name, category, status, stars, created. Actions: edit, publish/unpublish, delete.
 - `/admin/listings/[id]` — edit form. Editable: `tutorialMarkdown`, `isFeatured`, `status`, `tags`, `alternativeTo`, `quickSummary`.
-- `/admin/submissions` — table of pending user submissions. Actions: approve (pre-fills a draft listing), reject.
 
 All mutations use Next.js Server Actions. No separate API routes for admin operations.
 
 ---
 
-## 14. User Submission Flow
+## 14. User Submission Flow (Removed)
 
-`/submit` — public page, simple form:
-
-- Tool name (required)
-- GitHub URL (required)
-- Website URL (optional)
-- Your email (optional)
-- Short note (optional)
-
-On submit → Server Action inserts into `submissions` table with `status: 'pending'`.
-
-Admin approves at `/admin/submissions` → creates a `listings` draft pre-populated from submission data. Admin rejects → sets `status: 'rejected'`, no listing created.
+Public submissions are currently disabled. Listings are added exclusively via the MCP server by external agents, or directly by administrators.
 
 ---
 
@@ -456,7 +434,6 @@ Admin approves at `/admin/submissions` → creates a `listings` draft pre-popula
 4. **Browse by Category** — 3 category tiles (Open Source, Free SaaS, AI Models)
 5. **Featured Tools** — `isFeatured = true` listings, manually curated in admin
 6. **Recently Added** — latest 6 published listings by `createdAt`
-7. **Submit a Tool** — CTA card linking to `/submit`
 
 ---
 
@@ -499,10 +476,8 @@ Admin approves at `/admin/submissions` → creates a `listings` draft pre-popula
 
 ### Phase 4 — Community & Admin
 
-- `/submit` form → `submissions` table
 - `/admin` dashboard with Supabase Auth gate
 - `/admin/listings` edit + publish flow
-- `/admin/submissions` approve/reject flow
 - `/sitemap.xml` auto-generated from published slugs
 
 ---

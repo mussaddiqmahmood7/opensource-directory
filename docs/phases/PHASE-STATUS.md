@@ -7,12 +7,12 @@
 
 ## Quick Reference
 
-| Phase | Name                        | Status     | Completed By |
-| ----- | --------------------------- | ---------- | ------------ |
-| 1     | Foundation & Infrastructure | ✅ Done    | 2026-08-01   |
-| 2     | Content & Discovery         | ✅ Done    | 2026-08-01   |
-| 3     | MCP Server                  | ✅ Done    | 2026-08-01   |
-| 4     | Community & Admin           | 🔲 Pending | —            |
+| Phase | Name                        | Status  | Completed By |
+| ----- | --------------------------- | ------- | ------------ |
+| 1     | Foundation & Infrastructure | ✅ Done | 2026-08-01   |
+| 2     | Content & Discovery         | ✅ Done | 2026-08-01   |
+| 3     | MCP Server                  | ✅ Done | 2026-08-01   |
+| 4     | Community & Admin           | ✅ Done | 2026-08-01   |
 
 ---
 
@@ -99,8 +99,23 @@
 
 ### Phase 4 — Community & Admin
 
-**Status**: 🔲 Not started
+**Status**: ✅ Done
 **Details**: See [phase-4.md](./phase-4.md)
+
+**Files Created:**
+
+- `middleware.ts` — Route protection
+- `lib/supabase/middleware.ts` — Auth middleware client
+- `app/login/page.tsx` — Login form
+- `app/admin/layout.tsx` — Admin layout
+- `app/admin/page.tsx` — Admin dashboard
+- `app/admin/logout-button.tsx` — Logout button
+- `app/admin/listings/page.tsx` — Admin listings table
+- `app/admin/listings/listing-actions.tsx` — Row actions
+- `app/admin/listings/[id]/page.tsx` — Edit listing page
+- `app/admin/listings/[id]/edit-form.tsx` — Edit listing form
+- `lib/actions/admin-listings.ts` — Server actions for mutations
+- `app/sitemap.ts` — Auto-generated sitemap
 
 ---
 

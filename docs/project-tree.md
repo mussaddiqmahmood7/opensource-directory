@@ -11,12 +11,30 @@ _(Note: AI will add paths to this map as files are created)._
 - `app/page.tsx` — Default Next.js homepage (to be replaced in Phase 2)
 - `app/globals.css` — Global styles (Tailwind v4 + 4 themes + font size system)
 - `app/favicon.ico` — Favicon
+- `app/sitemap.ts` — Auto-generated sitemap
 
 ### 📂 app/api/
 
 - `app/api/mcp/route.ts` — MCP Server endpoint (GET manifest, POST handler)
 - `app/api/v1/track-click/route.ts` — Redis click tracking endpoint
 - `app/api/v1/flush-clicks/route.ts` — Redis to Postgres flush endpoint
+
+### 📂 app/admin/
+
+- `app/admin/layout.tsx` — Admin dashboard layout
+- `app/admin/page.tsx` — Admin dashboard overview
+- `app/admin/logout-button.tsx` — Logout button client component
+
+### 📂 app/admin/listings/
+
+- `app/admin/listings/page.tsx` — Admin listings table
+- `app/admin/listings/listing-actions.tsx` — Listing actions client component
+- `app/admin/listings/[id]/page.tsx` — Admin edit listing page
+- `app/admin/listings/[id]/edit-form.tsx` — Admin edit listing form
+
+### 📂 app/login/
+
+- `app/login/page.tsx` — Admin login page
 
 ### 📂 app/browse/
 
@@ -66,6 +84,10 @@ _(Note: AI will add paths to this map as files are created)._
 - `lib/utils.ts` — Shadcn utility (cn function)
 - `lib/redis.ts` — Upstash Redis client
 
+### 📂 lib/actions/
+
+- `lib/actions/admin-listings.ts` — Server actions for managing listings
+
 ### 📂 lib/mcp/
 
 - `lib/mcp/schemas.ts` — Zod schemas for MCP validation
@@ -81,6 +103,7 @@ _(Note: AI will add paths to this map as files are created)._
 
 - `lib/supabase/server.ts` — Server-side Supabase client (service role key)
 - `lib/supabase/client.ts` — Browser-side Supabase client (anon key)
+- `lib/supabase/middleware.ts` — Middleware Supabase client
 
 ## 📂 docs/
 
@@ -133,6 +156,8 @@ _(Note: AI will add paths to this map as files are created)._
 _(Static assets)_
 
 ## 📄 Config Files
+
+- `middleware.ts` — Next.js middleware for route protection
 
 - `.env.example` — Environment variable template
 - `components.json` — Shadcn/UI config (radix-nova style)
