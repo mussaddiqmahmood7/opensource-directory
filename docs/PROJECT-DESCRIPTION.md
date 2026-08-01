@@ -143,18 +143,29 @@ export const submissions = pgTable('submissions', {
 
 ## 5. MCP Server (`/api/mcp`)
 
-TiloBox exposes a single MCP endpoint. External agents connect to this URL, authenticate with `MCP_SECRET`, and call the available tools.
+TiloBox exposes an MCP endpoint with standard OAuth 2.0 support. External agents connect to this URL, discover the OAuth endpoints, and authenticate using a standard OAuth flow.
 
-### Endpoint
+### OAuth 2.0 Discovery
+
+```
+GET https://tilobox.com/api/mcp
+```
+
+Returns a JSON discovery document containing the available tools, alongside the `authorization_url` and `token_url` required for OAuth 2.0 connections.
+
+### OAuth Endpoints
+
+1. **Authorize (`/api/mcp/oauth/authorize`)**: Redirects users to login (if not authenticated), then generates a short-lived authorization code stored in Redis.
+2. **Token (`/api/mcp/oauth/token`)**: Exchanges the authorization code for an `access_token` (which evaluates to the `MCP_SECRET`).
+
+### Tool Execution
 
 ```
 POST https://tilobox.com/api/mcp
 Authorization: Bearer <MCP_SECRET>
 ```
 
-### Authentication
-
-Every incoming MCP request must include `Authorization: Bearer <MCP_SECRET>`. The route rejects anything without a valid matching secret with a `401`.
+Every incoming MCP request to execute a tool must include `Authorization: Bearer <MCP_SECRET>`. The route rejects anything without a valid matching secret with a `401`.
 
 ### Tool: `insert_tilobox_listing`
 
@@ -549,6 +560,11 @@ GITHUB_TOKEN=
 
 # MCP auth — external agent sends this as Bearer token on every /api/mcp call
 MCP_SECRET=
+
+# MCP OAuth 2.0 configuration for Gemini/external apps
+OAUTH_CLIENT_ID=
+OAUTH_CLIENT_SECRET=
+OAUTH_REDIRECT_URI=
 
 # Cloudflare Turnstile (Submission Bot Protection)
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=
