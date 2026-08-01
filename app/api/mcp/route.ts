@@ -25,9 +25,16 @@ export async function GET() {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tilobox.com';
 
   return NextResponse.json({
+    protocol: 'mcp',
+    version: '1.0',
     name: 'TiloBox MCP',
-    authorization_url: `${baseUrl}/api/mcp/oauth/authorize`,
-    token_url: `${baseUrl}/api/mcp/oauth/token`,
+    description: 'TiloBox open-source directory MCP server',
+    authorization: {
+      type: 'oauth2',
+      authorization_url: `${baseUrl}/api/mcp/oauth/authorize`,
+      token_url: `${baseUrl}/api/mcp/oauth/token`,
+      scopes: ['write'],
+    },
     tools: [
       {
         name: 'insert_tilobox_listing',
