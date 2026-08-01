@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
 import { redis } from '@/lib/redis';
 import crypto from 'crypto';
 
@@ -25,23 +24,8 @@ export async function GET(request: Request) {
       );
     }
 
-    // 3. Check Authentication
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      // User is not logged in. Redirect to /login with a 'next' query param
-      // so they come back to this authorize flow after logging in.
-      const loginUrl = new URL('/login', request.url);
-      // We pass the full original URL (including all query params) as 'next'
-      loginUrl.searchParams.set(
-        'next',
-        request.url.replace(url.origin, '') // path + query string
-      );
-      return NextResponse.redirect(loginUrl);
-    }
+    // Authentication check removed:
+    // This is a private app, we generate the code immediately without requiring human login.
 
     // 4. Generate Authorization Code
     const code = crypto.randomUUID();

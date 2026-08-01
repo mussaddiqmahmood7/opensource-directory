@@ -35,7 +35,12 @@ export async function POST(request: Request) {
     }
 
     if (!code || !client_id) {
-      console.log('[OAuth Token] Missing code or client_id');
+      console.error('[OAuth Token] Missing code or client_id', {
+        receivedCode: !!code,
+        receivedClientId: !!client_id,
+        body,
+        authHeader: !!authHeader,
+      });
       return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
     }
 
@@ -44,7 +49,10 @@ export async function POST(request: Request) {
     const expectedClientSecret = process.env.OAUTH_CLIENT_SECRET;
 
     if (client_id !== expectedClientId) {
-      console.log('[OAuth Token] Invalid client ID');
+      console.error('[OAuth Token] Invalid client ID', {
+        receivedClientId: client_id,
+        expectedClientId,
+      });
       return NextResponse.json({ error: 'invalid_client' }, { status: 401 });
     }
 
@@ -55,7 +63,10 @@ export async function POST(request: Request) {
       client_secret &&
       client_secret !== expectedClientSecret
     ) {
-      console.log('[OAuth Token] Invalid client secret');
+      console.error('[OAuth Token] Invalid client secret', {
+        receivedClientSecretLength: client_secret?.length,
+        expectedClientSecretLength: expectedClientSecret?.length,
+      });
       return NextResponse.json({ error: 'invalid_client' }, { status: 401 });
     }
 
@@ -67,11 +78,16 @@ export async function POST(request: Request) {
     }>(redisKey);
 
     if (!codeData) {
+      console.error('[OAuth Token] Invalid or expired code', { code });
       return NextResponse.json({ error: 'invalid_grant' }, { status: 400 });
     }
 
     // Ensure the code matches the client requesting it
     if (codeData.clientId !== client_id) {
+      console.error('[OAuth Token] Code client_id mismatch', {
+        storedClientId: codeData.clientId,
+        receivedClientId: client_id,
+      });
       return NextResponse.json({ error: 'invalid_grant' }, { status: 400 });
     }
 
