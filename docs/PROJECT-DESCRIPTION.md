@@ -46,16 +46,16 @@ TiloBox is responsible for:
 
 ## 3. Tech Stack
 
-| Layer            | Technology                     | Notes                                                  |
-| ---------------- | ------------------------------ | ------------------------------------------------------ |
-| Framework        | Next.js 14+ (App Router)       | SSR, ISR, dynamic metadata, server actions             |
-| Database         | Supabase (PostgreSQL)          | Auth, RLS, real-time                                   |
-| ORM              | Drizzle ORM + Drizzle Kit      | Type-safe, shared schema across app and MCP server     |
-| Styling          | Tailwind CSS + Shadcn/UI       | CSS variable-driven theming                            |
-| Search           | Supabase `pg_trgm` + full-text | Native Postgres, no Algolia at v1                      |
-| Caching / Queues | Redis + BullMQ                 | Buffered click-count writes only                       |
-| MCP Server       | Custom Next.js API route       | Receives external agent calls, validates, writes to DB |
-| Hosting          | Vercel                         | Standard deployment, no cron needed                    |
+| Layer            | Technology                | Notes                                                  |
+| ---------------- | ------------------------- | ------------------------------------------------------ |
+| Framework        | Next.js 14+ (App Router)  | SSR, ISR, dynamic metadata, server actions             |
+| Database         | Supabase (PostgreSQL)     | Auth, RLS, real-time                                   |
+| ORM              | Drizzle ORM + Drizzle Kit | Type-safe, shared schema across app and MCP server     |
+| Styling          | Tailwind CSS + Shadcn/UI  | CSS variable-driven theming                            |
+| Search           | Postgres ILIKE            | Simple full-text matching, no Algolia at v1            |
+| Caching / Queues | Redis                     | Buffered click-count writes via scheduled endpoint     |
+| MCP Server       | Custom Next.js API route  | Receives external agent calls, validates, writes to DB |
+| Hosting          | Vercel                    | Standard deployment, no cron needed                    |
 
 **No Payload CMS.** Admin is a custom `/admin` route in Next.js protected by Supabase Auth, using Server Actions for all mutations.
 
@@ -422,7 +422,7 @@ Themes are CSS variable sets on `<html>` via `data-theme` attribute. Font size v
 `/api/v1/track-click` accepts `POST { slug: string }`.
 
 1. Increment Redis key `clicks:{slug}` by 1.
-2. A BullMQ worker runs every 5 minutes, reads all `clicks:*` keys, flushes counts to `listings.visit_count` via Drizzle `UPDATE`, resets keys.
+2. An API endpoint (`/api/v1/flush-clicks/route.ts`) secured by a `CRON_SECRET` flushes counts to `listings.visit_count` via Drizzle `UPDATE` and deletes the keys. This serverless endpoint is designed to be triggered by an external cron job (e.g., Vercel Cron) every 5 minutes.
 
 This prevents per-click Postgres writes under load. Direct DB writes from this endpoint are not allowed.
 
@@ -441,9 +441,9 @@ This prevents per-click Postgres writes under load. Direct DB writes from this e
 
 ## 12. Full-Text Search
 
-Supabase native PostgreSQL full-text search via `pg_trgm` extension + `to_tsvector`.
+PostgreSQL simple full-text search via `ILIKE` operators.
 
-Search index covers `name`, `tagline`, `tags`, `alternativeTo`. Exposed via `/browse?q=` query param, handled server-side in a Next.js Server Component using Drizzle raw SQL or Supabase `.textSearch()`.
+Search covers `name`, `tagline`, `tags`, and `alternativeTo`. Exposed via `/browse?q=` query param, handled server-side in a Next.js Server Component using Drizzle's ORM logic. While advanced text vectors can be added later for typo tolerance as the directory grows, `ILIKE` is perfectly sufficient and lightweight for the current scale.
 
 No Algolia, no external search service at v1.
 
@@ -468,7 +468,9 @@ Public submissions are supported via `/submit`.
 
 - **UI:** A public form at `app/submit/page.tsx` utilizing Cloudflare Turnstile for bot protection.
 - **API:** `app/api/v1/submit/route.ts` handles the POST request, ratelimited via Upstash Redis (5 requests per hour per IP).
-- **Storage:** Submissions are written to the `submissions` table with a `pending` status. Admin review flow for submissions is pending.
+- **Storage:** Submissions are written to the `submissions` table with a `pending` status.
+- **Admin Review:** Fully functional at `/admin/submissions`. Admins can approve or reject submissions via Server Actions. When approved, a listing is inserted into the database with a 4-character random suffix appended to its generated slug to prevent 99.9% of slug collisions cleanly.
+- **Bot Protection:** The public form gracefully degrades if the `TURNSTILE_SECRET_KEY` is not present in `.env` (excellent for local development), but the key must be supplied in production to avoid spam.
 
 ---
 
@@ -511,7 +513,7 @@ Public submissions are supported via `/submit`.
 - `/browse` page with search + category/tag filters
 - `/category/[slug]` pSEO page
 - `/api/v1/track-click` → Redis increment
-- BullMQ flush worker for `visitCount`
+- Flush endpoint for `visitCount` (`/api/v1/flush-clicks/route.ts`)
 
 ### Phase 3 — MCP Server
 
