@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { Redis } from '@upstash/redis';
+import { redis } from '@/lib/redis';
 
 export async function POST(request: Request) {
   try {
@@ -43,7 +43,6 @@ export async function POST(request: Request) {
     }
 
     // 3. Verify the authorization code in Redis
-    const redis = Redis.fromEnv();
     const redisKey = `oauth:code:${code}`;
     const codeData = await redis.get<{
       clientId: string;

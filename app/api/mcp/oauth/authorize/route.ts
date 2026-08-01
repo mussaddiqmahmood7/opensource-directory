@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { Redis } from '@upstash/redis';
+import { redis } from '@/lib/redis';
+import crypto from 'crypto';
 
 export async function GET(request: Request) {
   try {
@@ -46,7 +47,6 @@ export async function GET(request: Request) {
     const code = crypto.randomUUID();
 
     // Store in Upstash Redis (valid for 5 minutes)
-    const redis = Redis.fromEnv();
     await redis.set(
       `oauth:code:${code}`,
       { clientId, redirectUri },
