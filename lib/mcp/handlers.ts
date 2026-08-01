@@ -9,6 +9,17 @@ import {
   SearchTiloboxSchema,
 } from './schemas';
 
+function normalizeGithubUrl(url: string): string {
+  let normalized = url.toLowerCase().trim();
+  if (normalized.endsWith('/')) {
+    normalized = normalized.slice(0, -1);
+  }
+  if (normalized.endsWith('.git')) {
+    normalized = normalized.slice(0, -4);
+  }
+  return normalized;
+}
+
 export async function insertTiloBoxListingTool(
   input: z.infer<typeof InsertListingSchema>
 ) {
@@ -23,17 +34,20 @@ export async function insertTiloBoxListingTool(
   const metaDescription = `${input.tagline}. Explore features, installation, and use cases on TiloBox.`;
 
   const description = input.quickSummary;
+  const normalizedGithubUrl = normalizeGithubUrl(input.githubUrl);
 
   // Insert — skip silently if githubUrl already exists (dedup)
   await db
     .insert(listings)
     .values({
       ...input,
+      githubUrl: normalizedGithubUrl,
       imageUrl,
       metaTitle,
       metaDescription,
       description,
       status: 'draft',
+      source: 'mcp',
     })
     .onConflictDoNothing({ target: listings.githubUrl });
 
@@ -69,16 +83,18 @@ export async function checkUrlsExistTool(
     return { exists: [], missing: [] };
   }
 
+  const normalizedUrls = input.urls.map(normalizeGithubUrl);
+
   const found = await db
     .select({ githubUrl: listings.githubUrl })
     .from(listings)
-    .where(inArray(listings.githubUrl, input.urls));
+    .where(inArray(listings.githubUrl, normalizedUrls));
 
   const existSet = new Set(found.map((r) => r.githubUrl));
 
   return {
-    exists: input.urls.filter((u) => existSet.has(u)),
-    missing: input.urls.filter((u) => !existSet.has(u)),
+    exists: input.urls.filter((u) => existSet.has(normalizeGithubUrl(u))),
+    missing: input.urls.filter((u) => !existSet.has(normalizeGithubUrl(u))),
   };
 }
 
@@ -104,7 +120,7 @@ export async function searchTiloboxTool(
         ilike(listings.name, searchQuery),
         ilike(listings.tagline, searchQuery),
         ilike(listings.alternativeTo, searchQuery),
-        sql`array_to_string(${listings.tags}, ',') ILIKE ${searchQuery}`
+        sql`array_to_string_immutable(${listings.tags}, ',') ILIKE ${searchQuery}`
       )!
     );
   }

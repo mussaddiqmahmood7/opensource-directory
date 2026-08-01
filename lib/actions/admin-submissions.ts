@@ -1,0 +1,110 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { db } from '@/db';
+import { listings, submissions } from '@/db/schema';
+import { eq } from 'drizzle-orm';
+import { createClient } from '@/lib/supabase/server';
+
+function normalizeGithubUrl(url: string): string {
+  let normalized = url.toLowerCase().trim();
+  if (normalized.endsWith('/')) {
+    normalized = normalized.slice(0, -1);
+  }
+  if (normalized.endsWith('.git')) {
+    normalized = normalized.slice(0, -4);
+  }
+  return normalized;
+}
+
+export async function approveSubmission(id: string) {
+  const supabase = await createClient();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) {
+    throw new Error('Unauthorized');
+  }
+
+  // Get submission
+  const sub = await db.query.submissions.findFirst({
+    where: eq(submissions.id, id),
+  });
+
+  if (!sub || sub.status !== 'pending') {
+    throw new Error('Submission not found or not pending');
+  }
+
+  // Parse owner/repo for imageUrl
+  let owner = '';
+  let repo = '';
+  try {
+    const urlParts = new URL(sub.githubUrl).pathname.split('/').filter(Boolean);
+    if (urlParts.length >= 2) {
+      owner = urlParts[0];
+      repo = urlParts[1];
+      if (repo.endsWith('.git')) repo = repo.slice(0, -4);
+    }
+  } catch {
+    // If not a valid URL, ignore
+  }
+
+  const imageUrl =
+    owner && repo
+      ? `https://opengraph.githubassets.com/1/${owner}/${repo}`
+      : null;
+  const normalizedGithubUrl = normalizeGithubUrl(sub.githubUrl);
+
+  const safeSlug =
+    sub.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '') +
+    '-' +
+    Math.random().toString(36).substring(2, 6);
+
+  // Insert into listings
+  await db
+    .insert(listings)
+    .values({
+      slug: safeSlug,
+      name: sub.name,
+      tagline: 'To be added',
+      description: 'To be added',
+      githubUrl: normalizedGithubUrl,
+      websiteUrl: sub.websiteUrl,
+      imageUrl: imageUrl,
+      category: 'Open Source', // Default
+      metaTitle: `${sub.name} — Free Open Source Tool`,
+      metaDescription: `Explore ${sub.name} features and installation on TiloBox.`,
+      status: 'draft',
+      source: 'public',
+    })
+    .onConflictDoNothing({ target: listings.githubUrl });
+
+  // Update submission status
+  await db
+    .update(submissions)
+    .set({ status: 'approved' })
+    .where(eq(submissions.id, id));
+
+  revalidatePath('/admin/submissions');
+  revalidatePath('/admin/listings');
+}
+
+export async function rejectSubmission(id: string) {
+  const supabase = await createClient();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) {
+    throw new Error('Unauthorized');
+  }
+
+  await db
+    .update(submissions)
+    .set({ status: 'rejected' })
+    .where(eq(submissions.id, id));
+
+  revalidatePath('/admin/submissions');
+}

@@ -92,7 +92,7 @@
 
 ### Phase 3 — MCP Server
 
-**Status**: 🔲 Not started
+**Status**: ✅ Done
 **Details**: See [phase-3.md](./phase-3.md)
 
 ---

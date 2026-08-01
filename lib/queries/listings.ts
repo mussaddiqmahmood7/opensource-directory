@@ -56,7 +56,7 @@ export async function searchListings(query: string, limit = 20, offset = 0) {
       or(
         ilike(listings.name, searchQuery),
         ilike(listings.tagline, searchQuery),
-        sql`array_to_string(${listings.tags}, ',') ILIKE ${searchQuery}`,
+        sql`array_to_string_immutable(${listings.tags}, ',') ILIKE ${searchQuery}`,
         ilike(listings.alternativeTo, searchQuery)
       )
     ),

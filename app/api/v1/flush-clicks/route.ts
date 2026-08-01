@@ -44,12 +44,10 @@ export async function POST(request: NextRequest) {
         })
         .where(eq(listings.slug, slug));
 
-      processed++;
-    }
+      // 4. Delete the processed key from Redis immediately after update
+      await redis.del(key);
 
-    // 4. Delete the processed keys from Redis
-    if (keys.length > 0) {
-      await redis.del(...keys);
+      processed++;
     }
 
     return NextResponse.json({ success: true, processed });

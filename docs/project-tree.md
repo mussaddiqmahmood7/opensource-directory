@@ -40,6 +40,10 @@ _(Note: AI will add paths to this map as files are created)._
 
 - `app/browse/page.tsx` — Browse directory with search and filtering
 
+### 📂 app/submit/
+
+- `app/submit/page.tsx` — Public tool submission form with Turnstile
+
 ### 📂 app/category/
 
 - `app/category/[slug]/page.tsx` — Category specific listing page (pSEO)
