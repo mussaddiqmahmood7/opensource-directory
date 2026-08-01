@@ -30,6 +30,7 @@ export async function GET() {
             quickSummary: { type: 'string', maxLength: 300 },
             githubUrl: { type: 'string', format: 'uri' },
             websiteUrl: { type: 'string', format: 'uri' },
+            logoUrl: { type: 'string', format: 'uri' },
             owner: { type: 'string' },
             repo: { type: 'string' },
             category: {
@@ -40,16 +41,7 @@ export async function GET() {
             alternativeTo: { type: 'string' },
             tags: { type: 'array', items: { type: 'string' }, maxItems: 6 },
           },
-          required: [
-            'name',
-            'slug',
-            'tagline',
-            'quickSummary',
-            'githubUrl',
-            'owner',
-            'repo',
-            'category',
-          ],
+          required: ['name', 'slug', 'tagline', 'quickSummary', 'category'],
         },
       },
       {

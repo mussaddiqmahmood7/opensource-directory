@@ -107,6 +107,8 @@
 - `middleware.ts` — Route protection
 - `lib/supabase/middleware.ts` — Auth middleware client
 - `app/login/page.tsx` — Login form
+- `app/submit/page.tsx` — Public submission form
+- `app/api/v1/submit/route.ts` — Submission API endpoint
 - `app/admin/layout.tsx` — Admin layout
 - `app/admin/page.tsx` — Admin dashboard
 - `app/admin/logout-button.tsx` — Logout button

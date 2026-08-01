@@ -129,6 +129,7 @@ _(Note: AI will add paths to this map as files are created)._
 - `docs/modules/database.md` — Database layer documentation
 - `docs/modules/listings.md` — Listings module documentation
 - `docs/modules/mcp.md` — MCP module documentation
+- `docs/modules/submissions.md` — Submissions module documentation
 
 ### 📂 docs/common/
 

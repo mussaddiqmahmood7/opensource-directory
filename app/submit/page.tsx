@@ -27,6 +27,7 @@ export default function SubmitToolPage() {
       name: formData.get('name'),
       githubUrl: formData.get('githubUrl'),
       websiteUrl: formData.get('websiteUrl'),
+      logoUrl: formData.get('logoUrl'),
       submittedBy: formData.get('submittedBy'),
       note: formData.get('note'),
       turnstileToken,
@@ -128,16 +129,21 @@ export default function SubmitToolPage() {
                 htmlFor="githubUrl"
                 className="text-foreground mb-1.5 block text-sm font-medium"
               >
-                GitHub Repository URL <span className="text-red-500">*</span>
+                GitHub Repository URL{' '}
+                <span className="text-muted-foreground font-normal">
+                  (Optional)
+                </span>
               </label>
               <input
                 type="url"
                 id="githubUrl"
                 name="githubUrl"
-                required
                 className="border-input bg-background text-foreground focus:ring-primary focus:border-primary block w-full rounded-md border px-3 py-2 text-sm shadow-sm focus:ring-1 focus:outline-none"
                 placeholder="https://github.com/owner/repo"
               />
+              <p className="text-muted-foreground mt-1 text-xs">
+                At least one of GitHub URL or Website URL must be provided.
+              </p>
             </div>
 
             <div>
@@ -157,6 +163,29 @@ export default function SubmitToolPage() {
                 className="border-input bg-background text-foreground focus:ring-primary focus:border-primary block w-full rounded-md border px-3 py-2 text-sm shadow-sm focus:ring-1 focus:outline-none"
                 placeholder="https://example.com"
               />
+            </div>
+
+            <div>
+              <label
+                htmlFor="logoUrl"
+                className="text-foreground mb-1.5 block text-sm font-medium"
+              >
+                Custom Logo URL{' '}
+                <span className="text-muted-foreground font-normal">
+                  (Optional)
+                </span>
+              </label>
+              <input
+                type="url"
+                id="logoUrl"
+                name="logoUrl"
+                className="border-input bg-background text-foreground focus:ring-primary focus:border-primary block w-full rounded-md border px-3 py-2 text-sm shadow-sm focus:ring-1 focus:outline-none"
+                placeholder="https://example.com/logo.svg"
+              />
+              <p className="text-muted-foreground mt-1 text-xs">
+                Provide an external image URL (.png, .jpg, .svg) for non-GitHub
+                tools.
+              </p>
             </div>
 
             <div className="border-border my-6 border-t pt-6" />

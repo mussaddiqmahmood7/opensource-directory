@@ -84,9 +84,10 @@ export const listings = pgTable('listings', {
   name: text('name').notNull(),
   tagline: text('tagline').notNull(), // max 160 chars
   description: text('description').notNull(),
-  githubUrl: text('github_url').notNull().unique(), // unique — primary dedup key
+  githubUrl: text('github_url').unique(),
+  sourceUrl: text('source_url').notNull().unique(), // primary dedup key
   websiteUrl: text('website_url'),
-  imageUrl: text('image_url'), // constructed URL string, never an upload
+  imageUrl: text('image_url'), // constructed URL string or custom logoUrl, never an upload
 
   // Categorization
   category: text('category').notNull(), // 'Open Source' | 'Free SaaS' | 'AI Models'
@@ -114,12 +115,26 @@ export const listings = pgTable('listings', {
   // Workflow
   isFeatured: boolean('is_featured').default(false),
   status: text('status').default('draft').notNull(), // 'draft' | 'published'
+  source: text('source', { enum: ['admin', 'mcp', 'public'] })
+    .default('admin')
+    .notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
-// User-submitted tools (REMOVED: Currently not allowing public submissions)
-// export const submissions = pgTable('submissions', { ... });
+// User-submitted tools
+export const submissions = pgTable('submissions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: text('name').notNull(),
+  githubUrl: text('github_url'),
+  sourceUrl: text('source_url').notNull().unique(),
+  logoUrl: text('logo_url'),
+  websiteUrl: text('website_url'),
+  submittedBy: text('submitted_by'), // email, optional
+  note: text('note'),
+  status: text('status').default('pending').notNull(), // 'pending' | 'approved' | 'rejected'
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
 ```
 
 **Category values at launch:** `'Open Source'` | `'Free SaaS'` | `'AI Models'` — three only. Expand later when data fills in.
@@ -150,20 +165,35 @@ This is the primary tool external agents call to add a new listing.
 ```typescript
 import { z } from 'zod';
 
-export const InsertListingSchema = z.object({
-  name: z.string(),
-  slug: z.string().regex(/^[a-z0-9-]+$/), // lowercase, hyphenated only
-  tagline: z.string().max(160),
-  quickSummary: z.string().max(300), // 2 sentences max, no install commands
-  githubUrl: z.string().url(),
-  websiteUrl: z.string().url().optional(),
-  owner: z.string(), // GitHub repo owner, used for image URL construction
-  repo: z.string(), // GitHub repo name, used for image URL construction
-  category: z.enum(['Open Source', 'Free SaaS', 'AI Models']),
-  license: z.string().default('MIT'),
-  alternativeTo: z.string().optional(),
-  tags: z.array(z.string()).max(6),
-});
+export const InsertListingSchema = z
+  .object({
+    name: z.string(),
+    slug: z.string().regex(/^[a-z0-9-]+$/), // lowercase, hyphenated only
+    tagline: z.string().max(160),
+    quickSummary: z.string().max(300), // 2 sentences max, no install commands
+    githubUrl: z.string().url().optional(),
+    websiteUrl: z.string().url().optional(),
+    logoUrl: z
+      .string()
+      .url()
+      .regex(/\.(png|jpe?g|webp|svg|gif)$/i)
+      .optional(),
+    owner: z.string().optional(), // GitHub repo owner, used for image URL construction
+    repo: z.string().optional(), // GitHub repo name, used for image URL construction
+    category: z.enum(['Open Source', 'Free SaaS', 'AI Models']),
+    license: z.string().default('MIT'),
+    alternativeTo: z.string().optional(),
+    tags: z.array(z.string()).max(6),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.githubUrl && !data.websiteUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'At least one of githubUrl or websiteUrl must be provided.',
+        path: ['websiteUrl'],
+      });
+    }
+  });
 ```
 
 **Tool handler logic:**
@@ -420,9 +450,13 @@ All mutations use Next.js Server Actions. No separate API routes for admin opera
 
 ---
 
-## 14. User Submission Flow (Removed)
+## 14. User Submission Flow
 
-Public submissions are currently disabled. Listings are added exclusively via the MCP server by external agents, or directly by administrators.
+Public submissions are supported via `/submit`.
+
+- **UI:** A public form at `app/submit/page.tsx` utilizing Cloudflare Turnstile for bot protection.
+- **API:** `app/api/v1/submit/route.ts` handles the POST request, ratelimited via Upstash Redis (5 requests per hour per IP).
+- **Storage:** Submissions are written to the `submissions` table with a `pending` status. Admin review flow for submissions is pending.
 
 ---
 
@@ -491,14 +525,20 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 DATABASE_URL=              # Direct Supabase connection string for Drizzle
 
-# Redis (Upstash or self-hosted)
+# Redis (Upstash)
 REDIS_URL=
+UPSTASH_REDIS_REST_URL=    # Used via @upstash/redis
+UPSTASH_REDIS_REST_TOKEN=
 
 # GitHub token — used by external agent, also needed if any server-side GitHub fetch exists
 GITHUB_TOKEN=
 
 # MCP auth — external agent sends this as Bearer token on every /api/mcp call
 MCP_SECRET=
+
+# Cloudflare Turnstile (Submission Bot Protection)
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
 ```
 
 ---

@@ -20,7 +20,8 @@ export const listings = pgTable(
     name: text('name').notNull(),
     tagline: text('tagline').notNull(), // max 160 chars
     description: text('description').notNull(),
-    githubUrl: text('github_url').notNull().unique(), // unique — primary dedup key
+    githubUrl: text('github_url').unique(),
+    sourceUrl: text('source_url').notNull().unique(), // unique — primary dedup key
     websiteUrl: text('website_url'),
     imageUrl: text('image_url'), // constructed URL string, never an upload
 
@@ -84,7 +85,9 @@ export const listings = pgTable(
 export const submissions = pgTable('submissions', {
   id: uuid('id').defaultRandom().primaryKey(),
   name: text('name').notNull(),
-  githubUrl: text('github_url').notNull(),
+  githubUrl: text('github_url'),
+  sourceUrl: text('source_url').notNull().unique(),
+  logoUrl: text('logo_url'),
   websiteUrl: text('website_url'),
   submittedBy: text('submitted_by'), // email, optional
   note: text('note'),

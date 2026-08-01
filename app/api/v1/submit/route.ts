@@ -12,14 +12,38 @@ const ratelimit = new Ratelimit({
   analytics: false,
 });
 
-const SubmitSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  githubUrl: z.string().url('Invalid GitHub URL'),
-  websiteUrl: z.string().url().optional().or(z.literal('')),
-  submittedBy: z.string().email().optional().or(z.literal('')),
-  note: z.string().optional(),
-  turnstileToken: z.string().min(1, 'Turnstile token is required'),
-});
+const SubmitSchema = z
+  .object({
+    name: z.string().min(1, 'Name is required'),
+    githubUrl: z
+      .string()
+      .url('Invalid GitHub URL')
+      .optional()
+      .or(z.literal('')),
+    websiteUrl: z
+      .string()
+      .url('Invalid Website URL')
+      .optional()
+      .or(z.literal('')),
+    logoUrl: z
+      .string()
+      .url('Invalid Logo URL')
+      .regex(/\.(png|jpe?g|webp|svg|gif)$/i, 'Must be a valid image URL')
+      .optional()
+      .or(z.literal('')),
+    submittedBy: z.string().email().optional().or(z.literal('')),
+    note: z.string().optional(),
+    turnstileToken: z.string().min(1, 'Turnstile token is required'),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.githubUrl && !data.websiteUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'At least one of GitHub URL or Website URL must be provided.',
+        path: ['websiteUrl'],
+      });
+    }
+  });
 
 export async function POST(req: Request) {
   try {
@@ -53,8 +77,15 @@ export async function POST(req: Request) {
       );
     }
 
-    const { name, githubUrl, websiteUrl, submittedBy, note, turnstileToken } =
-      parsed.data;
+    const {
+      name,
+      githubUrl,
+      websiteUrl,
+      logoUrl,
+      submittedBy,
+      note,
+      turnstileToken,
+    } = parsed.data;
 
     // 5. Cloudflare Turnstile Verification
     const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
@@ -86,14 +117,30 @@ export async function POST(req: Request) {
     }
 
     // 6. Insert into database
-    await db.insert(submissions).values({
-      name,
-      githubUrl,
-      websiteUrl: websiteUrl || null,
-      submittedBy: submittedBy || null,
-      note: note || null,
-      status: 'pending',
-    });
+    let normalizedGithubUrl = null;
+    if (githubUrl) {
+      normalizedGithubUrl = githubUrl.toLowerCase().trim();
+      if (normalizedGithubUrl.endsWith('/'))
+        normalizedGithubUrl = normalizedGithubUrl.slice(0, -1);
+      if (normalizedGithubUrl.endsWith('.git'))
+        normalizedGithubUrl = normalizedGithubUrl.slice(0, -4);
+    }
+
+    const sourceUrl = normalizedGithubUrl || websiteUrl!;
+
+    await db
+      .insert(submissions)
+      .values({
+        name,
+        githubUrl: normalizedGithubUrl,
+        sourceUrl,
+        websiteUrl: websiteUrl || null,
+        logoUrl: logoUrl || null,
+        submittedBy: submittedBy || null,
+        note: note || null,
+        status: 'pending',
+      })
+      .onConflictDoNothing({ target: submissions.sourceUrl });
 
     return NextResponse.json({ success: true }, { status: 201 });
   } catch (error) {

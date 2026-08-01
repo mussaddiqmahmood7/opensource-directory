@@ -38,22 +38,29 @@ export async function approveSubmission(id: string) {
   // Parse owner/repo for imageUrl
   let owner = '';
   let repo = '';
-  try {
-    const urlParts = new URL(sub.githubUrl).pathname.split('/').filter(Boolean);
-    if (urlParts.length >= 2) {
-      owner = urlParts[0];
-      repo = urlParts[1];
-      if (repo.endsWith('.git')) repo = repo.slice(0, -4);
+  if (sub.githubUrl) {
+    try {
+      const urlParts = new URL(sub.githubUrl).pathname
+        .split('/')
+        .filter(Boolean);
+      if (urlParts.length >= 2) {
+        owner = urlParts[0];
+        repo = urlParts[1];
+        if (repo.endsWith('.git')) repo = repo.slice(0, -4);
+      }
+    } catch {
+      // If not a valid URL, ignore
     }
-  } catch {
-    // If not a valid URL, ignore
   }
 
-  const imageUrl =
-    owner && repo
+  const imageUrl = sub.logoUrl
+    ? sub.logoUrl
+    : owner && repo
       ? `https://opengraph.githubassets.com/1/${owner}/${repo}`
       : null;
-  const normalizedGithubUrl = normalizeGithubUrl(sub.githubUrl);
+  const normalizedGithubUrl = sub.githubUrl
+    ? normalizeGithubUrl(sub.githubUrl)
+    : null;
 
   const safeSlug =
     sub.name
@@ -72,6 +79,7 @@ export async function approveSubmission(id: string) {
       tagline: 'To be added',
       description: 'To be added',
       githubUrl: normalizedGithubUrl,
+      sourceUrl: sub.sourceUrl,
       websiteUrl: sub.websiteUrl,
       imageUrl: imageUrl,
       category: 'Open Source', // Default
@@ -80,7 +88,7 @@ export async function approveSubmission(id: string) {
       status: 'draft',
       source: 'public',
     })
-    .onConflictDoNothing({ target: listings.githubUrl });
+    .onConflictDoNothing({ target: listings.sourceUrl });
 
   // Update submission status
   await db

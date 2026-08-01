@@ -10,7 +10,7 @@ type ListingData = {
   id: string;
   name: string;
   slug: string;
-  githubUrl: string;
+  githubUrl: string | null;
   imageUrl: string | null;
   quickSummary: string | null;
   tutorialMarkdown: string | null;
@@ -31,6 +31,7 @@ export function EditForm({ listing }: { listing: ListingData }) {
     status: listing.status,
     tags: listing.tags ? listing.tags.join(', ') : '',
     alternativeTo: listing.alternativeTo || '',
+    imageUrl: listing.imageUrl || '',
   });
 
   const handleChange = (
@@ -61,6 +62,7 @@ export function EditForm({ listing }: { listing: ListingData }) {
               .filter(Boolean)
           : [],
         alternativeTo: formData.alternativeTo || null,
+        imageUrl: formData.imageUrl || null,
       };
 
       await updateListing(listing.id, data);
@@ -83,17 +85,19 @@ export function EditForm({ listing }: { listing: ListingData }) {
             <p className="mt-2">
               <strong>Slug:</strong> {listing.slug}
             </p>
-            <p className="mt-2">
-              <strong>GitHub:</strong>{' '}
-              <a
-                href={listing.githubUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-[var(--accent)] hover:underline"
-              >
-                {listing.githubUrl}
-              </a>
-            </p>
+            {listing.githubUrl && (
+              <p className="mt-2">
+                <strong>GitHub:</strong>{' '}
+                <a
+                  href={listing.githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[var(--accent)] hover:underline"
+                >
+                  {listing.githubUrl}
+                </a>
+              </p>
+            )}
           </div>
         </div>
 
@@ -155,6 +159,19 @@ export function EditForm({ listing }: { listing: ListingData }) {
               type="text"
               name="tags"
               value={formData.tags}
+              onChange={handleChange}
+              className="w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] p-2 text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-medium text-[var(--text-secondary)]">
+              Logo / Image URL
+            </label>
+            <input
+              type="text"
+              name="imageUrl"
+              value={formData.imageUrl}
               onChange={handleChange}
               className="w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] p-2 text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             />

@@ -48,9 +48,10 @@ Supabase Auth must have at least one auth method enabled (email/password is suff
 - On error → show error message
 - Minimal styling — admin-only page, doesn't need to be fancy
 
-### Submission Flow (Removed)
+### Submission Flow
 
-Public submission flow has been removed. Listings are added via MCP server only.
+- `app/submit/page.tsx` — Public tool submission form with Turnstile for bot protection.
+- `app/api/v1/submit/route.ts` — API endpoint with Upstash Redis ratelimiting and Turnstile verification. Writes to `submissions` table.
 
 ### Admin Dashboard
 

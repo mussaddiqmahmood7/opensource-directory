@@ -25,6 +25,8 @@ export function ToolLogo({ name, imageUrl, size = 64 }: ToolLogoProps) {
     );
   }
 
+  const isUnoptimized = !imageUrl.includes('opengraph.githubassets.com');
+
   return (
     <Image
       src={imageUrl}
@@ -33,6 +35,7 @@ export function ToolLogo({ name, imageUrl, size = 64 }: ToolLogoProps) {
       height={size}
       className="shrink-0 rounded-xl object-cover"
       onError={() => setHasError(true)}
+      unoptimized={isUnoptimized}
     />
   );
 }

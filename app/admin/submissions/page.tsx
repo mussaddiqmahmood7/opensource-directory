@@ -37,15 +37,17 @@ export default async function AdminSubmissionsPage() {
                     {sub.name}
                   </h3>
                   <div className="mt-2 flex flex-col gap-1 text-sm text-[var(--text-secondary)]">
-                    <a
-                      href={sub.githubUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-1 hover:text-[var(--accent)]"
-                    >
-                      <ExternalLink className="h-3 w-3" />
-                      {sub.githubUrl}
-                    </a>
+                    {sub.githubUrl && (
+                      <a
+                        href={sub.githubUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-1 hover:text-[var(--accent)]"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        {sub.githubUrl}
+                      </a>
+                    )}
                     {sub.websiteUrl && (
                       <a
                         href={sub.websiteUrl}

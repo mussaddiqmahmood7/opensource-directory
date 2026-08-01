@@ -23,8 +23,12 @@ function normalizeGithubUrl(url: string): string {
 export async function insertTiloBoxListingTool(
   input: z.infer<typeof InsertListingSchema>
 ) {
-  // Construct image URL — no upload, just a string
-  const imageUrl = `https://opengraph.githubassets.com/1/${input.owner}/${input.repo}`;
+  let imageUrl: string | null = null;
+  if (input.logoUrl) {
+    imageUrl = input.logoUrl;
+  } else if (input.githubUrl && input.owner && input.repo) {
+    imageUrl = `https://opengraph.githubassets.com/1/${input.owner}/${input.repo}`;
+  }
 
   // Build pSEO fields server-side, not by the agent
   const metaTitle = input.alternativeTo
@@ -34,14 +38,18 @@ export async function insertTiloBoxListingTool(
   const metaDescription = `${input.tagline}. Explore features, installation, and use cases on TiloBox.`;
 
   const description = input.quickSummary;
-  const normalizedGithubUrl = normalizeGithubUrl(input.githubUrl);
+  const normalizedGithubUrl = input.githubUrl
+    ? normalizeGithubUrl(input.githubUrl)
+    : null;
+  const sourceUrl = normalizedGithubUrl || input.websiteUrl!;
 
-  // Insert — skip silently if githubUrl already exists (dedup)
+  // Insert — skip silently if sourceUrl already exists (dedup)
   await db
     .insert(listings)
     .values({
       ...input,
       githubUrl: normalizedGithubUrl,
+      sourceUrl,
       imageUrl,
       metaTitle,
       metaDescription,
@@ -49,7 +57,7 @@ export async function insertTiloBoxListingTool(
       status: 'draft',
       source: 'mcp',
     })
-    .onConflictDoNothing({ target: listings.githubUrl });
+    .onConflictDoNothing({ target: listings.sourceUrl });
 
   return { success: true };
 }
@@ -83,18 +91,31 @@ export async function checkUrlsExistTool(
     return { exists: [], missing: [] };
   }
 
-  const normalizedUrls = input.urls.map(normalizeGithubUrl);
+  const normalizedUrls = input.urls.map((url) => {
+    try {
+      if (url.includes('github.com')) {
+        return normalizeGithubUrl(url);
+      }
+      return url;
+    } catch {
+      return url;
+    }
+  });
 
   const found = await db
-    .select({ githubUrl: listings.githubUrl })
+    .select({ sourceUrl: listings.sourceUrl })
     .from(listings)
-    .where(inArray(listings.githubUrl, normalizedUrls));
+    .where(inArray(listings.sourceUrl, normalizedUrls));
 
-  const existSet = new Set(found.map((r) => r.githubUrl));
+  const existSet = new Set(found.map((r) => r.sourceUrl));
 
   return {
-    exists: input.urls.filter((u) => existSet.has(normalizeGithubUrl(u))),
-    missing: input.urls.filter((u) => !existSet.has(normalizeGithubUrl(u))),
+    exists: input.urls.filter((u) =>
+      existSet.has(u.includes('github.com') ? normalizeGithubUrl(u) : u)
+    ),
+    missing: input.urls.filter(
+      (u) => !existSet.has(u.includes('github.com') ? normalizeGithubUrl(u) : u)
+    ),
   };
 }
 

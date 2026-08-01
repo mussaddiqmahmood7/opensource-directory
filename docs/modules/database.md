@@ -41,8 +41,8 @@ _(No file documented here should exceed 300 lines)._
 - **Path:** `lib/redis.ts`
 - **Purpose:** Upstash Redis client setup for click tracking.
 - **Uses:** `@upstash/redis`
-- **Used By:** `app/api/v1/track-click/route.ts`, `app/api/v1/flush-clicks/route.ts`
-- **Notes:** Uses `REDIS_URL` or `UPSTASH_REDIS_REST_URL`.
+- **Used By:** `app/api/v1/track-click/route.ts`, `app/api/v1/flush-clicks/route.ts`, `app/api/v1/submit/route.ts`
+- **Notes:** Uses `REDIS_URL` or `UPSTASH_REDIS_REST_URL`. Auto-converts standard `redis://` URLs to Upstash REST endpoints if needed.
 
 ---
 
