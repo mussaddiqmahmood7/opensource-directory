@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { validateMcpAuth } from '@/lib/mcp/auth';

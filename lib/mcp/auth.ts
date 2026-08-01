@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 export function validateMcpAuth(request: Request): boolean {
   console.log('[MCP Auth] Validating authentication for request:', request.url);
 
