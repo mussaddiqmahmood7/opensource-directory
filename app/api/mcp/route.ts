@@ -117,20 +117,83 @@ server.tool(
   }
 );
 
-export async function POST(req: Request) {
-  // Step 1: Validate auth (remains the same)
-  if (!validateMcpAuth(req)) {
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers':
+    'Content-Type, Authorization, x-api-key, mcp-protocol-version',
+  'Access-Control-Expose-Headers': 'mcp-session-id',
+};
+
+export async function OPTIONS(req: Request) {
+  console.log('[MCP OPTIONS] Received preflight request:', req.url);
+  return new NextResponse(null, {
+    status: 204,
+    headers: corsHeaders,
+  });
+}
+
+async function handle(req: Request) {
+  console.log(`[MCP ${req.method}] Request received:`, req.url);
+
+  // Step 1: Validate auth
+  const authPassed = validateMcpAuth(req);
+  console.log(`[MCP ${req.method}] Auth validation passed:`, authPassed);
+
+  if (!authPassed) {
+    console.log(`[MCP ${req.method}] Rejecting request - Unauthorized`);
     return NextResponse.json(
       { success: false, error: 'Unauthorized' },
-      { status: 401 }
+      {
+        status: 401,
+        headers: corsHeaders,
+      }
     );
   }
 
   // Step 2: Use the official Streamable HTTP Transport for JSON-RPC 2.0
+  console.log(
+    `[MCP ${req.method}] Initializing WebStandardStreamableHTTPServerTransport`
+  );
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined, // stateless mode for serverless/API routes
   });
 
-  await server.connect(transport);
-  return transport.handleRequest(req);
+  try {
+    await server.connect(transport);
+    console.log(
+      `[MCP ${req.method}] Server connected to transport, delegating request handling`
+    );
+    const response = await transport.handleRequest(req);
+
+    // Add CORS headers to the transport response
+    const newHeaders = new Headers(response.headers);
+    Object.entries(corsHeaders).forEach(([key, value]) => {
+      newHeaders.set(key, value);
+    });
+
+    console.log(
+      `[MCP ${req.method}] Request processed successfully with status:`,
+      response.status
+    );
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: newHeaders,
+    });
+  } catch (error) {
+    console.error(`[MCP ${req.method}] Error handling request:`, error);
+    return NextResponse.json(
+      { success: false, error: 'Internal Server Error' },
+      { status: 500, headers: corsHeaders }
+    );
+  }
+}
+
+export async function GET(req: Request) {
+  return handle(req);
+}
+
+export async function POST(req: Request) {
+  return handle(req);
 }
