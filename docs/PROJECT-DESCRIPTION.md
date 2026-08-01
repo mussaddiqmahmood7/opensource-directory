@@ -1,4 +1,5 @@
 # TiloBox — Full Product Specification
+
 > Agent Reference Document · Version 2.0
 
 ---
@@ -8,6 +9,7 @@
 TiloBox is an open-source software directory and digital discovery platform. It aggregates open-source GitHub repositories, free SaaS tools, developer utilities, self-hosted software, AI models, and design resources into a single, fast, searchable web application.
 
 The platform runs on a hybrid content model:
+
 - An **MCP server** exposed by TiloBox accepts tool calls from any external AI agent to insert and manage listings. TiloBox has no internal automation, no scheduler, and no AI SDK. It just receives calls and writes to the DB.
 - A **lightweight custom admin UI** (built in Next.js with Server Actions) allows human review, editing, and publishing of draft listings.
 
@@ -28,11 +30,13 @@ Every listing gets its own auto-generated SEO landing page with structured metad
 TiloBox is a **passive MCP receiver**. It exposes tools. External agents call those tools. No cron jobs, no Gemini SDK, no scheduler, no automation code inside this codebase.
 
 The external agent (whatever AI system you run separately) is responsible for:
+
 - Deciding when to run
 - Discovering tools to add
 - Calling TiloBox's MCP endpoint with a valid payload
 
 TiloBox is responsible for:
+
 - Validating the payload (Zod)
 - Deduplicating (conflict on `githubUrl`)
 - Writing the draft to Supabase
@@ -42,16 +46,16 @@ TiloBox is responsible for:
 
 ## 3. Tech Stack
 
-| Layer | Technology | Notes |
-|---|---|---|
-| Framework | Next.js 14+ (App Router) | SSR, ISR, dynamic metadata, server actions |
-| Database | Supabase (PostgreSQL) | Auth, RLS, real-time |
-| ORM | Drizzle ORM + Drizzle Kit | Type-safe, shared schema across app and MCP server |
-| Styling | Tailwind CSS + Shadcn/UI | CSS variable-driven theming |
-| Search | Supabase `pg_trgm` + full-text | Native Postgres, no Algolia at v1 |
-| Caching / Queues | Redis + BullMQ | Buffered click-count writes only |
-| MCP Server | Custom Next.js API route | Receives external agent calls, validates, writes to DB |
-| Hosting | Vercel | Standard deployment, no cron needed |
+| Layer            | Technology                     | Notes                                                  |
+| ---------------- | ------------------------------ | ------------------------------------------------------ |
+| Framework        | Next.js 14+ (App Router)       | SSR, ISR, dynamic metadata, server actions             |
+| Database         | Supabase (PostgreSQL)          | Auth, RLS, real-time                                   |
+| ORM              | Drizzle ORM + Drizzle Kit      | Type-safe, shared schema across app and MCP server     |
+| Styling          | Tailwind CSS + Shadcn/UI       | CSS variable-driven theming                            |
+| Search           | Supabase `pg_trgm` + full-text | Native Postgres, no Algolia at v1                      |
+| Caching / Queues | Redis + BullMQ                 | Buffered click-count writes only                       |
+| MCP Server       | Custom Next.js API route       | Receives external agent calls, validates, writes to DB |
+| Hosting          | Vercel                         | Standard deployment, no cron needed                    |
 
 **No Payload CMS.** Admin is a custom `/admin` route in Next.js protected by Supabase Auth, using Server Actions for all mutations.
 
@@ -64,59 +68,66 @@ TiloBox is responsible for:
 ## 4. Database Schema (`db/schema.ts`)
 
 ```typescript
-import { pgTable, text, timestamp, boolean, integer, uuid } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  text,
+  timestamp,
+  boolean,
+  integer,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 // Core listings table
 export const listings = pgTable('listings', {
-  id:               uuid('id').defaultRandom().primaryKey(),
-  slug:             text('slug').notNull().unique(),
-  name:             text('name').notNull(),
-  tagline:          text('tagline').notNull(),             // max 160 chars
-  description:      text('description').notNull(),
-  githubUrl:        text('github_url').notNull().unique(), // unique — primary dedup key
-  websiteUrl:       text('website_url'),
-  imageUrl:         text('image_url'),                    // constructed URL string, never an upload
+  id: uuid('id').defaultRandom().primaryKey(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+  tagline: text('tagline').notNull(), // max 160 chars
+  description: text('description').notNull(),
+  githubUrl: text('github_url').notNull().unique(), // unique — primary dedup key
+  websiteUrl: text('website_url'),
+  imageUrl: text('image_url'), // constructed URL string, never an upload
 
   // Categorization
-  category:         text('category').notNull(),           // 'Open Source' | 'Free SaaS' | 'AI Models'
-  tags:             text('tags').array().default([]),     // e.g. ['typescript','docker','self-hosted']
-  license:          text('license').default('MIT'),
-  alternativeTo:    text('alternative_to'),               // e.g. 'Figma', 'Notion', 'Slack'
+  category: text('category').notNull(), // 'Open Source' | 'Free SaaS' | 'AI Models'
+  tags: text('tags').array().default([]), // e.g. ['typescript','docker','self-hosted']
+  license: text('license').default('MIT'),
+  alternativeTo: text('alternative_to'), // e.g. 'Figma', 'Notion', 'Slack'
 
   // GitHub signals
-  starsCount:       integer('stars_count').default(0),
-  starsCountPrev:   integer('stars_count_prev').default(0), // snapshot — used for trend delta
-  lastCommitAt:     timestamp('last_commit_at'),            // repo health signal
+  starsCount: integer('stars_count').default(0),
+  starsCountPrev: integer('stars_count_prev').default(0), // snapshot — used for trend delta
+  lastCommitAt: timestamp('last_commit_at'), // repo health signal
 
   // Engagement
-  visitCount:       integer('visit_count').default(0),    // flushed from Redis in batches, never written directly
+  visitCount: integer('visit_count').default(0), // flushed from Redis in batches, never written directly
 
   // SEO
-  metaTitle:        text('meta_title').notNull(),
-  metaDescription:  text('meta_description').notNull(),
-  schemaCategory:   text('schema_category').default('DeveloperApplication'),
+  metaTitle: text('meta_title').notNull(),
+  metaDescription: text('meta_description').notNull(),
+  schemaCategory: text('schema_category').default('DeveloperApplication'),
 
   // Content
-  quickSummary:     text('quick_summary'),                // 1–2 sentences — safe field for agent output
-  tutorialMarkdown: text('tutorial_markdown'),            // human-curated only, optional
+  quickSummary: text('quick_summary'), // 1–2 sentences — safe field for agent output
+  tutorialMarkdown: text('tutorial_markdown'), // human-curated only, optional
 
   // Workflow
-  isFeatured:       boolean('is_featured').default(false),
-  status:           text('status').default('draft').notNull(), // 'draft' | 'published'
-  createdAt:        timestamp('created_at').defaultNow().notNull(),
-  updatedAt:        timestamp('updated_at').defaultNow().notNull(),
+  isFeatured: boolean('is_featured').default(false),
+  status: text('status').default('draft').notNull(), // 'draft' | 'published'
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
 // User-submitted tools
 export const submissions = pgTable('submissions', {
-  id:           uuid('id').defaultRandom().primaryKey(),
-  name:         text('name').notNull(),
-  githubUrl:    text('github_url').notNull(),
-  websiteUrl:   text('website_url'),
-  submittedBy:  text('submitted_by'),   // email, optional
-  note:         text('note'),
-  status:       text('status').default('pending').notNull(), // 'pending' | 'approved' | 'rejected'
-  createdAt:    timestamp('created_at').defaultNow().notNull(),
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: text('name').notNull(),
+  githubUrl: text('github_url').notNull(),
+  websiteUrl: text('website_url'),
+  submittedBy: text('submitted_by'), // email, optional
+  note: text('note'),
+  status: text('status').default('pending').notNull(), // 'pending' | 'approved' | 'rejected'
+  createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 ```
 
@@ -129,12 +140,14 @@ export const submissions = pgTable('submissions', {
 TiloBox exposes a single MCP endpoint. External agents connect to this URL, authenticate with `MCP_SECRET`, and call the available tools.
 
 ### Endpoint
+
 ```
 POST https://tilobox.com/api/mcp
 Authorization: Bearer <MCP_SECRET>
 ```
 
 ### Authentication
+
 Every incoming MCP request must include `Authorization: Bearer <MCP_SECRET>`. The route rejects anything without a valid matching secret with a `401`.
 
 ### Tool: `insert_tilobox_listing`
@@ -147,25 +160,27 @@ This is the primary tool external agents call to add a new listing.
 import { z } from 'zod';
 
 export const InsertListingSchema = z.object({
-  name:          z.string(),
-  slug:          z.string().regex(/^[a-z0-9-]+$/),   // lowercase, hyphenated only
-  tagline:       z.string().max(160),
-  quickSummary:  z.string().max(300),                 // 2 sentences max, no install commands
-  githubUrl:     z.string().url(),
-  websiteUrl:    z.string().url().optional(),
-  owner:         z.string(),                          // GitHub repo owner, used for image URL construction
-  repo:          z.string(),                          // GitHub repo name, used for image URL construction
-  category:      z.enum(['Open Source', 'Free SaaS', 'AI Models']),
-  license:       z.string().default('MIT'),
+  name: z.string(),
+  slug: z.string().regex(/^[a-z0-9-]+$/), // lowercase, hyphenated only
+  tagline: z.string().max(160),
+  quickSummary: z.string().max(300), // 2 sentences max, no install commands
+  githubUrl: z.string().url(),
+  websiteUrl: z.string().url().optional(),
+  owner: z.string(), // GitHub repo owner, used for image URL construction
+  repo: z.string(), // GitHub repo name, used for image URL construction
+  category: z.enum(['Open Source', 'Free SaaS', 'AI Models']),
+  license: z.string().default('MIT'),
   alternativeTo: z.string().optional(),
-  tags:          z.array(z.string()).max(6),
+  tags: z.array(z.string()).max(6),
 });
 ```
 
 **Tool handler logic:**
 
 ```typescript
-export async function insertTiloBoxListingTool(input: z.infer<typeof InsertListingSchema>) {
+export async function insertTiloBoxListingTool(
+  input: z.infer<typeof InsertListingSchema>
+) {
   // Construct image URL — no upload, just a string
   const imageUrl = `https://opengraph.githubassets.com/1/${input.owner}/${input.repo}`;
 
@@ -177,7 +192,8 @@ export async function insertTiloBoxListingTool(input: z.infer<typeof InsertListi
   const metaDescription = `${input.tagline}. Explore features, installation, and use cases on TiloBox.`;
 
   // Insert — skip silently if githubUrl already exists (dedup)
-  await db.insert(listings)
+  await db
+    .insert(listings)
     .values({ ...input, imageUrl, metaTitle, metaDescription, status: 'draft' })
     .onConflictDoNothing({ target: listings.githubUrl });
 
@@ -191,22 +207,27 @@ Called by external agent (on whatever schedule it decides) to refresh GitHub sig
 
 ```typescript
 export const UpdateStarsSchema = z.object({
-  slug:          z.string(),
-  starsCount:    z.number(),
-  lastCommitAt:  z.string().datetime(),
+  slug: z.string(),
+  starsCount: z.number(),
+  lastCommitAt: z.string().datetime(),
 });
 
-export async function updateStarsAndCommitTool(input: z.infer<typeof UpdateStarsSchema>) {
+export async function updateStarsAndCommitTool(
+  input: z.infer<typeof UpdateStarsSchema>
+) {
   // Copy current starsCount to starsCountPrev before overwriting — always
-  const current = await db.query.listings.findFirst({ where: eq(listings.slug, input.slug) });
+  const current = await db.query.listings.findFirst({
+    where: eq(listings.slug, input.slug),
+  });
   if (!current) return { success: false, reason: 'not found' };
 
-  await db.update(listings)
+  await db
+    .update(listings)
     .set({
       starsCountPrev: current.starsCount,
-      starsCount:     input.starsCount,
-      lastCommitAt:   new Date(input.lastCommitAt),
-      updatedAt:      new Date(),
+      starsCount: input.starsCount,
+      lastCommitAt: new Date(input.lastCommitAt),
+      updatedAt: new Date(),
     })
     .where(eq(listings.slug, input.slug));
 
@@ -214,6 +235,32 @@ export async function updateStarsAndCommitTool(input: z.infer<typeof UpdateStars
 }
 ```
 
+### Tool: `check_urls_exist`
+
+Called by external agent to bulk-check if GitHub URLs are already listed, saving generation context and time.
+
+```typescript
+export const CheckUrlsSchema = z.object({
+  urls: z.array(z.string().url()).max(50),
+});
+```
+
+Returns `{ exists: string[], missing: string[] }`.
+
+### Tool: `search_tilobox`
+
+Called by external agent to query existing published listings to build context, find alternative tools, or understand a category.
+
+```typescript
+export const SearchTiloboxSchema = z.object({
+  query: z.string().optional(),
+  category: z.enum(['Open Source', 'Free SaaS', 'AI Models']).optional(),
+  tags: z.array(z.string()).optional(),
+  limit: z.number().min(1).max(20).default(10),
+});
+```
+
+Returns lightweight JSON representations of matching published listings.
 ---
 
 ## 6. URL Structure & Routing
@@ -238,13 +285,18 @@ export async function updateStarsAndCommitTool(input: z.infer<typeof UpdateStars
 ## 7. Programmatic SEO — Tool Page (`app/tools/[slug]/page.tsx`)
 
 Every tool page auto-generates:
+
 - Unique `<title>` and `<meta description>`
 - OpenGraph tags with tool image
 - Canonical URL
 - `SoftwareApplication` JSON-LD — no fake ratings, `aggregateRating` is omitted entirely
 
 ```typescript
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}): Promise<Metadata> {
   const tool = await db.query.listings.findFirst({
     where: eq(listings.slug, params.slug),
   });
@@ -264,7 +316,13 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       description,
       url: `https://tilobox.com/tools/${tool.slug}`,
       siteName: 'TiloBox',
-      images: [{ url: tool.imageUrl ?? 'https://tilobox.com/og-default.png', width: 1200, height: 630 }],
+      images: [
+        {
+          url: tool.imageUrl ?? 'https://tilobox.com/og-default.png',
+          width: 1200,
+          height: 630,
+        },
+      ],
     },
     alternates: { canonical: `https://tilobox.com/tools/${tool.slug}` },
   };
@@ -290,9 +348,9 @@ const jsonLd = {
 
 No image uploads. All `imageUrl` values are constructed strings pointing to external APIs.
 
-| Source | Formula |
-|---|---|
-| GitHub repo | `https://opengraph.githubassets.com/1/{owner}/{repo}` |
+| Source                | Formula                                                     |
+| --------------------- | ----------------------------------------------------------- |
+| GitHub repo           | `https://opengraph.githubassets.com/1/{owner}/{repo}`       |
 | Web tool (non-GitHub) | `https://www.google.com/s2/favicons?domain={domain}&sz=128` |
 
 **`next.config.js` remote patterns:**
@@ -316,6 +374,7 @@ images: {
 Themes are CSS variable sets on `<html>` via `data-theme` attribute. Font size via `data-font-size`. Both persisted in `localStorage` only — no database involved.
 
 **Themes:**
+
 - `cyberpunk-slate` (default) — deep slate `#0b0f19`, neon emerald accents
 - `classic-obsidian` — OLED black, monochrome
 - `paper-light` — warm sepia/cream, low eyestrain
@@ -341,6 +400,7 @@ This prevents per-click Postgres writes under load. Direct DB writes from this e
 ## 11. Trending Algorithm
 
 "Top Trending" ranks on:
+
 - `starsCount - starsCountPrev` → star growth delta
 - `visitCount` → engagement signal
 
@@ -363,6 +423,7 @@ No Algolia, no external search service at v1.
 Protected by Supabase Auth — server-side session check on every admin route. Unauthenticated requests redirect to login.
 
 Pages:
+
 - `/admin/listings` — table of all listings (draft + published). Columns: name, category, status, stars, created. Actions: edit, publish/unpublish, delete.
 - `/admin/listings/[id]` — edit form. Editable: `tutorialMarkdown`, `isFeatured`, `status`, `tags`, `alternativeTo`, `quickSummary`.
 - `/admin/submissions` — table of pending user submissions. Actions: approve (pre-fills a draft listing), reject.
@@ -374,6 +435,7 @@ All mutations use Next.js Server Actions. No separate API routes for admin opera
 ## 14. User Submission Flow
 
 `/submit` — public page, simple form:
+
 - Tool name (required)
 - GitHub URL (required)
 - Website URL (optional)
@@ -413,6 +475,7 @@ Admin approves at `/admin/submissions` → creates a `listings` draft pre-popula
 ## 17. Build Order — Phased
 
 ### Phase 1 — Foundation
+
 - Drizzle schema + `drizzle-kit push` to Supabase
 - `/tools/[slug]` page with metadata + JSON-LD
 - `ToolLogo` component with monogram fallback
@@ -420,6 +483,7 @@ Admin approves at `/admin/submissions` → creates a `listings` draft pre-popula
 - `AccessibilityToolbar` component
 
 ### Phase 2 — Content & Discovery
+
 - Homepage with all 7 sections
 - `/browse` page with search + category/tag filters
 - `/category/[slug]` pSEO page
@@ -427,12 +491,14 @@ Admin approves at `/admin/submissions` → creates a `listings` draft pre-popula
 - BullMQ flush worker for `visitCount`
 
 ### Phase 3 — MCP Server
+
 - `/api/mcp` route with `Authorization: Bearer` check
 - `insert_tilobox_listing` tool handler with Zod validation + `onConflictDoNothing`
 - `update_stars_and_commit` tool handler
 - MCP tool discovery/manifest response so external agents can introspect available tools
 
 ### Phase 4 — Community & Admin
+
 - `/submit` form → `submissions` table
 - `/admin` dashboard with Supabase Auth gate
 - `/admin/listings` edit + publish flow

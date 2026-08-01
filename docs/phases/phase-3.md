@@ -19,11 +19,13 @@
 TiloBox is a **passive MCP receiver**. It exposes tools via a POST endpoint. External AI agents (running outside this codebase) connect to this URL, authenticate with a Bearer token, and call the available tools.
 
 TiloBox does NOT:
+
 - Run any AI SDK internally
 - Have cron jobs or schedulers
 - Initiate outbound agent calls
 
 TiloBox DOES:
+
 - Validate incoming payloads (Zod)
 - Deduplicate on `githubUrl`
 - Write draft listings to Supabase
@@ -38,38 +40,61 @@ Full MCP spec is in `docs/PROJECT-DESCRIPTION.md` §5.
 ### MCP Schemas
 
 #### `lib/mcp/schemas.ts`
+
 Two Zod schemas, exactly as defined in PROJECT-DESCRIPTION §5:
 
 **`InsertListingSchema`:**
+
 ```typescript
 z.object({
-  name:          z.string(),
-  slug:          z.string().regex(/^[a-z0-9-]+$/),
-  tagline:       z.string().max(160),
-  quickSummary:  z.string().max(300),
-  githubUrl:     z.string().url(),
-  websiteUrl:    z.string().url().optional(),
-  owner:         z.string(),
-  repo:          z.string(),
-  category:      z.enum(['Open Source', 'Free SaaS', 'AI Models']),
-  license:       z.string().default('MIT'),
+  name: z.string(),
+  slug: z.string().regex(/^[a-z0-9-]+$/),
+  tagline: z.string().max(160),
+  quickSummary: z.string().max(300),
+  githubUrl: z.string().url(),
+  websiteUrl: z.string().url().optional(),
+  owner: z.string(),
+  repo: z.string(),
+  category: z.enum(['Open Source', 'Free SaaS', 'AI Models']),
+  license: z.string().default('MIT'),
   alternativeTo: z.string().optional(),
-  tags:          z.array(z.string()).max(6),
-})
+  tags: z.array(z.string()).max(6),
+});
 ```
 
 **`UpdateStarsSchema`:**
+
 ```typescript
 z.object({
-  slug:         z.string(),
-  starsCount:   z.number(),
+  slug: z.string(),
+  starsCount: z.number(),
   lastCommitAt: z.string().datetime(),
-})
+});
+```
+
+**`CheckUrlsSchema`:**
+
+```typescript
+z.object({
+  urls: z.array(z.string().url()).max(50),
+});
+```
+
+**`SearchTiloboxSchema`:**
+
+```typescript
+z.object({
+  query: z.string().optional(),
+  category: z.enum(['Open Source', 'Free SaaS', 'AI Models']).optional(),
+  tags: z.array(z.string()).optional(),
+  limit: z.number().min(1).max(20).default(10),
+});
 ```
 
 ### MCP Auth
 
 #### `lib/mcp/auth.ts`
+
 - Export `validateMcpAuth(request: Request): boolean`
 - Extract `Authorization` header
 - Check it matches `Bearer ${process.env.MCP_SECRET}`
@@ -79,9 +104,11 @@ z.object({
 ### MCP Handlers
 
 #### `lib/mcp/handlers.ts`
+
 Two handler functions:
 
 **`insertTiloBoxListingTool(input)`:**
+
 1. Construct `imageUrl`: `https://opengraph.githubassets.com/1/${input.owner}/${input.repo}`
 2. Build `metaTitle` server-side:
    - If `alternativeTo`: `"${name} — Free Open Source Alternative to ${alternativeTo}"`
@@ -93,27 +120,44 @@ Two handler functions:
 7. Return `{ success: true }`
 
 **`updateStarsAndCommitTool(input)`:**
+
 1. Fetch current listing by `slug`
 2. If not found → return `{ success: false, reason: 'not found' }`
 3. Copy current `starsCount` to `starsCountPrev` (snapshot BEFORE overwrite)
 4. Update `starsCount`, `lastCommitAt`, `updatedAt`
 5. Return `{ success: true }`
 
+**`checkUrlsExistTool(input)`:**
+
+1. Use `inArray` to query `githubUrl` matches in DB.
+2. Filter the input array using a `Set`.
+3. Return `{ exists: [...], missing: [...] }`.
+
+**`searchTiloboxTool(input)`:**
+
+1. Start with base condition: `status = 'published'`.
+2. Apply `category`, `tags`, or `query` filters dynamically.
+3. Return limited list of fields (`slug`, `name`, `githubUrl`, etc.).
+
 ### MCP API Route
 
 #### `app/api/mcp/route.ts`
+
 - POST handler only
 - Step 1: Validate auth via `validateMcpAuth()` → 401 if invalid
 - Step 2: Parse JSON body → extract `tool` name and `input` data
 - Step 3: Route to handler:
   - `tool === 'insert_tilobox_listing'` → `insertTiloBoxListingTool(input)`
   - `tool === 'update_stars_and_commit'` → `updateStarsAndCommitTool(input)`
+  - `tool === 'check_urls_exist'` → `checkUrlsExistTool(input)`
+  - `tool === 'search_tilobox'` → `searchTiloboxTool(input)`
   - Unknown tool → 400 error
 - Step 4: Validate input against Zod schema → 400 if invalid
 - Step 5: Execute handler → return result as JSON
 - Also handle GET for tool discovery/manifest (list available tools + schemas)
 
 **Request format:**
+
 ```json
 {
   "tool": "insert_tilobox_listing",
@@ -122,11 +166,13 @@ Two handler functions:
 ```
 
 **Response format:**
+
 ```json
 { "success": true }
 ```
 
 **Error format:**
+
 ```json
 { "success": false, "error": "description" }
 ```

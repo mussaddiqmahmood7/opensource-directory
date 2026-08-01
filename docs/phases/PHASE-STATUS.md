@@ -11,7 +11,7 @@
 | ----- | --------------------------- | ---------- | ------------ |
 | 1     | Foundation & Infrastructure | ✅ Done    | 2026-08-01   |
 | 2     | Content & Discovery         | ✅ Done    | 2026-08-01   |
-| 3     | MCP Server                  | 🔲 Pending | —            |
+| 3     | MCP Server                  | ✅ Done    | 2026-08-01   |
 | 4     | Community & Admin           | 🔲 Pending | —            |
 
 ---

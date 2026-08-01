@@ -14,6 +14,7 @@ _(Note: AI will add paths to this map as files are created)._
 
 ### 📂 app/api/
 
+- `app/api/mcp/route.ts` — MCP Server endpoint (GET manifest, POST handler)
 - `app/api/v1/track-click/route.ts` — Redis click tracking endpoint
 - `app/api/v1/flush-clicks/route.ts` — Redis to Postgres flush endpoint
 
@@ -65,6 +66,12 @@ _(Note: AI will add paths to this map as files are created)._
 - `lib/utils.ts` — Shadcn utility (cn function)
 - `lib/redis.ts` — Upstash Redis client
 
+### 📂 lib/mcp/
+
+- `lib/mcp/schemas.ts` — Zod schemas for MCP validation
+- `lib/mcp/auth.ts` — MCP Bearer token validation
+- `lib/mcp/handlers.ts` — MCP tool execution logic
+
 ### 📂 lib/queries/
 
 - `lib/queries/listings.ts` — Drizzle queries for fetching listings
@@ -94,6 +101,7 @@ _(Note: AI will add paths to this map as files are created)._
 - `docs/modules/shared.md` — Shared module documentation
 - `docs/modules/database.md` — Database layer documentation
 - `docs/modules/listings.md` — Listings module documentation
+- `docs/modules/mcp.md` — MCP module documentation
 
 ### 📂 docs/common/
 
