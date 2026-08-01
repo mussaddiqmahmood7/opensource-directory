@@ -4,23 +4,34 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
+import { Turnstile } from '@marsidev/react-turnstile';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const router = useRouter();
   const supabase = createClient();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!turnstileToken) {
+      setError('Please complete the CAPTCHA.');
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
+      options: {
+        captchaToken: turnstileToken,
+      },
     });
 
     if (error) {
@@ -68,7 +79,24 @@ export default function LoginPage() {
 
           {error && <p className="text-sm text-red-500">{error}</p>}
 
-          <Button type="submit" disabled={loading} className="w-full">
+          <div className="flex justify-center py-2">
+            <Turnstile
+              siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || ''}
+              onSuccess={(token) => {
+                setTurnstileToken(token);
+                setError(null);
+              }}
+              onError={() =>
+                setError('Failed to load CAPTCHA. Please refresh the page.')
+              }
+            />
+          </div>
+
+          <Button
+            type="submit"
+            disabled={loading || !turnstileToken}
+            className="w-full"
+          >
             {loading ? 'Signing in...' : 'Sign In'}
           </Button>
         </form>
