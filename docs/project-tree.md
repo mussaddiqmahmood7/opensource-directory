@@ -12,6 +12,19 @@ _(Note: AI will add paths to this map as files are created)._
 - `app/globals.css` — Global styles (Tailwind v4 + 4 themes + font size system)
 - `app/favicon.ico` — Favicon
 
+### 📂 app/api/
+
+- `app/api/v1/track-click/route.ts` — Redis click tracking endpoint
+- `app/api/v1/flush-clicks/route.ts` — Redis to Postgres flush endpoint
+
+### 📂 app/browse/
+
+- `app/browse/page.tsx` — Browse directory with search and filtering
+
+### 📂 app/category/
+
+- `app/category/[slug]/page.tsx` — Category specific listing page (pSEO)
+
 ### 📂 app/tools/
 
 - `app/tools/[slug]/page.tsx` — Tool detail page (pSEO, JSON-LD, 7 sections)
@@ -20,11 +33,23 @@ _(Note: AI will add paths to this map as files are created)._
 
 - `components/accessibility-toolbar.tsx` — Theme + font size picker (client component)
 - `components/tool-logo.tsx` — Tool logo with next/image + monogram fallback
+- `components/tool-card.tsx` — Reusable card for tools
+- `components/search-bar.tsx` — Search input component
 
 ### 📂 components/layout/
 
 - `components/layout/header.tsx` — Site header with nav + accessibility toolbar (responsive)
 - `components/layout/footer.tsx` — Site footer with links + copyright
+
+### 📂 components/sections/
+
+- `components/sections/hero-section.tsx` — Homepage hero with search
+- `components/sections/trending-section.tsx` — Top trending tools
+- `components/sections/most-visited-section.tsx` — Most visited tools
+- `components/sections/categories-section.tsx` — Category tiles
+- `components/sections/featured-section.tsx` — Featured tools
+- `components/sections/recent-section.tsx` — Recently added tools
+- `components/sections/submit-cta-section.tsx` — CTA to submit tools
 
 ### 📂 components/ui/
 
@@ -38,6 +63,12 @@ _(Note: AI will add paths to this map as files are created)._
 ## 📂 lib/
 
 - `lib/utils.ts` — Shadcn utility (cn function)
+- `lib/redis.ts` — Upstash Redis client
+
+### 📂 lib/queries/
+
+- `lib/queries/listings.ts` — Drizzle queries for fetching listings
+- `lib/queries/trending.ts` — Drizzle queries for trending and most visited
 
 ### 📂 lib/supabase/
 

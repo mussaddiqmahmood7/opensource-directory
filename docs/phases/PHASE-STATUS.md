@@ -7,12 +7,12 @@
 
 ## Quick Reference
 
-| Phase | Name                        | Status         | Completed By |
-| ----- | --------------------------- | -------------- | ------------ |
-| 1     | Foundation & Infrastructure | 🔨 In Progress | 2026-08-01   |
-| 2     | Content & Discovery         | 🔲 Pending     | —            |
-| 3     | MCP Server                  | 🔲 Pending     | —            |
-| 4     | Community & Admin           | 🔲 Pending     | —            |
+| Phase | Name                        | Status     | Completed By |
+| ----- | --------------------------- | ---------- | ------------ |
+| 1     | Foundation & Infrastructure | ✅ Done    | 2026-08-01   |
+| 2     | Content & Discovery         | ✅ Done    | 2026-08-01   |
+| 3     | MCP Server                  | 🔲 Pending | —            |
+| 4     | Community & Admin           | 🔲 Pending | —            |
 
 ---
 
@@ -39,7 +39,7 @@
 
 ### Phase 1 — Foundation & Infrastructure
 
-**Status**: 🔨 In Progress — all code created, pending `pnpm add` + `drizzle-kit push` + `pnpm build`
+**Status**: ✅ Done
 **Details**: See [phase-1.md](./phase-1.md)
 
 **Files Created:**
@@ -65,8 +65,28 @@
 
 ### Phase 2 — Content & Discovery
 
-**Status**: 🔲 Not started
+**Status**: ✅ Done
 **Details**: See [phase-2.md](./phase-2.md)
+
+**Files Created:**
+
+- `lib/redis.ts` — Upstash Redis client
+- `app/api/v1/track-click/route.ts` — Redis click tracking API
+- `app/api/v1/flush-clicks/route.ts` — Redis batch flush API
+- `lib/queries/listings.ts` — Queries for listings
+- `lib/queries/trending.ts` — Queries for trending
+- `components/tool-card.tsx` — Shared tool card component
+- `components/search-bar.tsx` — Shared search bar
+- `components/sections/*.tsx` — 7 homepage sections
+- `app/browse/page.tsx` — Browse and search page
+- `app/category/[slug]/page.tsx` — Dynamic category page
+
+**Files Modified:**
+
+- `app/page.tsx` — Replaced with 7 sections
+- `docs/project-tree.md` — Updated tree
+- `docs/phases/PHASE-STATUS.md` — Status update
+- `docs/modules/*.md` — Updated docs
 
 ---
 

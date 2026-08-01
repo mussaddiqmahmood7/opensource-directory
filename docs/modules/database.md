@@ -33,3 +33,23 @@ _(No file documented here should exceed 300 lines)._
 - **Uses:** `drizzle-kit` (defineConfig)
 - **Used By:** CLI tool only (`pnpm drizzle-kit push`)
 - **Notes:** Outputs migrations to `./drizzle` directory. Uses `DATABASE_URL` env var.
+
+---
+
+### lib/redis.ts
+
+- **Path:** `lib/redis.ts`
+- **Purpose:** Upstash Redis client setup for click tracking.
+- **Uses:** `@upstash/redis`
+- **Used By:** `app/api/v1/track-click/route.ts`, `app/api/v1/flush-clicks/route.ts`
+- **Notes:** Uses `REDIS_URL` or `UPSTASH_REDIS_REST_URL`.
+
+---
+
+### lib/queries/*.ts
+
+- **Path:** `lib/queries/listings.ts`, `lib/queries/trending.ts`
+- **Purpose:** Encapsulates complex Drizzle queries for fetching listings (published, featured, recent, categories, search, trending, most visited).
+- **Uses:** `drizzle-orm`, `db/index.ts`, `db/schema.ts`
+- **Used By:** All frontend pages and sections.
+- **Notes:** `searchListings` uses Drizzle `ilike` and `sql` template literals for full-text search fallback.
