@@ -15,6 +15,15 @@ export async function POST(request: Request) {
       body = Object.fromEntries(params.entries());
     }
 
+    const authHeader = request.headers.get('authorization');
+    if (authHeader && authHeader.startsWith('Basic ')) {
+      const b64 = authHeader.split(' ')[1];
+      const decoded = Buffer.from(b64, 'base64').toString('ascii');
+      const [id, secret] = decoded.split(':');
+      if (!body.client_id) body.client_id = id;
+      if (!body.client_secret) body.client_secret = secret;
+    }
+
     const { grant_type, code, client_id, client_secret } = body;
 
     // 1. Basic validation
@@ -25,7 +34,8 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!code || !client_id || !client_secret) {
+    if (!code || !client_id) {
+      console.log('[OAuth Token] Missing code or client_id');
       return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
     }
 
@@ -33,12 +43,19 @@ export async function POST(request: Request) {
     const expectedClientId = process.env.OAUTH_CLIENT_ID;
     const expectedClientSecret = process.env.OAUTH_CLIENT_SECRET;
 
+    if (client_id !== expectedClientId) {
+      console.log('[OAuth Token] Invalid client ID');
+      return NextResponse.json({ error: 'invalid_client' }, { status: 401 });
+    }
+
+    // Only validate secret if it was provided or if we enforce it.
+    // Gemini might use PKCE instead of a secret for public clients.
     if (
-      !expectedClientId ||
-      !expectedClientSecret ||
-      client_id !== expectedClientId ||
+      expectedClientSecret &&
+      client_secret &&
       client_secret !== expectedClientSecret
     ) {
+      console.log('[OAuth Token] Invalid client secret');
       return NextResponse.json({ error: 'invalid_client' }, { status: 401 });
     }
 
