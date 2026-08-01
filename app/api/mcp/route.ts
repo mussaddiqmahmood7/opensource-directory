@@ -5,12 +5,18 @@ import {
   updateStarsAndCommitTool,
   checkUrlsExistTool,
   searchTiloboxTool,
+  updateTiloBoxListingTool,
+  getPendingSubmissionsTool,
+  updateSubmissionStatusTool,
 } from '@/lib/mcp/handlers';
 import {
   InsertListingSchema,
   UpdateStarsSchema,
   CheckUrlsSchema,
   SearchTiloboxSchema,
+  UpdateListingSchema,
+  GetPendingSubmissionsSchema,
+  UpdateSubmissionStatusSchema,
 } from '@/lib/mcp/schemas';
 
 export async function GET() {
@@ -40,6 +46,12 @@ export async function GET() {
             license: { type: 'string', default: 'MIT' },
             alternativeTo: { type: 'string' },
             tags: { type: 'array', items: { type: 'string' }, maxItems: 6 },
+            tutorialMarkdown: { type: 'string' },
+            status: {
+              type: 'string',
+              enum: ['draft', 'published'],
+              default: 'draft',
+            },
           },
           required: ['name', 'slug', 'tagline', 'quickSummary', 'category'],
         },
@@ -89,6 +101,45 @@ export async function GET() {
             tags: { type: 'array', items: { type: 'string' } },
             limit: { type: 'number', minimum: 1, maximum: 20, default: 10 },
           },
+        },
+      },
+      {
+        name: 'update_tilobox_listing',
+        description:
+          'Update an existing listing by slug (e.g. to add tutorials or change status).',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            slug: { type: 'string' },
+            quickSummary: { type: 'string', maxLength: 300 },
+            tutorialMarkdown: { type: 'string' },
+            tags: { type: 'array', items: { type: 'string' }, maxItems: 6 },
+            alternativeTo: { type: 'string' },
+            status: { type: 'string', enum: ['draft', 'published'] },
+          },
+          required: ['slug'],
+        },
+      },
+      {
+        name: 'get_pending_submissions',
+        description: 'Fetch user submissions that are pending review.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            limit: { type: 'number', minimum: 1, maximum: 50, default: 10 },
+          },
+        },
+      },
+      {
+        name: 'update_submission_status',
+        description: 'Update a user submission status to approved or rejected.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            status: { type: 'string', enum: ['approved', 'rejected'] },
+          },
+          required: ['id', 'status'],
         },
       },
     ],
@@ -178,6 +229,54 @@ export async function POST(request: Request) {
         );
       }
       const result = await searchTiloboxTool(parsed.data);
+      return NextResponse.json(result);
+    }
+
+    if (tool === 'update_tilobox_listing') {
+      const parsed = UpdateListingSchema.safeParse(input);
+      if (!parsed.success) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Invalid input',
+            details: parsed.error.format(),
+          },
+          { status: 400 }
+        );
+      }
+      const result = await updateTiloBoxListingTool(parsed.data);
+      return NextResponse.json(result);
+    }
+
+    if (tool === 'get_pending_submissions') {
+      const parsed = GetPendingSubmissionsSchema.safeParse(input);
+      if (!parsed.success) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Invalid input',
+            details: parsed.error.format(),
+          },
+          { status: 400 }
+        );
+      }
+      const result = await getPendingSubmissionsTool(parsed.data);
+      return NextResponse.json(result);
+    }
+
+    if (tool === 'update_submission_status') {
+      const parsed = UpdateSubmissionStatusSchema.safeParse(input);
+      if (!parsed.success) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Invalid input',
+            details: parsed.error.format(),
+          },
+          { status: 400 }
+        );
+      }
+      const result = await updateSubmissionStatusTool(parsed.data);
       return NextResponse.json(result);
     }
 

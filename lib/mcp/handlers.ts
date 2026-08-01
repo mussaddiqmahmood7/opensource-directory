@@ -1,5 +1,5 @@
 import { db } from '@/db';
-import { listings } from '@/db/schema';
+import { listings, submissions } from '@/db/schema';
 import { eq, inArray, and, or, ilike, sql, arrayContains } from 'drizzle-orm';
 import { z } from 'zod';
 import {
@@ -7,6 +7,9 @@ import {
   UpdateStarsSchema,
   CheckUrlsSchema,
   SearchTiloboxSchema,
+  UpdateListingSchema,
+  GetPendingSubmissionsSchema,
+  UpdateSubmissionStatusSchema,
 } from './schemas';
 
 function normalizeGithubUrl(url: string): string {
@@ -54,7 +57,8 @@ export async function insertTiloBoxListingTool(
       metaTitle,
       metaDescription,
       description,
-      status: 'draft',
+      tutorialMarkdown: input.tutorialMarkdown || null,
+      status: input.status,
       source: 'mcp',
     })
     .onConflictDoNothing({ target: listings.sourceUrl });
@@ -160,4 +164,57 @@ export async function searchTiloboxTool(
   });
 
   return { results };
+}
+
+export async function updateTiloBoxListingTool(
+  input: z.infer<typeof UpdateListingSchema>
+) {
+  const current = await db.query.listings.findFirst({
+    where: eq(listings.slug, input.slug),
+  });
+  if (!current) return { success: false, reason: 'not found' };
+
+  const updateData: Record<string, unknown> = { updatedAt: new Date() };
+  if (input.quickSummary !== undefined)
+    updateData.quickSummary = input.quickSummary;
+  if (input.tutorialMarkdown !== undefined)
+    updateData.tutorialMarkdown = input.tutorialMarkdown;
+  if (input.tags !== undefined) updateData.tags = input.tags;
+  if (input.alternativeTo !== undefined)
+    updateData.alternativeTo = input.alternativeTo;
+  if (input.status !== undefined) updateData.status = input.status;
+
+  await db
+    .update(listings)
+    .set(updateData)
+    .where(eq(listings.slug, input.slug));
+
+  return { success: true };
+}
+
+export async function getPendingSubmissionsTool(
+  input: z.infer<typeof GetPendingSubmissionsSchema>
+) {
+  const results = await db.query.submissions.findMany({
+    where: eq(submissions.status, 'pending'),
+    limit: input.limit,
+  });
+
+  return { results };
+}
+
+export async function updateSubmissionStatusTool(
+  input: z.infer<typeof UpdateSubmissionStatusSchema>
+) {
+  const current = await db.query.submissions.findFirst({
+    where: eq(submissions.id, input.id),
+  });
+  if (!current) return { success: false, reason: 'not found' };
+
+  await db
+    .update(submissions)
+    .set({ status: input.status })
+    .where(eq(submissions.id, input.id));
+
+  return { success: true };
 }

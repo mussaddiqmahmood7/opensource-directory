@@ -282,6 +282,18 @@ export const SearchTiloboxSchema = z.object({
 ```
 
 Returns lightweight JSON representations of matching published listings.
+
+### Tool: `update_tilobox_listing`
+
+Called by external agent to update an existing listing (e.g. to write a full tutorial, edit tags, or change status to published).
+
+### Tool: `get_pending_submissions`
+
+Called by external agent to fetch user-submitted tools from the `submissions` table that have a `pending` status.
+
+### Tool: `update_submission_status`
+
+Called by external agent to approve or reject a user-submitted tool so it doesn't get processed twice.
 ---
 
 ## 6. URL Structure & Routing
@@ -547,8 +559,8 @@ TURNSTILE_SECRET_KEY=
 
 - Never add `aggregateRating` to JSON-LD. Omit it entirely.
 - `githubUrl` is the unique dedup key — always use `onConflictDoNothing` on insert.
-- `tutorialMarkdown` is human-only. Never populate it from MCP tool calls.
-- `quickSummary` is the only agent-writable content field — max 300 chars, no install commands, no version numbers.
+- `tutorialMarkdown` can be written by the AI agent to provide full tutorials and use cases.
+- `quickSummary` should be max 300 chars, no install commands, no version numbers.
 - Click tracking must never write directly to Postgres — always Redis → BullMQ flush.
 - No `userSettings` table. Theme and font are `localStorage` only, never persisted to DB.
 - Admin routes must validate Supabase session server-side on every request.

@@ -26,6 +26,9 @@ export const metadata: Metadata = {
       'Discover the best free, open-source alternatives to paid tools.',
     url: 'https://tilobox.com',
   },
+  icons: {
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+  },
 };
 
 export default function RootLayout({

@@ -19,6 +19,8 @@ export const InsertListingSchema = z
     license: z.string().default('MIT'),
     alternativeTo: z.string().optional(),
     tags: z.array(z.string()).max(6),
+    tutorialMarkdown: z.string().optional(),
+    status: z.enum(['draft', 'published']).default('draft'),
   })
   .superRefine((data, ctx) => {
     if (!data.githubUrl && !data.websiteUrl) {
@@ -45,4 +47,22 @@ export const SearchTiloboxSchema = z.object({
   category: z.enum(['Open Source', 'Free SaaS', 'AI Models']).optional(),
   tags: z.array(z.string()).optional(),
   limit: z.number().min(1).max(20).default(10),
+});
+
+export const UpdateListingSchema = z.object({
+  slug: z.string(),
+  quickSummary: z.string().max(300).optional(),
+  tutorialMarkdown: z.string().optional(),
+  tags: z.array(z.string()).max(6).optional(),
+  alternativeTo: z.string().optional(),
+  status: z.enum(['draft', 'published']).optional(),
+});
+
+export const GetPendingSubmissionsSchema = z.object({
+  limit: z.number().min(1).max(50).default(10),
+});
+
+export const UpdateSubmissionStatusSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(['approved', 'rejected']),
 });
