@@ -1,105 +1,97 @@
 # Module: Shared
 
-This documentation covers global components, shared utilities, and foundational elements that are completely decoupled from specific business logic.
-
-_(No file documented here should exceed 300 lines)._
-
----
-
 ### components/accessibility-toolbar.tsx
 
 - **Path:** `components/accessibility-toolbar.tsx`
-- **Purpose:** Client component providing theme and font size pickers. Reads `localStorage` on mount and sets `data-theme` / `data-font-size` attributes on `<html>`. Updates both `localStorage` and DOM on change. Renders nothing until mounted to avoid hydration mismatch.
-- **Uses:** React (`useState`, `useEffect`)
+- **Purpose:** Applies persisted theme and font-size preferences and renders compact responsive display controls.
+- **Uses:** React (`useState`, `useEffect`), `lucide-react`, browser `localStorage`
 - **Used By:** `components/layout/header.tsx`
-- **Notes:** Theme key: `tilobox-theme`. Font size key: `tilobox-font-size`. No database persistence.
-
----
-
-### components/tool-logo.tsx
-
-- **Path:** `components/tool-logo.tsx`
-- **Purpose:** Displays a tool's logo using `next/image`. Falls back to a styled monogram div (first letter of tool name) if `imageUrl` is null or the image fails to load.
-- **Uses:** `next/image`, React (`useState`)
-- **Used By:** `app/tools/[slug]/page.tsx`
-- **Notes:** Accepts configurable `size` prop (default 64px). Uses `onError` callback for fallback.
-
----
+- **Notes:** Validates stored values, synchronizes native `color-scheme`, and reserves space before hydration to prevent layout shift.
 
 ### components/layout/header.tsx
 
 - **Path:** `components/layout/header.tsx`
-- **Purpose:** Site header with TiloBox logo linking to `/`, navigation links (Browse, Submit a Tool), and the `AccessibilityToolbar`. Responsive — shows hamburger menu on mobile with slide-down nav.
-- **Uses:** `components/accessibility-toolbar.tsx`, `next/link`, `lucide-react` (Menu, X), React (`useState`)
+- **Purpose:** Renders the sticky responsive public navigation, brand, contact path, mobile menu, and display preferences.
+- **Uses:** `components/accessibility-toolbar.tsx`, `components/ui/container.tsx`, `next/link`, React state/effect, `lucide-react`
 - **Used By:** `app/layout.tsx`
-- **Notes:** Sticky header with `backdrop-blur-md`. `z-50` for overlay priority.
-
----
+- **Notes:** Mobile actions meet touch-size guidance and the menu closes on navigation or Escape.
 
 ### components/layout/footer.tsx
 
 - **Path:** `components/layout/footer.tsx`
-- **Purpose:** Site footer with copyright notice, navigation links (Browse, Submit, GitHub), and "Built with ❤️" tagline.
-- **Uses:** `next/link`
+- **Purpose:** Renders product positioning, directory/submission/contact links, GitHub link, and current-year attribution.
+- **Uses:** `components/ui/container.tsx`, `next/link`, `lucide-react`
 - **Used By:** `app/layout.tsx`
-- **Notes:** Server component. `mt-auto` ensures footer stays at bottom of flex layout.
+- **Notes:** Responsive two-column layout with theme-derived surfaces and colors.
 
----
+### components/ui/container.tsx
 
-### lib/supabase/server.ts
-
-- **Path:** `lib/supabase/server.ts`
-- **Purpose:** Creates a server-side Supabase client using `SUPABASE_SERVICE_ROLE_KEY`. For admin operations and server components. Auth persistence and auto-refresh are disabled.
-- **Uses:** `@supabase/supabase-js` (createClient)
-- **Used By:** Admin routes (Phase 4)
-- **Notes:** NEVER expose this client or its key to the browser.
-
----
-
-### lib/supabase/client.ts
-
-- **Path:** `lib/supabase/client.ts`
-- **Purpose:** Creates a browser-side Supabase client using `NEXT_PUBLIC_SUPABASE_ANON_KEY`. For client components that need auth state.
-- **Uses:** `@supabase/supabase-js` (createClient)
-- **Used By:** Client components needing auth (Phase 4)
-- **Notes:** Uses public anon key, safe for browser exposure.
-
----
-
-### lib/utils.ts
-
-- **Path:** `lib/utils.ts`
-- **Purpose:** Exports the `cn()` utility function that merges Tailwind CSS classes using `clsx` and `tailwind-merge`.
-- **Uses:** `clsx`, `tailwind-merge`
-- **Used By:** `components/ui/button.tsx`, various components
-- **Notes:** Standard Shadcn/UI utility.
-
----
+- **Path:** `components/ui/container.tsx`
+- **Purpose:** Provides standardized full-width max-width wrappers and responsive page gutters.
+- **Uses:** React, `lib/utils.ts`
+- **Used By:** Public and admin pages, layouts, and section components
+- **Notes:** Mobile gutters are 16px; supports `default` and `small` maximum widths.
 
 ### components/ui/button.tsx
 
 - **Path:** `components/ui/button.tsx`
-- **Purpose:** Shadcn Button component with multiple variants (default, outline, secondary, ghost, destructive, link) and sizes.
-- **Uses:** `class-variance-authority`, `radix-ui` (Slot), `lib/utils.ts`
-- **Used By:** Various pages and components
-- **Notes:** Supports `asChild` prop for composition.
+- **Purpose:** Provides shared variant-driven button styling and accessible production touch sizes.
+- **Uses:** `class-variance-authority`, `radix-ui`, `lib/utils.ts`
+- **Used By:** Forms, tables, toggles, pagination, admin actions, and public pages
+- **Notes:** Supports default, outline, secondary, ghost, destructive, and link variants with composable `asChild` behavior.
 
----
+### components/ui/data-table.tsx
+
+- **Path:** `components/ui/data-table.tsx`
+- **Purpose:** Provides TanStack table rendering, URL-synced sorting and pagination, horizontal mobile scrolling, and row navigation.
+- **Uses:** `@tanstack/react-table`, `next/navigation`, `components/ui/table.tsx`, `components/ui/button.tsx`
+- **Used By:** `components/listing-columns.tsx`, admin table wrappers
+- **Notes:** Clickable rows are keyboard accessible and ignore nested links, buttons, inputs, and selects.
+
+### components/ui/multi-select-dropdown.tsx
+
+- **Path:** `components/ui/multi-select-dropdown.tsx`
+- **Purpose:** Renders searchable multi-select filter menus with counts and clear actions.
+- **Uses:** React state/effects/id, `lucide-react`, `lib/utils.ts`
+- **Used By:** `components/browse-filters.tsx`
+- **Notes:** Supports Escape/outside-click dismissal, menu semantics, checked state, and viewport-safe dropdown width.
 
 ### app/layout.tsx
 
 - **Path:** `app/layout.tsx`
-- **Purpose:** Root layout. Sets Inter font, TiloBox metadata (title, description, OpenGraph), `data-theme="cyberpunk-slate"` and `data-font-size="default"` on `<html>`, `suppressHydrationWarning`. Wraps children with Header and Footer.
-- **Uses:** `next/font/google` (Inter), `components/layout/header.tsx`, `components/layout/footer.tsx`, `app/globals.css`
-- **Used By:** All pages (Next.js root layout)
-- **Notes:** Uses template metadata for child page titles: `%s | TiloBox`.
-
----
+- **Purpose:** Defines site metadata, font, first-paint theme initialization, and the shared public header/main/footer shell.
+- **Uses:** `next/font/google`, `components/layout/header.tsx`, `components/layout/footer.tsx`, `app/globals.css`
+- **Used By:** All App Router pages
+- **Notes:** The inline preference initializer prevents theme flash and sets native light/dark control rendering before hydration.
 
 ### app/globals.css
 
 - **Path:** `app/globals.css`
-- **Purpose:** Global styles with Tailwind v4 imports, `@theme inline` block, 4 theme definitions via `[data-theme]` selectors (cyberpunk-slate, classic-obsidian, paper-light, terminal-monochrome), and font size system via `[data-font-size]` selectors.
+- **Purpose:** Defines Tailwind/Shadcn tokens, four themes, font sizes, global focus/selection/motion behavior, and premium grid/shadow utilities.
 - **Uses:** `tailwindcss`, `tw-animate-css`, `shadcn/tailwind.css`
-- **Used By:** `app/layout.tsx` (imported globally)
-- **Notes:** Cyberpunk-slate is the default theme (set on `:root`). Maps to Shadcn CSS variable names.
+- **Used By:** `app/layout.tsx` and theme-aware component class names
+- **Notes:** Includes reduced-motion safeguards, a 320px minimum viewport, and theme-specific shadow colors.
+
+### lib/supabase/server.ts
+
+- **Path:** `lib/supabase/server.ts`
+- **Purpose:** Creates the trusted server-side Supabase client for admin and server operations.
+- **Uses:** `@supabase/supabase-js`
+- **Used By:** Admin routes and protected server logic
+- **Notes:** The service role key is server-only and must never be exposed to client components.
+
+### lib/supabase/client.ts
+
+- **Path:** `lib/supabase/client.ts`
+- **Purpose:** Creates the browser-side Supabase client for public-key auth interactions.
+- **Uses:** `@supabase/supabase-js`
+- **Used By:** Client auth components
+- **Notes:** Uses only public environment variables.
+
+### lib/utils.ts
+
+- **Path:** `lib/utils.ts`
+- **Purpose:** Merges conditional Tailwind class names without conflicts.
+- **Uses:** `clsx`, `tailwind-merge`
+- **Used By:** Shared UI components and feature components
+- **Notes:** Exports the standard `cn()` helper.

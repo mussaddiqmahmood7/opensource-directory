@@ -1,46 +1,74 @@
-import { SearchBar } from '@/components/search-bar';
 import Link from 'next/link';
-import { ArrowRight, PlusCircle } from 'lucide-react';
+import { Suspense } from 'react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  GitFork,
+  PlusCircle,
+  Sparkles,
+} from 'lucide-react';
+import { SearchBar } from '@/components/search-bar';
 import { Container } from '@/components/ui/container';
 
 export function HeroSection() {
   return (
-    <section className="bg-background relative overflow-hidden border-b py-20 sm:py-32">
+    <section className="border-border relative isolate overflow-hidden border-b py-20 sm:py-28 lg:py-32">
+      <div className="site-grid pointer-events-none absolute inset-0 -z-20 [mask-image:linear-gradient(to_bottom,black,transparent_92%)] opacity-45" />
+      <div className="bg-primary/15 pointer-events-none absolute -top-64 left-1/2 -z-10 h-152 w-152 -translate-x-1/2 rounded-full blur-[120px]" />
       <Container className="text-center">
-        <h1 className="text-foreground text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-          Discover Free & Open Source Alternatives
+        <div className="border-primary/25 bg-primary/8 text-primary mx-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold tracking-[0.14em] uppercase">
+          <Sparkles className="h-3.5 w-3.5" />
+          The free-first software directory
+        </div>
+        <h1 className="text-foreground mx-auto mt-6 max-w-5xl text-4xl leading-[1.06] font-black tracking-[-0.045em] text-balance sm:text-6xl lg:text-7xl">
+          Find exceptional tools.
+          <span className="text-primary block">Keep your freedom.</span>
         </h1>
-        <p className="text-muted-foreground mx-auto mt-6 max-w-2xl text-lg sm:text-xl">
-          Find the best free, open-source software to replace expensive paid
-          tools. Discover developer utilities, AI models, SaaS tools, and
-          self-hosted software.
+        <p className="text-muted-foreground mx-auto mt-6 max-w-2xl text-base leading-7 text-pretty sm:text-xl sm:leading-8">
+          Discover carefully reviewed open-source projects, free SaaS products,
+          and AI tools—without digging through noisy lists or paid placements.
         </p>
 
-        <div className="mx-auto mt-10 max-w-2xl sm:mt-12">
-          <SearchBar />
+        <div className="mx-auto mt-9 max-w-2xl sm:mt-11">
+          <Suspense
+            fallback={
+              <div
+                className="border-border bg-card/90 premium-shadow h-14 w-full animate-pulse rounded-2xl border sm:rounded-full"
+                aria-hidden="true"
+              />
+            }
+          >
+            <SearchBar />
+          </Suspense>
         </div>
-        <div className="mt-8 flex items-center justify-center gap-4">
+        <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
           <Link
             href="/browse"
-            className="bg-primary text-primary-foreground flex items-center gap-2 rounded-full px-6 py-3 font-semibold transition-opacity hover:opacity-90"
+            className="bg-primary text-primary-foreground hover:bg-primary/85 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold transition-all hover:-translate-y-0.5 sm:rounded-full"
           >
-            Browse All Tools
+            Browse all tools
             <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
             href="/submit"
-            className="border-border text-foreground hover:bg-muted flex items-center gap-2 rounded-full border px-6 py-3 font-semibold transition-colors"
+            className="border-border bg-card/70 text-foreground hover:border-primary/35 hover:bg-muted inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-6 text-sm font-semibold transition-colors sm:rounded-full"
           >
             <PlusCircle className="h-4 w-4" />
-            Submit a Tool
+            Submit a tool
           </Link>
         </div>
+        <div className="text-muted-foreground mx-auto mt-9 flex max-w-2xl flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs font-medium sm:text-sm">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="text-primary h-4 w-4" /> Community reviewed
+          </span>
+          <span className="flex items-center gap-2">
+            <GitFork className="text-primary h-4 w-4" /> Open-source signals
+          </span>
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="text-primary h-4 w-4" /> No paid rankings
+          </span>
+        </div>
       </Container>
-
-      {/* Background decoration */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-full overflow-hidden opacity-30">
-        <div className="bg-primary/20 absolute top-[-25%] left-1/2 h-200 w-200 -translate-x-1/2 rounded-full blur-[120px]" />
-      </div>
     </section>
   );
 }

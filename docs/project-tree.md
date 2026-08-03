@@ -8,7 +8,7 @@ _(Note: AI will add paths to this map as files are created)._
 ## 📂 app/
 
 - `app/layout.tsx` — Root layout (Inter font, TiloBox metadata, Header + Footer, theme attributes)
-- `app/page.tsx` — Default Next.js homepage (to be replaced in Phase 2)
+- `app/page.tsx` — Dynamic homepage composing discovery, submission, and contact sections
 - `app/globals.css` — Global styles (Tailwind v4 + 4 themes + font size system)
 - `app/favicon.ico` — Favicon
 - `app/sitemap.ts` — Auto-generated sitemap
@@ -18,6 +18,7 @@ _(Note: AI will add paths to this map as files are created)._
 - `app/api/mcp/route.ts` — MCP Server endpoint (GET manifest, POST handler)
 - `app/api/v1/track-click/route.ts` — Redis click tracking endpoint
 - `app/api/v1/flush-clicks/route.ts` — Redis to Postgres flush endpoint
+- `app/api/v1/contact/route.ts` — Validated and rate-limited public contact endpoint
 
 ### 📂 app/admin/
 
@@ -56,11 +57,13 @@ _(Note: AI will add paths to this map as files are created)._
 
 - `components/accessibility-toolbar.tsx` — Theme + font size picker (client component)
 - `components/tool-logo.tsx` — Tool logo with next/image + monogram fallback
-- `components/tool-card.tsx` — Reusable card for tools
+- `components/tool-card.tsx` — Reusable premium card for tools
+- `components/tool-detail-content.tsx` — Responsive visual content for tool landing pages
 - `components/search-bar.tsx` — Search input component
 - `components/listing-columns.tsx` — Data table column definitions for listings
 - `components/pagination-controls.tsx` — Standalone pagination controls for grid view
 - `components/view-toggle.tsx` — Toggle between grid and table views
+- `components/browse-filters.tsx` — URL-synced category, license, and popularity filters
 
 ### 📂 components/layout/
 
@@ -77,6 +80,7 @@ _(Note: AI will add paths to this map as files are created)._
 - `components/sections/recent-section.tsx` — Recently added tools
 - `components/sections/top-visited-table-section.tsx` — Table view of top visited tools
 - `components/sections/submit-cta-section.tsx` — CTA to submit tools
+- `components/sections/contact-section.tsx` — Homepage contact form and response states
 
 ### 📂 components/ui/
 
@@ -86,11 +90,18 @@ _(Note: AI will add paths to this map as files are created)._
 - `components/ui/table.tsx` — Shadcn Table primitives
 - `components/ui/input.tsx` — Shadcn Input primitive
 - `components/ui/tool-card-skeleton.tsx` — Skeleton loaders for tool cards and sections
+- `components/ui/multi-select-dropdown.tsx` — Accessible searchable multi-select menu
 
 ## 📂 db/
 
-- `db/schema.ts` — Drizzle ORM schema (listings + submissions tables)
+- `db/schema.ts` — Drizzle ORM schema (listings, submissions, and contact messages)
 - `db/index.ts` — Drizzle client (postgres driver via DATABASE_URL)
+
+## 📂 drizzle/
+
+- `drizzle/0000_lethal_hemingway.sql` — Initial database schema migration
+- `drizzle/0001_add_contact_messages.sql` — Contact messages table, constraints, index, RLS, and privileges
+- `drizzle/meta/0001_snapshot.json` — Drizzle schema snapshot for the contact migration
 
 ## 📂 lib/
 
@@ -111,6 +122,7 @@ _(Note: AI will add paths to this map as files are created)._
 
 - `lib/queries/listings.ts` — Drizzle queries for fetching listings
 - `lib/queries/trending.ts` — Drizzle queries for trending and most visited
+- `lib/queries/stats.ts` — Cached category, license, and popularity counts
 
 ### 📂 lib/supabase/
 
@@ -120,7 +132,9 @@ _(Note: AI will add paths to this map as files are created)._
 
 ## 📂 docs/
 
-- `docs/PROJECT-DESCRIPTION.md` — Full product specification (v2.0)
+- `docs/PROJECT-DESCRIPTION.md` — Product overview, architecture, stack, and schema
+- `docs/PROJECT-MCP-SPECIFICATION.md` — MCP authentication, tool, and receiver specification
+- `docs/PROJECT-APPLICATION-SPECIFICATION.md` — Routes, UX, SEO, themes, admin, environment, and constraints
 - `docs/project-tree.md` — This file (master directory map)
 
 ### 📂 docs/phases/
@@ -139,6 +153,7 @@ _(Note: AI will add paths to this map as files are created)._
 - `docs/modules/listings.md` — Listings module documentation
 - `docs/modules/mcp.md` — MCP module documentation
 - `docs/modules/submissions.md` — Submissions module documentation
+- `docs/modules/contact.md` — Contact form, API, and storage documentation
 
 ### 📂 docs/common/
 

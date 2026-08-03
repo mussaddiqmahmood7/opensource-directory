@@ -8,6 +8,13 @@
       "when": 1785574629446,
       "tag": "0000_lethal_hemingway",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1785769811652,
+      "tag": "0001_add_contact_messages",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,49 @@
-# Sections / Modules
+# Sections
 
-This file contains the current state of application modules and sections.
-Remember: Business logic must be isolated within these sections and MUST NOT be reused across different modules.
+### HeroSection
 
-*(Empty currently. Add sections here as they are developed).*
+- **Path:** `components/sections/hero-section.tsx`
+- **Purpose:** Establishes the free-first value proposition, search, primary actions, and trust signals.
+- **Uses:** `components/search-bar.tsx`, `components/ui/container.tsx`, `next/link`, `lucide-react`, React Suspense
+- **Used By:** `app/page.tsx`
+- **Notes:** Theme-native grid/glow decoration and stacked mobile actions; search has a stable Suspense fallback.
+
+### TopVisitedTableSection
+
+- **Path:** `components/sections/top-visited-table-section.tsx`
+- **Purpose:** Displays the most visited listings in the preferred information-dense table format.
+- **Uses:** `lib/queries/listings.ts`, `components/listing-columns.tsx`, `components/ui/container.tsx`
+- **Used By:** `app/page.tsx`
+- **Notes:** Adds a mobile horizontal-scroll hint and keeps table behavior unchanged.
+
+### CategoriesSection
+
+- **Path:** `components/sections/categories-section.tsx`
+- **Purpose:** Exposes directory filters for categories, licenses, and popularity with live counts.
+- **Uses:** `lib/queries/stats.ts`, `components/ui/container.tsx`, `next/link`, `lucide-react`
+- **Used By:** `app/page.tsx`
+- **Notes:** Links directly into multi-select browse query parameters.
+
+### FeaturedSection
+
+- **Path:** `components/sections/featured-section.tsx`
+- **Purpose:** Displays curated featured tools with premium section hierarchy and a full-directory link.
+- **Uses:** `lib/queries/listings.ts`, `components/tool-card.tsx`, `components/ui/container.tsx`
+- **Used By:** `app/page.tsx`
+- **Notes:** Returns nothing when no featured listings exist.
+
+### SubmitCtaSection
+
+- **Path:** `components/sections/submit-cta-section.tsx`
+- **Purpose:** Invites community tool submissions and explains the human review and free submission model.
+- **Uses:** `components/ui/container.tsx`, `next/link`, `lucide-react`
+- **Used By:** `app/page.tsx`
+- **Notes:** Uses theme-derived colors with a distinct high-contrast action across all four themes.
+
+### ContactSection
+
+- **Path:** `components/sections/contact-section.tsx`
+- **Purpose:** Provides the homepage contact form and supporting privacy and response expectations.
+- **Uses:** React state, `components/ui/container.tsx`, `app/api/v1/contact/route.ts`, `lucide-react`
+- **Used By:** `app/page.tsx`
+- **Notes:** Mobile-first form with a 2000-character limit, live status messages, and honeypot protection.

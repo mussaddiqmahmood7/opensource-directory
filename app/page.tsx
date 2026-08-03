@@ -5,6 +5,9 @@ import { SubmitCtaSection } from '@/components/sections/submit-cta-section';
 import { Suspense } from 'react';
 import { SectionSkeleton } from '@/components/ui/tool-card-skeleton';
 import { TopVisitedTableSection } from '@/components/sections/top-visited-table-section';
+import { ContactSection } from '@/components/sections/contact-section';
+
+export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
   return (
@@ -24,6 +27,7 @@ export default function HomePage() {
       </Suspense>
 
       <SubmitCtaSection />
+      <ContactSection />
     </div>
   );
 }

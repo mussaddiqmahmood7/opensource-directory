@@ -1,40 +1,67 @@
 import Link from 'next/link';
+import { Box, GitFork, Heart } from 'lucide-react';
 import { Container } from '@/components/ui/container';
+
+const FOOTER_LINKS = [
+  { href: '/browse', label: 'Browse directory' },
+  { href: '/submit', label: 'Submit a tool' },
+  { href: '/#contact', label: 'Contact us' },
+];
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-border bg-background/50 mt-auto border-t">
-      <Container className="flex flex-col items-center justify-between gap-4 py-8 sm:flex-row">
-        <div className="text-muted-foreground flex items-center gap-2 text-sm">
-          <p className="text-muted-foreground text-sm">
-            © {currentYear} TiloBox. Open source.
-          </p>
+    <footer className="border-border bg-card/35 mt-auto border-t">
+      <Container className="py-10 sm:py-12">
+        <div className="grid gap-8 sm:grid-cols-[1fr_auto] sm:items-start">
+          <div className="max-w-md">
+            <Link
+              href="/"
+              className="text-foreground inline-flex items-center gap-2.5 text-lg font-black tracking-tight"
+            >
+              <span className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-lg">
+                <Box className="h-4 w-4" />
+              </span>
+              TiloBox
+            </Link>
+            <p className="text-muted-foreground mt-4 text-sm leading-6">
+              A free-first directory for discovering credible open-source
+              software, free SaaS products, and useful AI tools.
+            </p>
+          </div>
+
+          <nav
+            className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-1"
+            aria-label="Footer navigation"
+          >
+            {FOOTER_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="text-muted-foreground hover:text-primary text-sm font-medium transition-colors"
+              >
+                {link.label}
+              </Link>
+            ))}
+            <a
+              href="https://github.com/tilobox"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-muted-foreground hover:text-primary inline-flex items-center gap-2 text-sm font-medium transition-colors"
+            >
+              <GitFork className="h-4 w-4" /> GitHub
+            </a>
+          </nav>
         </div>
 
-        <nav className="flex items-center gap-6">
-          <Link
-            href="/browse"
-            className="text-muted-foreground hover:text-foreground text-sm transition-colors"
-          >
-            Browse
-          </Link>
-          <Link
-            href="/submit"
-            className="text-muted-foreground hover:text-foreground text-sm transition-colors"
-          >
-            Submit
-          </Link>
-          <a
-            href="https://github.com/tilobox"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-muted-foreground hover:text-foreground text-sm transition-colors"
-          >
-            GitHub
-          </a>
-        </nav>
+        <div className="border-border text-muted-foreground mt-10 flex flex-col gap-3 border-t pt-6 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p>© {currentYear} TiloBox. Open source and community powered.</p>
+          <p className="flex items-center gap-1.5">
+            Built with <Heart className="text-primary h-3.5 w-3.5" /> for
+            makers.
+          </p>
+        </div>
       </Container>
     </footer>
   );

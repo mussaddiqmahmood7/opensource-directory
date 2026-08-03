@@ -44,6 +44,13 @@ export default function RootLayout({
       className={`${inter.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=['cyberpunk-slate','classic-obsidian','paper-light','terminal-monochrome'];var f=['small','default','large','xl'];var st=localStorage.getItem('tilobox-theme');var sf=localStorage.getItem('tilobox-font-size');var at=t.includes(st)?st:'cyberpunk-slate';document.documentElement.dataset.theme=at;document.documentElement.style.colorScheme=at==='paper-light'?'light':'dark';if(f.includes(sf))document.documentElement.dataset.fontSize=sf;}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="flex min-h-full flex-col">
         <Header />
         <main className="flex-1">{children}</main>

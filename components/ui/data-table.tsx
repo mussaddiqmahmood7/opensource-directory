@@ -91,8 +91,8 @@ export function DataTable<TData, TValue>({
 
   return (
     <div>
-      <div className="border-border bg-card overflow-hidden rounded-lg border">
-        <Table>
+      <div className="border-border bg-card overflow-hidden rounded-2xl border shadow-sm">
+        <Table className="min-w-190">
           <TableHeader className="bg-muted/30">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
@@ -124,7 +124,26 @@ export function DataTable<TData, TValue>({
                     'hover:bg-muted/10 transition-colors',
                     onRowClick && 'cursor-pointer'
                   )}
-                  onClick={() => onRowClick?.(row.original)}
+                  role={onRowClick ? 'link' : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onClick={(event) => {
+                    if (
+                      (event.target as HTMLElement).closest(
+                        'a, button, input, select'
+                      )
+                    )
+                      return;
+                    onRowClick?.(row.original);
+                  }}
+                  onKeyDown={(event) => {
+                    if (
+                      onRowClick &&
+                      (event.key === 'Enter' || event.key === ' ')
+                    ) {
+                      event.preventDefault();
+                      onRowClick(row.original);
+                    }
+                  }}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
@@ -152,7 +171,7 @@ export function DataTable<TData, TValue>({
 
       {/* Pagination Controls */}
       {syncToUrl && totalItems > pageSize && (
-        <div className="flex items-center justify-end space-x-4 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-4 sm:justify-end">
           <div className="text-muted-foreground text-sm">
             Page {urlPage} of {table.getPageCount() || 1}
           </div>

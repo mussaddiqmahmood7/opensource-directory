@@ -6,6 +6,13 @@ import { ListingsDataTable } from '@/components/listing-columns';
 import { ViewToggle } from '@/components/view-toggle';
 import { PaginationControls } from '@/components/pagination-controls';
 import { Container } from '@/components/ui/container';
+import { getBrowseStats } from '@/lib/queries/stats';
+import { BrowseFilters } from '@/components/browse-filters';
+
+const ensureArray = (val: string | string[] | undefined): string[] => {
+  if (!val) return [];
+  return Array.isArray(val) ? val : [val];
+};
 
 export async function generateMetadata({
   searchParams,
@@ -14,11 +21,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const params = await searchParams;
   const q = typeof params.q === 'string' ? params.q : '';
-  const category = typeof params.category === 'string' ? params.category : '';
+  const categories = ensureArray(params.categories);
 
-  let title = 'Browse Tools | TiloBox';
-  if (q) title = `Search: ${q} | TiloBox`;
-  else if (category) title = `${category} Tools | TiloBox`;
+  let title = 'Browse Tools';
+  if (q) title = `Search: ${q}`;
+  else if (categories.length > 0) title = `${categories.join(', ')} Tools`;
 
   return { title };
 }
@@ -30,52 +37,68 @@ export default async function BrowsePage({
 }) {
   const params = await searchParams;
   const q = typeof params.q === 'string' ? params.q : '';
-  const category = typeof params.category === 'string' ? params.category : '';
-  const view = typeof params.view === 'string' ? params.view : 'table';
-  const page = typeof params.page === 'string' ? parseInt(params.page, 10) : 1;
-  const sortBy = typeof params.sort === 'string' ? params.sort : 'createdAt';
-  const sortOrder =
-    typeof params.order === 'string'
-      ? (params.order as 'asc' | 'desc')
-      : 'desc';
+  const categories = ensureArray(params.categories);
+  const licenses = ensureArray(params.licenses);
+  const stars = ensureArray(params.stars);
 
-  const limit = 20;
+  const view = params.view === 'grid' ? 'grid' : 'table';
+  const requestedPage =
+    typeof params.page === 'string' ? parseInt(params.page, 10) : 1;
+  const page =
+    Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const sortBy = typeof params.sort === 'string' ? params.sort : 'createdAt';
+  const sortOrder = params.order === 'asc' ? 'asc' : 'desc';
+
+  const limit = 12;
   const offset = (Math.max(1, page) - 1) * limit;
 
-  const { data: listings, total } = await getListingsTableData({
-    q,
-    category,
-    sortBy,
-    sortOrder,
-    limit,
-    offset,
-  });
+  const [stats, { data: listings, total }] = await Promise.all([
+    getBrowseStats(),
+    getListingsTableData({
+      q,
+      categories,
+      licenses,
+      stars,
+      sortBy,
+      sortOrder,
+      limit,
+      offset,
+    }),
+  ]);
+
+  let subtitle = 'Explore all free and open-source alternatives.';
+  if (q) {
+    subtitle = `Showing results for "${q}"`;
+  } else if (categories.length > 0) {
+    subtitle = `Showing ${categories.join(', ')} tools`;
+  }
 
   return (
-    <Container className="py-12">
-      <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+    <Container className="py-10 sm:py-14">
+      <div className="mb-9 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="flex-1">
-          <div className="flex items-center gap-4">
-            <h1 className="text-foreground text-3xl font-bold tracking-tight">
+          <div className="flex items-center justify-between gap-4 md:justify-start">
+            <h1 className="text-foreground text-3xl font-black tracking-tight sm:text-4xl">
               Browse Directory
             </h1>
             <ViewToggle defaultView="table" />
           </div>
-          <p className="text-muted-foreground mt-2">
-            {q
-              ? `Showing results for "${q}"`
-              : category
-                ? `Showing ${category} tools`
-                : 'Explore all free and open-source alternatives.'}
-          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <p className="text-muted-foreground">{subtitle}</p>
+            <span className="border-border bg-card text-muted-foreground rounded-full border px-2.5 py-1 text-xs font-bold">
+              {total} {total === 1 ? 'result' : 'results'}
+            </span>
+          </div>
         </div>
         <div className="w-full md:max-w-md">
           <SearchBar defaultValue={q} />
         </div>
       </div>
 
+      <BrowseFilters stats={stats} />
+
       {listings.length === 0 ? (
-        <div className="border-border bg-card rounded-xl border p-12 text-center">
+        <div className="border-border bg-card rounded-3xl border p-8 text-center sm:p-12">
           <h2 className="text-foreground text-xl font-semibold">
             No results found
           </h2>

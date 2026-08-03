@@ -1,49 +1,52 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Search, Loader2 } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { ArrowRight, Loader2, Search } from 'lucide-react';
 import { useDebouncedCallback } from 'use-debounce';
 
 export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [query, setQuery] = useState(defaultValue);
   const [isPending, startTransition] = useTransition();
 
-  const handleSearch = useDebouncedCallback((value: string) => {
+  const navigateToSearch = (value: string) => {
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
+      params.delete('page');
       if (value.trim()) {
         params.set('q', value.trim());
       } else {
         params.delete('q');
       }
-      // If we are not on /browse, go to /browse, else replace current URL params
-      const currentPath = window.location.pathname;
-      if (currentPath !== '/browse') {
-        router.push(`/browse?${params.toString()}`);
-      } else {
-        router.push(`/browse?${params.toString()}`);
-      }
+      const queryString = params.toString();
+      router.push(queryString ? `/browse?${queryString}` : '/browse');
     });
-  }, 500);
-
-  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setQuery(val);
-    handleSearch(val);
   };
 
-  const onSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    handleSearch(query);
+  const handleLiveSearch = useDebouncedCallback((value: string) => {
+    navigateToSearch(value);
+  }, 500);
+
+  const onChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const value = event.target.value;
+    setQuery(value);
+    if (pathname === '/browse') handleLiveSearch(value);
+  };
+
+  const onSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    handleLiveSearch.cancel();
+    navigateToSearch(query);
   };
 
   return (
     <form
       onSubmit={onSubmit}
-      className="border-border bg-background focus-within:border-primary focus-within:ring-primary/20 flex w-full max-w-2xl items-center rounded-full border px-4 py-2 shadow-sm transition-all focus-within:ring-4"
+      role="search"
+      className="border-border bg-card/90 focus-within:border-primary focus-within:ring-primary/15 premium-shadow flex min-h-14 w-full max-w-2xl items-center rounded-2xl border p-1.5 pl-4 transition-all focus-within:ring-4 sm:rounded-full"
     >
       {isPending ? (
         <Loader2 className="text-muted-foreground h-5 w-5 shrink-0 animate-spin" />
@@ -51,12 +54,21 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
         <Search className="text-muted-foreground h-5 w-5 shrink-0" />
       )}
       <input
-        type="text"
+        type="search"
         value={query}
         onChange={onChange}
         placeholder="Search tools, templates, AI models..."
-        className="text-foreground placeholder:text-muted-foreground ml-3 flex-1 bg-transparent py-1 outline-none"
+        aria-label="Search the TiloBox directory"
+        className="text-foreground placeholder:text-muted-foreground ml-3 min-w-0 flex-1 bg-transparent py-2 text-sm outline-none sm:text-base"
       />
+      <button
+        type="submit"
+        disabled={isPending}
+        className="bg-primary text-primary-foreground hover:bg-primary/85 inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors disabled:opacity-60 sm:rounded-full sm:px-5"
+      >
+        <span className="hidden sm:inline">Search</span>
+        <ArrowRight className="h-4 w-4" />
+      </button>
     </form>
   );
 }

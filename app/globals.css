@@ -104,6 +104,7 @@
   --sidebar-accent-foreground: #e2e8f0;
   --sidebar-border: #1e293b;
   --sidebar-ring: #10b981;
+  --shadow-color: 10 15 25;
 }
 
 /* ──────────────────────────────────────────────
@@ -144,6 +145,7 @@
   --sidebar-accent-foreground: #fafafa;
   --sidebar-border: #262626;
   --sidebar-ring: #d4d4d4;
+  --shadow-color: 0 0 0;
 }
 
 /* ──────────────────────────────────────────────
@@ -184,6 +186,7 @@
   --sidebar-accent-foreground: #92400e;
   --sidebar-border: #e7e0d8;
   --sidebar-ring: #b45309;
+  --shadow-color: 84 62 47;
 }
 
 /* ──────────────────────────────────────────────
@@ -224,6 +227,7 @@
   --sidebar-accent-foreground: #4ade80;
   --sidebar-border: #14532d;
   --sidebar-ring: #22c55e;
+  --shadow-color: 0 0 0;
 }
 
 /* ──────────────────────────────────────────────
@@ -235,9 +239,62 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground min-w-80 overflow-x-hidden;
+    background-image: radial-gradient(
+      circle at 50% -12rem,
+      color-mix(in srgb, var(--primary) 8%, transparent),
+      transparent 34rem
+    );
+    text-rendering: optimizeLegibility;
   }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 28%, transparent);
+    color: var(--foreground);
+  }
+  :where(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
+@layer utilities {
+  .site-grid {
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--border) 42%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--border) 42%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 42px 42px;
+  }
+
+  .premium-shadow {
+    box-shadow:
+      0 1px 0 color-mix(in srgb, var(--foreground) 4%, transparent) inset,
+      0 24px 70px rgb(var(--shadow-color) / 0.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }

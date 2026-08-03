@@ -1,4 +1,4 @@
-import { eq, and, desc, asc, sql, ilike, or } from 'drizzle-orm';
+import { eq, and, desc, asc, sql, SQL, ilike, or, inArray } from 'drizzle-orm';
 import { db } from '@/db';
 import { listings } from '@/db/schema';
 
@@ -76,14 +76,18 @@ export async function getTopVisitedListings(limit = 10) {
 
 export async function getListingsTableData({
   q = '',
-  category = '',
+  categories = [],
+  licenses = [],
+  stars = [],
   sortBy = 'createdAt',
   sortOrder = 'desc',
   limit = 10,
   offset = 0,
 }: {
   q?: string;
-  category?: string;
+  categories?: string[];
+  licenses?: string[];
+  stars?: string[];
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   limit?: number;
@@ -93,8 +97,30 @@ export async function getListingsTableData({
 
   const conditions = [eq(listings.status, 'published')];
 
-  if (category) {
-    conditions.push(eq(listings.category, category));
+  if (categories.length > 0) {
+    conditions.push(inArray(listings.category, categories));
+  }
+
+  if (licenses.length > 0) {
+    conditions.push(inArray(listings.license, licenses));
+  }
+
+  if (stars.length > 0) {
+    const starConditions = stars
+      .map((starRange) => {
+        if (starRange === '10k+') return sql`${listings.starsCount} >= 10000`;
+        if (starRange === '5k-10k')
+          return sql`${listings.starsCount} >= 5000 AND ${listings.starsCount} < 10000`;
+        if (starRange === '1k-5k')
+          return sql`${listings.starsCount} >= 1000 AND ${listings.starsCount} < 5000`;
+        if (starRange === '0-1k') return sql`${listings.starsCount} < 1000`;
+        return undefined;
+      })
+      .filter(Boolean) as SQL<unknown>[];
+
+    if (starConditions.length > 0) {
+      conditions.push(or(...starConditions)!);
+    }
   }
 
   if (q) {

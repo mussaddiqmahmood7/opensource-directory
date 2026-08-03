@@ -5,6 +5,8 @@ import {
   boolean,
   integer,
   uuid,
+  bigint,
+  check,
   index,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
@@ -94,3 +96,52 @@ export const submissions = pgTable('submissions', {
   status: text('status').default('pending').notNull(), // 'pending' | 'approved' | 'rejected'
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+// ──────────────────────────────────────────────
+// Public contact messages
+// ──────────────────────────────────────────────
+export const contactMessages = pgTable(
+  'contact_messages',
+  {
+    id: bigint('id', { mode: 'number' })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    subject: text('subject', {
+      enum: ['listing-correction', 'product-feedback', 'partnership', 'other'],
+    }).notNull(),
+    message: text('message').notNull(),
+    status: text('status', { enum: ['unread', 'read', 'archived'] })
+      .default('unread')
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      'contact_messages_name_length_check',
+      sql`char_length(${table.name}) between 2 and 80`
+    ),
+    check(
+      'contact_messages_email_length_check',
+      sql`char_length(${table.email}) between 3 and 254`
+    ),
+    check(
+      'contact_messages_message_length_check',
+      sql`char_length(${table.message}) between 10 and 2000`
+    ),
+    check(
+      'contact_messages_subject_check',
+      sql`${table.subject} in ('listing-correction', 'product-feedback', 'partnership', 'other')`
+    ),
+    check(
+      'contact_messages_status_check',
+      sql`${table.status} in ('unread', 'read', 'archived')`
+    ),
+    index('contact_messages_unread_created_at_idx')
+      .on(table.createdAt)
+      .where(sql`${table.status} = 'unread'`),
+  ]
+);

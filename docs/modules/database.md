@@ -1,55 +1,49 @@
 # Module: Database
 
-This documentation covers the database layer — Drizzle ORM schema, client, and configuration.
-
-_(No file documented here should exceed 300 lines)._
-
----
-
 ### db/schema.ts
 
 - **Path:** `db/schema.ts`
-- **Purpose:** Defines the Drizzle ORM schema for the `listings` and `submissions` PostgreSQL tables. Contains all column definitions, types, defaults, and constraints. `githubUrl` is the unique dedup key.
-- **Uses:** `drizzle-orm/pg-core` (pgTable, text, timestamp, boolean, integer, uuid)
-- **Used By:** `db/index.ts`, `app/tools/[slug]/page.tsx`
-- **Notes:** Status defaults to `'draft'`. Tags is a text array. Category is one of `'Open Source'`, `'Free SaaS'`, `'AI Models'`.
-
----
+- **Purpose:** Defines the listings, public tool submissions, and private contact messages tables with indexes, defaults, and constraints.
+- **Uses:** `drizzle-orm/pg-core`, `drizzle-orm`
+- **Used By:** `db/index.ts`, API routes, listing queries, admin actions, Drizzle Kit
+- **Notes:** Contact messages use timezone-aware timestamps, allowlist checks, and an unread partial index; listing JSON-LD constraints remain unchanged.
 
 ### db/index.ts
 
 - **Path:** `db/index.ts`
-- **Purpose:** Creates and exports the Drizzle database client instance. Connects to Supabase PostgreSQL via `DATABASE_URL` using the `postgres` driver with `prepare: false` for connection pooler compatibility.
+- **Purpose:** Creates the shared Drizzle PostgreSQL client for trusted server-side database access.
 - **Uses:** `drizzle-orm/postgres-js`, `postgres`, `db/schema.ts`
-- **Used By:** `app/tools/[slug]/page.tsx`, all server-side data-fetching code
-- **Notes:** Single shared connection. Throws if `DATABASE_URL` is not set.
-
----
+- **Used By:** Server components, API routes, queries, and admin actions
+- **Notes:** Uses `prepare: false` for pooler compatibility and requires `DATABASE_URL`.
 
 ### drizzle.config.ts
 
 - **Path:** `drizzle.config.ts`
-- **Purpose:** Configuration file for Drizzle Kit CLI (`drizzle-kit push`, `drizzle-kit generate`). Points to the schema file and sets PostgreSQL dialect.
-- **Uses:** `drizzle-kit` (defineConfig)
-- **Used By:** CLI tool only (`pnpm drizzle-kit push`)
-- **Notes:** Outputs migrations to `./drizzle` directory. Uses `DATABASE_URL` env var.
+- **Purpose:** Configures Drizzle Kit for PostgreSQL schema and migration generation.
+- **Uses:** `drizzle-kit`, `dotenv`, `db/schema.ts`
+- **Used By:** Drizzle CLI
+- **Notes:** Reads `.env.local` and writes migrations to `drizzle/`.
 
----
+### drizzle/0001_add_contact_messages.sql
+
+- **Path:** `drizzle/0001_add_contact_messages.sql`
+- **Purpose:** Creates and secures the contact message storage used by the homepage contact form.
+- **Uses:** PostgreSQL table, check constraints, partial index, RLS, and role privilege statements
+- **Used By:** Database deployment workflow
+- **Notes:** Must be applied to the target Supabase database before real contact messages can be stored.
 
 ### lib/redis.ts
 
 - **Path:** `lib/redis.ts`
-- **Purpose:** Upstash Redis client setup for click tracking.
+- **Purpose:** Configures the Upstash Redis client for click buffering, OAuth codes, public rate limits, and browse-stat caching.
 - **Uses:** `@upstash/redis`
-- **Used By:** `app/api/v1/track-click/route.ts`, `app/api/v1/flush-clicks/route.ts`, `app/api/v1/submit/route.ts`
-- **Notes:** Uses `REDIS_URL` or `UPSTASH_REDIS_REST_URL`. Auto-converts standard `redis://` URLs to Upstash REST endpoints if needed.
-
----
+- **Used By:** Tracking APIs, submission APIs, contact API, OAuth helpers, `lib/queries/stats.ts`
+- **Notes:** Supports split Upstash REST variables and conversion from standard Redis URLs.
 
 ### lib/queries/*.ts
 
-- **Path:** `lib/queries/listings.ts`, `lib/queries/trending.ts`
-- **Purpose:** Encapsulates complex Drizzle queries for fetching listings (published, featured, recent, categories, search, trending, most visited).
-- **Uses:** `drizzle-orm`, `db/index.ts`, `db/schema.ts`
-- **Used By:** All frontend pages and sections.
-- **Notes:** `searchListings` uses Drizzle `ilike` and `sql` template literals for full-text search fallback.
+- **Path:** `lib/queries/listings.ts`, `lib/queries/trending.ts`, `lib/queries/stats.ts`
+- **Purpose:** Encapsulates published listing retrieval, search/filter/sort behavior, trend ranking, and cached browse statistics.
+- **Uses:** `drizzle-orm`, `db/index.ts`, `db/schema.ts`, `lib/redis.ts`
+- **Used By:** Public pages and homepage sections
+- **Notes:** Public listing queries always filter to `status = 'published'`.
