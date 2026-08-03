@@ -1,4 +1,4 @@
-import { eq, and, desc, sql, ilike, or } from 'drizzle-orm';
+import { eq, and, desc, asc, sql, ilike, or } from 'drizzle-orm';
 import { db } from '@/db';
 import { listings } from '@/db/schema';
 
@@ -64,4 +64,80 @@ export async function searchListings(query: string, limit = 20, offset = 0) {
     limit,
     offset,
   });
+}
+
+export async function getTopVisitedListings(limit = 10) {
+  return db.query.listings.findMany({
+    where: eq(listings.status, 'published'),
+    orderBy: [desc(listings.visitCount), desc(listings.createdAt)],
+    limit,
+  });
+}
+
+export async function getListingsTableData({
+  q = '',
+  category = '',
+  sortBy = 'createdAt',
+  sortOrder = 'desc',
+  limit = 10,
+  offset = 0,
+}: {
+  q?: string;
+  category?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  limit?: number;
+  offset?: number;
+}) {
+  const searchQuery = q ? `%${q}%` : '';
+
+  const conditions = [eq(listings.status, 'published')];
+
+  if (category) {
+    conditions.push(eq(listings.category, category));
+  }
+
+  if (q) {
+    const searchOr = or(
+      ilike(listings.name, searchQuery),
+      ilike(listings.tagline, searchQuery),
+      sql`array_to_string_immutable(${listings.tags}, ',') ILIKE ${searchQuery}`,
+      ilike(listings.alternativeTo, searchQuery)
+    );
+    if (searchOr) conditions.push(searchOr);
+  }
+
+  const whereCondition = and(...conditions);
+
+  let orderFn = desc(listings.createdAt);
+
+  if (sortBy === 'name')
+    orderFn = sortOrder === 'asc' ? asc(listings.name) : desc(listings.name);
+  if (sortBy === 'visitCount')
+    orderFn =
+      sortOrder === 'asc'
+        ? asc(listings.visitCount)
+        : desc(listings.visitCount);
+  if (sortBy === 'starsCount')
+    orderFn =
+      sortOrder === 'asc'
+        ? asc(listings.starsCount)
+        : desc(listings.starsCount);
+
+  const data = await db.query.listings.findMany({
+    where: whereCondition,
+    orderBy: [orderFn],
+    limit,
+    offset,
+  });
+
+  const countResult = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(listings)
+    .where(whereCondition);
+
+  return {
+    data,
+    total: Number(countResult[0]?.count || 0),
+  };
 }

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { ToolCard } from '@/components/tool-card';
+import { Container } from '@/components/ui/container';
 import { getListingsByCategory } from '@/lib/queries/listings';
 
 const CATEGORY_MAP: Record<string, string> = {
@@ -43,8 +44,8 @@ export default async function CategoryPage({
   const listings = await getListingsByCategory(categoryName, 100);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mb-8">
+    <Container className="py-12">
+      <div className="mb-10">
         <h1 className="text-foreground text-3xl font-bold tracking-tight">
           {categoryName} Tools
         </h1>
@@ -80,6 +81,6 @@ export default async function CategoryPage({
           ))}
         </div>
       )}
-    </div>
+    </Container>
   );
 }

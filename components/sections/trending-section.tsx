@@ -1,5 +1,6 @@
 import { ToolCard } from '@/components/tool-card';
 import { getTrendingListings } from '@/lib/queries/trending';
+import { Container } from '@/components/ui/container';
 
 export async function TrendingSection() {
   const trending = await getTrendingListings(6);
@@ -7,7 +8,7 @@ export async function TrendingSection() {
   if (trending.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <Container className="py-12">
       <div className="mb-8 flex items-end justify-between">
         <div>
           <h2 className="text-foreground text-2xl font-bold tracking-tight">
@@ -32,6 +33,6 @@ export async function TrendingSection() {
           />
         ))}
       </div>
-    </section>
+    </Container>
   );
 }

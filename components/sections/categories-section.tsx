@@ -3,6 +3,7 @@ import { db } from '@/db';
 import { listings } from '@/db/schema';
 import { eq, sql } from 'drizzle-orm';
 import { Code, Cloud, Cpu } from 'lucide-react';
+import { Container } from '@/components/ui/container';
 
 export async function CategoriesSection() {
   // Aggregate counts per category for published listings
@@ -41,8 +42,8 @@ export async function CategoriesSection() {
   ];
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mb-8 text-center">
+    <Container className="py-12">
+      <div className="mb-8 flex items-center justify-between">
         <h2 className="text-foreground text-2xl font-bold tracking-tight">
           Browse by Category
         </h2>
@@ -66,6 +67,6 @@ export async function CategoriesSection() {
           </Link>
         ))}
       </div>
-    </section>
+    </Container>
   );
 }

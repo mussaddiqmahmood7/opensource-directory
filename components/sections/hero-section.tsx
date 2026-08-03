@@ -1,11 +1,12 @@
 import { SearchBar } from '@/components/search-bar';
 import Link from 'next/link';
 import { ArrowRight, PlusCircle } from 'lucide-react';
+import { Container } from '@/components/ui/container';
 
 export function HeroSection() {
   return (
-    <section className="relative overflow-hidden py-20 sm:py-32">
-      <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+    <section className="bg-background relative overflow-hidden border-b py-20 sm:py-32">
+      <Container className="text-center">
         <h1 className="text-foreground text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
           Discover Free & Open Source Alternatives
         </h1>
@@ -15,10 +16,9 @@ export function HeroSection() {
           self-hosted software.
         </p>
 
-        <div className="mt-10 flex justify-center">
+        <div className="mx-auto mt-10 max-w-2xl sm:mt-12">
           <SearchBar />
         </div>
-
         <div className="mt-8 flex items-center justify-center gap-4">
           <Link
             href="/browse"
@@ -35,7 +35,7 @@ export function HeroSection() {
             Submit a Tool
           </Link>
         </div>
-      </div>
+      </Container>
 
       {/* Background decoration */}
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-full overflow-hidden opacity-30">

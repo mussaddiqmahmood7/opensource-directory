@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { eq, and, or, sql } from 'drizzle-orm';
+import { eq, and, or, sql, arrayOverlaps, ne } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Markdown from 'react-markdown';
@@ -8,6 +8,7 @@ import { ExternalLink, Scale, Star, GitCommit, Tag } from 'lucide-react';
 import { db } from '@/db';
 import { listings } from '@/db/schema';
 import { ToolLogo } from '@/components/tool-logo';
+import { Container } from '@/components/ui/container';
 
 // ──────────────────────────────────────────────
 // Metadata generation (pSEO) — PROJECT-DESCRIPTION §7
@@ -70,10 +71,12 @@ export default async function ToolDetailPage({
   const relatedTools = await db.query.listings.findMany({
     where: and(
       eq(listings.status, 'published'),
-      sql`${listings.slug} != ${slug}`,
+      ne(listings.slug, slug),
       or(
         eq(listings.category, tool.category),
-        sql`${listings.tags} && ${tool.tags ?? []}`
+        tool.tags && tool.tags.length > 0
+          ? arrayOverlaps(listings.tags, tool.tags)
+          : sql`false`
       )
     ),
     limit: 4,
@@ -90,7 +93,7 @@ export default async function ToolDetailPage({
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+    <Container size="small" className="py-8">
       {/* Section 1: Header */}
       <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
         <ToolLogo name={tool.name} imageUrl={tool.imageUrl} size={80} />
@@ -265,7 +268,7 @@ export default async function ToolDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-    </div>
+    </Container>
   );
 }
 

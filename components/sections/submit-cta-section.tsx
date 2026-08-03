@@ -1,9 +1,10 @@
 import Link from 'next/link';
+import { Container } from '@/components/ui/container';
 
 export function SubmitCtaSection() {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-      <div className="bg-primary/10 border-primary/20 relative overflow-hidden rounded-3xl border p-8 text-center sm:p-16">
+    <Container className="py-16 sm:py-24">
+      <div className="bg-primary text-primary-foreground relative overflow-hidden rounded-3xl px-6 py-16 text-center sm:px-12 sm:py-20">
         <div className="relative z-10">
           <h2 className="text-foreground text-3xl font-bold tracking-tight sm:text-4xl">
             Know a great open source tool?
@@ -22,6 +23,6 @@ export function SubmitCtaSection() {
           </div>
         </div>
       </div>
-    </section>
+    </Container>
   );
 }

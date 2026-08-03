@@ -58,6 +58,9 @@ _(Note: AI will add paths to this map as files are created)._
 - `components/tool-logo.tsx` — Tool logo with next/image + monogram fallback
 - `components/tool-card.tsx` — Reusable card for tools
 - `components/search-bar.tsx` — Search input component
+- `components/listing-columns.tsx` — Data table column definitions for listings
+- `components/pagination-controls.tsx` — Standalone pagination controls for grid view
+- `components/view-toggle.tsx` — Toggle between grid and table views
 
 ### 📂 components/layout/
 
@@ -72,11 +75,17 @@ _(Note: AI will add paths to this map as files are created)._
 - `components/sections/categories-section.tsx` — Category tiles
 - `components/sections/featured-section.tsx` — Featured tools
 - `components/sections/recent-section.tsx` — Recently added tools
+- `components/sections/top-visited-table-section.tsx` — Table view of top visited tools
 - `components/sections/submit-cta-section.tsx` — CTA to submit tools
 
 ### 📂 components/ui/
 
 - `components/ui/button.tsx` — Shadcn Button component
+- `components/ui/container.tsx` — Shared layout wrapper for standardized max-width and padding
+- `components/ui/data-table.tsx` — Reusable TanStack data table component
+- `components/ui/table.tsx` — Shadcn Table primitives
+- `components/ui/input.tsx` — Shadcn Input primitive
+- `components/ui/tool-card-skeleton.tsx` — Skeleton loaders for tool cards and sections
 
 ## 📂 db/
 

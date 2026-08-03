@@ -1,3 +1,5 @@
+import { Container } from '@/components/ui/container';
+
 export function ToolCardSkeleton() {
   return (
     <div className="bg-card border-border flex h-50 animate-pulse flex-col overflow-hidden rounded-xl border p-5 shadow-sm">
@@ -33,8 +35,8 @@ export function ToolCardSkeleton() {
 
 export function SectionSkeleton() {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mb-8 flex items-end justify-between">
+    <Container className="py-12">
+      <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <div className="bg-muted h-8 w-48 animate-pulse rounded"></div>
           <div className="bg-muted mt-2 h-4 w-64 animate-pulse rounded"></div>
@@ -45,6 +47,6 @@ export function SectionSkeleton() {
           <ToolCardSkeleton key={i} />
         ))}
       </div>
-    </section>
+    </Container>
   );
 }

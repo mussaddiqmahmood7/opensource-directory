@@ -1,12 +1,10 @@
 import { HeroSection } from '@/components/sections/hero-section';
-import { TrendingSection } from '@/components/sections/trending-section';
-import { MostVisitedSection } from '@/components/sections/most-visited-section';
 import { CategoriesSection } from '@/components/sections/categories-section';
 import { FeaturedSection } from '@/components/sections/featured-section';
-import { RecentSection } from '@/components/sections/recent-section';
 import { SubmitCtaSection } from '@/components/sections/submit-cta-section';
 import { Suspense } from 'react';
 import { SectionSkeleton } from '@/components/ui/tool-card-skeleton';
+import { TopVisitedTableSection } from '@/components/sections/top-visited-table-section';
 
 export default function HomePage() {
   return (
@@ -14,11 +12,7 @@ export default function HomePage() {
       <HeroSection />
 
       <Suspense fallback={<SectionSkeleton />}>
-        <TrendingSection />
-      </Suspense>
-
-      <Suspense fallback={<SectionSkeleton />}>
-        <MostVisitedSection />
+        <TopVisitedTableSection />
       </Suspense>
 
       <Suspense fallback={<SectionSkeleton />}>
@@ -27,10 +21,6 @@ export default function HomePage() {
 
       <Suspense fallback={<SectionSkeleton />}>
         <FeaturedSection />
-      </Suspense>
-
-      <Suspense fallback={<SectionSkeleton />}>
-        <RecentSection />
       </Suspense>
 
       <SubmitCtaSection />

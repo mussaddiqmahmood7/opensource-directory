@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, Box } from 'lucide-react';
 import { AccessibilityToolbar } from '@/components/accessibility-toolbar';
+import { Container } from '@/components/ui/container';
 
 const NAV_LINKS = [
   { href: '/browse', label: 'Browse' },
@@ -15,14 +16,14 @@ export function Header() {
 
   return (
     <header className="border-border bg-background/80 sticky top-0 z-50 border-b backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <Container className="flex h-16 items-center justify-between">
         {/* Logo */}
         <Link
           href="/"
           className="text-primary flex items-center gap-2 text-xl font-bold tracking-tight transition-opacity hover:opacity-80"
         >
           <span className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-lg text-sm font-black">
-            T
+            <Box className="h-5 w-5" />
           </span>
           TiloBox
         </Link>
@@ -55,7 +56,7 @@ export function Header() {
             <Menu className="h-5 w-5" />
           )}
         </button>
-      </div>
+      </Container>
 
       {/* Mobile menu */}
       {mobileMenuOpen && (

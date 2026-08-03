@@ -1,0 +1,189 @@
+'use client';
+
+import * as React from 'react';
+import {
+  ColumnDef,
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+  SortingState,
+} from '@tanstack/react-table';
+import { useRouter, useSearchParams } from 'next/navigation';
+
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+
+import { cn } from '@/lib/utils';
+
+interface DataTableProps<TData, TValue> {
+  columns: ColumnDef<TData, TValue>[];
+  data: TData[];
+  totalItems?: number;
+  pageSize?: number;
+  syncToUrl?: boolean;
+  enableSorting?: boolean;
+  onRowClick?: (row: TData) => void;
+}
+
+export function DataTable<TData, TValue>({
+  columns,
+  data,
+  totalItems = 0,
+  pageSize = 10,
+  syncToUrl = false,
+  enableSorting = true,
+  onRowClick,
+}: DataTableProps<TData, TValue>) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const urlPage = syncToUrl ? Number(searchParams.get('page')) || 1 : 1;
+  const urlSort = syncToUrl
+    ? searchParams.get('sort') || 'createdAt'
+    : 'createdAt';
+  const urlOrder = syncToUrl ? searchParams.get('order') || 'desc' : 'desc';
+
+  const [sorting, setSorting] = React.useState<SortingState>([
+    { id: urlSort, desc: urlOrder === 'desc' },
+  ]);
+
+  // Sync sorting to URL
+  const handleSortingChange = (
+    updater: import('@tanstack/react-table').Updater<SortingState>
+  ) => {
+    const newSorting =
+      typeof updater === 'function' ? updater(sorting) : updater;
+    setSorting(newSorting);
+
+    if (syncToUrl && newSorting.length > 0) {
+      const { id, desc } = newSorting[0];
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('sort', id);
+      params.set('order', desc ? 'desc' : 'asc');
+      router.push(`?${params.toString()}`, { scroll: false });
+    }
+  };
+
+  const table = useReactTable({
+    data,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    manualPagination: true,
+    manualSorting: true,
+    enableSorting,
+    pageCount: Math.ceil(totalItems / pageSize),
+    state: {
+      sorting,
+      pagination: {
+        pageIndex: urlPage - 1,
+        pageSize,
+      },
+    },
+    onSortingChange: handleSortingChange,
+  });
+
+  return (
+    <div>
+      <div className="border-border bg-card overflow-hidden rounded-lg border">
+        <Table>
+          <TableHeader className="bg-muted/30">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => {
+                  return (
+                    <TableHead
+                      key={header.id}
+                      className="text-foreground font-semibold"
+                    >
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext()
+                          )}
+                    </TableHead>
+                  );
+                })}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && 'selected'}
+                  className={cn(
+                    'hover:bg-muted/10 transition-colors',
+                    onRowClick && 'cursor-pointer'
+                  )}
+                  onClick={() => onRowClick?.(row.original)}
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext()
+                      )}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="text-muted-foreground h-24 text-center"
+                >
+                  No results.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Pagination Controls */}
+      {syncToUrl && totalItems > pageSize && (
+        <div className="flex items-center justify-end space-x-4 py-4">
+          <div className="text-muted-foreground text-sm">
+            Page {urlPage} of {table.getPageCount() || 1}
+          </div>
+          <div className="flex space-x-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const params = new URLSearchParams(searchParams.toString());
+                params.set('page', String(urlPage - 1));
+                router.push(`?${params.toString()}`, { scroll: false });
+              }}
+              disabled={urlPage <= 1}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const params = new URLSearchParams(searchParams.toString());
+                params.set('page', String(urlPage + 1));
+                router.push(`?${params.toString()}`, { scroll: false });
+              }}
+              disabled={urlPage >= table.getPageCount()}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

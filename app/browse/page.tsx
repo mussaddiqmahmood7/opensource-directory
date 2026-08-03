@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { SearchBar } from '@/components/search-bar';
 import { ToolCard } from '@/components/tool-card';
-import {
-  getPublishedListings,
-  searchListings,
-  getListingsByCategory,
-} from '@/lib/queries/listings';
+import { getListingsTableData } from '@/lib/queries/listings';
+import { ListingsDataTable } from '@/components/listing-columns';
+import { ViewToggle } from '@/components/view-toggle';
+import { PaginationControls } from '@/components/pagination-controls';
+import { Container } from '@/components/ui/container';
 
 export async function generateMetadata({
   searchParams,
@@ -31,28 +31,36 @@ export default async function BrowsePage({
   const params = await searchParams;
   const q = typeof params.q === 'string' ? params.q : '';
   const category = typeof params.category === 'string' ? params.category : '';
+  const view = typeof params.view === 'string' ? params.view : 'table';
+  const page = typeof params.page === 'string' ? parseInt(params.page, 10) : 1;
+  const sortBy = typeof params.sort === 'string' ? params.sort : 'createdAt';
+  const sortOrder =
+    typeof params.order === 'string'
+      ? (params.order as 'asc' | 'desc')
+      : 'desc';
 
-  // Basic filtering strategy
-  let listings = [];
-  if (q) {
-    listings = await searchListings(q, 100);
-    // Client-side filter by category if both are provided (since our search query doesn't handle both)
-    if (category) {
-      listings = listings.filter((l) => l.category === category);
-    }
-  } else if (category) {
-    listings = await getListingsByCategory(category, 100);
-  } else {
-    listings = await getPublishedListings(100);
-  }
+  const limit = 20;
+  const offset = (Math.max(1, page) - 1) * limit;
+
+  const { data: listings, total } = await getListingsTableData({
+    q,
+    category,
+    sortBy,
+    sortOrder,
+    limit,
+    offset,
+  });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <Container className="py-12">
       <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="flex-1">
-          <h1 className="text-foreground text-3xl font-bold tracking-tight">
-            Browse Directory
-          </h1>
+          <div className="flex items-center gap-4">
+            <h1 className="text-foreground text-3xl font-bold tracking-tight">
+              Browse Directory
+            </h1>
+            <ViewToggle defaultView="table" />
+          </div>
           <p className="text-muted-foreground mt-2">
             {q
               ? `Showing results for "${q}"`
@@ -75,22 +83,32 @@ export default async function BrowsePage({
             Try adjusting your search query or filters.
           </p>
         </div>
+      ) : view === 'table' ? (
+        <ListingsDataTable
+          data={listings}
+          totalItems={total}
+          pageSize={limit}
+          syncToUrl={true}
+        />
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {listings.map((tool) => (
-            <ToolCard
-              key={tool.slug}
-              slug={tool.slug}
-              name={tool.name}
-              tagline={tool.tagline}
-              category={tool.category}
-              imageUrl={tool.imageUrl}
-              starsCount={tool.starsCount}
-              tags={tool.tags}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {listings.map((tool) => (
+              <ToolCard
+                key={tool.slug}
+                slug={tool.slug}
+                name={tool.name}
+                tagline={tool.tagline}
+                category={tool.category}
+                imageUrl={tool.imageUrl}
+                starsCount={tool.starsCount}
+                tags={tool.tags}
+              />
+            ))}
+          </div>
+          <PaginationControls totalItems={total} pageSize={limit} />
+        </>
       )}
-    </div>
+    </Container>
   );
 }

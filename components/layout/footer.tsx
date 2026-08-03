@@ -1,16 +1,16 @@
 import Link from 'next/link';
+import { Container } from '@/components/ui/container';
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-border bg-background mt-auto border-t">
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row sm:px-6 lg:px-8">
+    <footer className="border-border bg-background/50 mt-auto border-t">
+      <Container className="flex flex-col items-center justify-between gap-4 py-8 sm:flex-row">
         <div className="text-muted-foreground flex items-center gap-2 text-sm">
-          <span>© {currentYear} TiloBox.</span>
-          <span className="hidden sm:inline">
-            Built with ❤️ for open-source
-          </span>
+          <p className="text-muted-foreground text-sm">
+            © {currentYear} TiloBox. Open source.
+          </p>
         </div>
 
         <nav className="flex items-center gap-6">
@@ -35,7 +35,7 @@ export function Footer() {
             GitHub
           </a>
         </nav>
-      </div>
+      </Container>
     </footer>
   );
 }

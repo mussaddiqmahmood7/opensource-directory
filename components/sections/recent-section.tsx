@@ -1,5 +1,6 @@
 import { ToolCard } from '@/components/tool-card';
 import { getRecentListings } from '@/lib/queries/listings';
+import { Container } from '@/components/ui/container';
 
 export async function RecentSection() {
   const recent = await getRecentListings(6);
@@ -7,7 +8,7 @@ export async function RecentSection() {
   if (recent.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <Container className="py-12">
       <div className="mb-8">
         <h2 className="text-foreground text-2xl font-bold tracking-tight">
           Recently Added
@@ -30,6 +31,6 @@ export async function RecentSection() {
           />
         ))}
       </div>
-    </section>
+    </Container>
   );
 }
