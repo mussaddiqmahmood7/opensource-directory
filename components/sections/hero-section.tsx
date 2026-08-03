@@ -1,5 +1,6 @@
 import { SearchBar } from '@/components/search-bar';
 import Link from 'next/link';
+import { ArrowRight, PlusCircle } from 'lucide-react';
 
 export function HeroSection() {
   return (
@@ -21,14 +22,16 @@ export function HeroSection() {
         <div className="mt-8 flex items-center justify-center gap-4">
           <Link
             href="/browse"
-            className="bg-primary text-primary-foreground rounded-full px-6 py-3 font-semibold transition-opacity hover:opacity-90"
+            className="bg-primary text-primary-foreground flex items-center gap-2 rounded-full px-6 py-3 font-semibold transition-opacity hover:opacity-90"
           >
             Browse All Tools
+            <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
             href="/submit"
-            className="border-border text-foreground hover:bg-muted rounded-full border px-6 py-3 font-semibold transition-colors"
+            className="border-border text-foreground hover:bg-muted flex items-center gap-2 rounded-full border px-6 py-3 font-semibold transition-colors"
           >
+            <PlusCircle className="h-4 w-4" />
             Submit a Tool
           </Link>
         </div>

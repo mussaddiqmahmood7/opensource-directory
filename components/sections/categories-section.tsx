@@ -16,7 +16,8 @@ export async function CategoriesSection() {
     .groupBy(listings.category);
 
   const getCount = (cat: string) =>
-    counts.find((c) => c.category === cat)?.count || 0;
+    counts.find((c) => c.category?.toLowerCase() === cat.toLowerCase())
+      ?.count || 0;
 
   const categories = [
     {

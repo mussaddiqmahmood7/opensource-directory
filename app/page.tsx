@@ -6,59 +6,30 @@ import { FeaturedSection } from '@/components/sections/featured-section';
 import { RecentSection } from '@/components/sections/recent-section';
 import { SubmitCtaSection } from '@/components/sections/submit-cta-section';
 import { Suspense } from 'react';
+import { SectionSkeleton } from '@/components/ui/tool-card-skeleton';
 
 export default function HomePage() {
   return (
     <div className="flex flex-col">
       <HeroSection />
 
-      <Suspense
-        fallback={
-          <div className="text-muted-foreground py-12 text-center">
-            Loading trending...
-          </div>
-        }
-      >
+      <Suspense fallback={<SectionSkeleton />}>
         <TrendingSection />
       </Suspense>
 
-      <Suspense
-        fallback={
-          <div className="text-muted-foreground py-12 text-center">
-            Loading most visited...
-          </div>
-        }
-      >
+      <Suspense fallback={<SectionSkeleton />}>
         <MostVisitedSection />
       </Suspense>
 
-      <Suspense
-        fallback={
-          <div className="text-muted-foreground py-12 text-center">
-            Loading categories...
-          </div>
-        }
-      >
+      <Suspense fallback={<SectionSkeleton />}>
         <CategoriesSection />
       </Suspense>
 
-      <Suspense
-        fallback={
-          <div className="text-muted-foreground py-12 text-center">
-            Loading featured...
-          </div>
-        }
-      >
+      <Suspense fallback={<SectionSkeleton />}>
         <FeaturedSection />
       </Suspense>
 
-      <Suspense
-        fallback={
-          <div className="text-muted-foreground py-12 text-center">
-            Loading recent...
-          </div>
-        }
-      >
+      <Suspense fallback={<SectionSkeleton />}>
         <RecentSection />
       </Suspense>
 

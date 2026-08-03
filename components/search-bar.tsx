@@ -1,20 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search } from 'lucide-react';
+import { Search, Loader2 } from 'lucide-react';
 
 export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
   const [query, setQuery] = useState(defaultValue);
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (query.trim()) {
-      router.push(`/browse?q=${encodeURIComponent(query.trim())}`);
-    } else {
-      router.push(`/browse`);
-    }
+    startTransition(() => {
+      if (query.trim()) {
+        router.push(`/browse?q=${encodeURIComponent(query.trim())}`);
+      } else {
+        router.push(`/browse`);
+      }
+    });
   };
 
   return (
@@ -32,9 +35,17 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
       />
       <button
         type="submit"
-        className="bg-primary text-primary-foreground hidden rounded-full px-4 py-1.5 text-sm font-medium transition-opacity hover:opacity-90 sm:block"
+        disabled={isPending}
+        className="bg-primary text-primary-foreground flex items-center justify-center rounded-full px-3 py-1.5 text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50 sm:px-4"
       >
-        Search
+        {isPending ? (
+          <Loader2 className="h-4 w-4 animate-spin sm:mr-2" />
+        ) : (
+          <Search className="h-4 w-4 sm:hidden" />
+        )}
+        <span className={isPending ? 'hidden sm:inline' : 'hidden sm:inline'}>
+          {isPending ? 'Searching...' : 'Search'}
+        </span>
       </button>
     </form>
   );
