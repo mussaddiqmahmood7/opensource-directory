@@ -1,82 +1,165 @@
-import { eq, and, desc, asc, sql, SQL, ilike, or, inArray } from 'drizzle-orm';
+import {
+  eq,
+  and,
+  desc,
+  asc,
+  sql,
+  SQL,
+  ilike,
+  or,
+  exists,
+  inArray,
+} from 'drizzle-orm';
 import { db } from '@/db';
-import { listings } from '@/db/schema';
+import {
+  listings,
+  listingCategories,
+  categories,
+  listingTags,
+  tags,
+} from '@/db/schema';
+
+type RelationalFields = {
+  author?: { name: string } | null;
+  listingCategories?: { category?: { name: string } | null }[];
+  listingTags?: { tag?: { name: string } | null }[];
+};
+
+// Helper to format the relational data back to the flat structure the frontend expects
+export function formatListing<T extends RelationalFields>(r: T) {
+  const { listingCategories, listingTags, author, ...rest } = r;
+  return {
+    ...rest,
+    author: author?.name || 'Admin',
+    category: listingCategories?.[0]?.category?.name || '',
+    tags:
+      listingTags
+        ?.map((lt) => lt.tag?.name)
+        .filter((n): n is string => Boolean(n)) || [],
+  } as Omit<T, 'listingCategories' | 'listingTags' | 'author'> & {
+    author: string;
+    category: string;
+    tags: string[];
+  };
+}
+
+export const defaultWith = {
+  author: true,
+  listingCategories: { with: { category: true } },
+  listingTags: { with: { tag: true } },
+} as const;
+
+export type ListingData = NonNullable<
+  Awaited<ReturnType<typeof getListingBySlug>>
+>;
 
 export async function getPublishedListings(limit = 20, offset = 0) {
-  return db.query.listings.findMany({
+  const results = await db.query.listings.findMany({
     where: eq(listings.status, 'published'),
     orderBy: [desc(listings.createdAt)],
     limit,
     offset,
+    with: defaultWith,
   });
+  return results.map(formatListing);
 }
 
 export async function getFeaturedListings() {
-  return db.query.listings.findMany({
+  const results = await db.query.listings.findMany({
     where: and(eq(listings.status, 'published'), eq(listings.isFeatured, true)),
     orderBy: [desc(listings.createdAt)],
+    with: defaultWith,
   });
+  return results.map(formatListing);
 }
 
 export async function getRecentListings(limit = 6) {
-  return db.query.listings.findMany({
+  const results = await db.query.listings.findMany({
     where: eq(listings.status, 'published'),
     orderBy: [desc(listings.createdAt)],
     limit,
+    with: defaultWith,
   });
+  return results.map(formatListing);
 }
 
 export async function getListingsByCategory(
-  category: string,
+  categoryName: string,
   limit = 20,
   offset = 0
 ) {
-  // Try to map slugs to proper category string if needed, or assume the caller passes the right string.
-  // We'll do exact string match here, the caller should map 'open-source' -> 'Open Source'
-  return db.query.listings.findMany({
+  const results = await db.query.listings.findMany({
     where: and(
       eq(listings.status, 'published'),
-      eq(listings.category, category)
-    ),
-    orderBy: [desc(listings.createdAt)],
-    limit,
-    offset,
-  });
-}
-
-export async function searchListings(query: string, limit = 20, offset = 0) {
-  const searchQuery = `%${query}%`;
-
-  // Using ilike combined with 'or' for simple full-text search fallback.
-  // Alternatively, we can use to_tsvector, but Drizzle's ilike is simpler unless pg_trgm is fully configured.
-  // Since the prompt mentioned pg_trgm/to_tsvector, we'll try a hybrid approach or just ilike which pg_trgm accelerates.
-  return db.query.listings.findMany({
-    where: and(
-      eq(listings.status, 'published'),
-      or(
-        ilike(listings.name, searchQuery),
-        ilike(listings.tagline, searchQuery),
-        sql`array_to_string_immutable(${listings.tags}, ',') ILIKE ${searchQuery}`,
-        ilike(listings.alternativeTo, searchQuery)
+      exists(
+        db
+          .select()
+          .from(listingCategories)
+          .innerJoin(
+            categories,
+            eq(listingCategories.categoryId, categories.id)
+          )
+          .where(
+            and(
+              eq(listingCategories.listingId, listings.id),
+              eq(categories.name, categoryName)
+            )
+          )
       )
     ),
     orderBy: [desc(listings.createdAt)],
     limit,
     offset,
+    with: defaultWith,
   });
+  return results.map(formatListing);
+}
+
+export async function searchListings(query: string, limit = 20, offset = 0) {
+  const searchQuery = `%${query}%`;
+
+  const results = await db.query.listings.findMany({
+    where: and(
+      eq(listings.status, 'published'),
+      or(
+        ilike(listings.name, searchQuery),
+        ilike(listings.tagline, searchQuery),
+        ilike(listings.alternativeTo, searchQuery),
+        exists(
+          db
+            .select()
+            .from(listingTags)
+            .innerJoin(tags, eq(listingTags.tagId, tags.id))
+            .where(
+              and(
+                eq(listingTags.listingId, listings.id),
+                ilike(tags.name, searchQuery)
+              )
+            )
+        )
+      )
+    ),
+    orderBy: [desc(listings.createdAt)],
+    limit,
+    offset,
+    with: defaultWith,
+  });
+  return results.map(formatListing);
 }
 
 export async function getTopVisitedListings(limit = 10) {
-  return db.query.listings.findMany({
+  const results = await db.query.listings.findMany({
     where: eq(listings.status, 'published'),
     orderBy: [desc(listings.visitCount), desc(listings.createdAt)],
     limit,
+    with: defaultWith,
   });
+  return results.map(formatListing);
 }
 
 export async function getListingsTableData({
   q = '',
-  categories = [],
+  categories: filterCategories = [],
   licenses = [],
   stars = [],
   sortBy = 'createdAt',
@@ -97,8 +180,24 @@ export async function getListingsTableData({
 
   const conditions = [eq(listings.status, 'published')];
 
-  if (categories.length > 0) {
-    conditions.push(inArray(listings.category, categories));
+  if (filterCategories.length > 0) {
+    conditions.push(
+      exists(
+        db
+          .select()
+          .from(listingCategories)
+          .innerJoin(
+            categories,
+            eq(listingCategories.categoryId, categories.id)
+          )
+          .where(
+            and(
+              eq(listingCategories.listingId, listings.id),
+              inArray(categories.name, filterCategories)
+            )
+          )
+      )
+    );
   }
 
   if (licenses.length > 0) {
@@ -127,8 +226,19 @@ export async function getListingsTableData({
     const searchOr = or(
       ilike(listings.name, searchQuery),
       ilike(listings.tagline, searchQuery),
-      sql`array_to_string_immutable(${listings.tags}, ',') ILIKE ${searchQuery}`,
-      ilike(listings.alternativeTo, searchQuery)
+      ilike(listings.alternativeTo, searchQuery),
+      exists(
+        db
+          .select()
+          .from(listingTags)
+          .innerJoin(tags, eq(listingTags.tagId, tags.id))
+          .where(
+            and(
+              eq(listingTags.listingId, listings.id),
+              ilike(tags.name, searchQuery)
+            )
+          )
+      )
     );
     if (searchOr) conditions.push(searchOr);
   }
@@ -150,11 +260,12 @@ export async function getListingsTableData({
         ? asc(listings.starsCount)
         : desc(listings.starsCount);
 
-  const data = await db.query.listings.findMany({
+  const results = await db.query.listings.findMany({
     where: whereCondition,
     orderBy: [orderFn],
     limit,
     offset,
+    with: defaultWith,
   });
 
   const countResult = await db
@@ -163,7 +274,69 @@ export async function getListingsTableData({
     .where(whereCondition);
 
   return {
-    data,
+    data: results.map(formatListing),
     total: Number(countResult[0]?.count || 0),
   };
+}
+
+export async function getListingBySlug(slug: string) {
+  const result = await db.query.listings.findFirst({
+    where: and(eq(listings.slug, slug), eq(listings.status, 'published')),
+    with: defaultWith,
+  });
+  if (!result) return null;
+  return formatListing(result);
+}
+
+export async function getRelatedListings(slug: string, limit = 4) {
+  // To avoid complex DB queries for related tools, we can fetch them simply or use the helper
+  // For simplicity, we just fetch recent tools in the same category if category is known
+  const current = await getListingBySlug(slug);
+  if (!current || !current.category) return [];
+
+  const results = await db.query.listings.findMany({
+    where: and(
+      eq(listings.status, 'published'),
+      exists(
+        db
+          .select()
+          .from(listingCategories)
+          .innerJoin(
+            categories,
+            eq(listingCategories.categoryId, categories.id)
+          )
+          .where(
+            and(
+              eq(listingCategories.listingId, listings.id),
+              eq(categories.name, current.category)
+            )
+          )
+      )
+    ),
+    limit: limit + 1, // +1 to exclude the current
+    with: defaultWith,
+  });
+
+  return results
+    .filter((r) => r.slug !== slug)
+    .slice(0, limit)
+    .map(formatListing);
+}
+
+export async function getListingById(id: string) {
+  const result = await db.query.listings.findFirst({
+    where: eq(listings.id, id),
+    with: defaultWith,
+  });
+  if (!result) return null;
+  return formatListing(result);
+}
+
+export async function getAllListingsAdmin(limit?: number) {
+  const results = await db.query.listings.findMany({
+    orderBy: [desc(listings.createdAt)],
+    with: defaultWith,
+    ...(limit ? { limit } : {}),
+  });
+  return results.map(formatListing);
 }

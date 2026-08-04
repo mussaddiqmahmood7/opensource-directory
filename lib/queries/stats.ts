@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { listings } from '@/db/schema';
+import { listings, categories, listingCategories } from '@/db/schema';
 import { redis } from '@/lib/redis';
 
 export type BrowseStats = {
@@ -10,7 +10,7 @@ export type BrowseStats = {
 };
 
 export async function getBrowseStats(): Promise<BrowseStats> {
-  const cacheKey = 'browse_stats:v2';
+  const cacheKey = 'browse_stats:v3'; // Busted cache version for relational changes
 
   try {
     const cached = await redis.get<BrowseStats>(cacheKey);
@@ -21,15 +21,20 @@ export async function getBrowseStats(): Promise<BrowseStats> {
     console.error('Redis cache get error for browse_stats:', err);
   }
 
-  // 1. Categories
+  // 1. Categories (using relational tables)
   const categoryCounts = await db
     .select({
-      name: listings.category,
+      name: categories.name,
       count: sql<number>`count(*)`.mapWith(Number),
     })
-    .from(listings)
+    .from(categories)
+    .innerJoin(
+      listingCategories,
+      eq(categories.id, listingCategories.categoryId)
+    )
+    .innerJoin(listings, eq(listingCategories.listingId, listings.id))
     .where(eq(listings.status, 'published'))
-    .groupBy(listings.category);
+    .groupBy(categories.name);
 
   // 2. Licenses
   const licenseCounts = await db
@@ -85,10 +90,12 @@ export async function getBrowseStats(): Promise<BrowseStats> {
   }));
 
   const stats: BrowseStats = {
-    categories: categoryCounts.map((c) => ({
-      name: c.name || 'Unknown',
-      count: c.count,
-    })),
+    categories: categoryCounts
+      .map((c) => ({
+        name: c.name || 'Unknown',
+        count: c.count,
+      }))
+      .sort((a, b) => b.count - a.count),
     licenses: licenseCounts
       .filter((l) => l.name) // remove null licenses
       .map((l) => ({ name: l.name!, count: l.count }))

@@ -1,6 +1,7 @@
 import { db } from '@/db';
 import { listings } from '@/db/schema';
-import { desc, count, eq } from 'drizzle-orm';
+import { count, eq } from 'drizzle-orm';
+import { getAllListingsAdmin } from '@/lib/queries/listings';
 import Link from 'next/link';
 
 export const metadata = {
@@ -21,10 +22,7 @@ export default async function AdminDashboardPage() {
   const draftListings = totalListings - publishedListings;
 
   // Fetch recently added
-  const recentListings = await db.query.listings.findMany({
-    orderBy: [desc(listings.createdAt)],
-    limit: 5,
-  });
+  const recentListings = await getAllListingsAdmin(5);
 
   return (
     <div>

@@ -5,20 +5,7 @@ import { useRouter } from 'next/navigation';
 import { updateListing } from '@/lib/actions/admin-listings';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-
-type ListingData = {
-  id: string;
-  name: string;
-  slug: string;
-  githubUrl: string | null;
-  imageUrl: string | null;
-  quickSummary: string | null;
-  tutorialMarkdown: string | null;
-  isFeatured: boolean | null;
-  status: string;
-  tags: string[] | null;
-  alternativeTo: string | null;
-};
+import type { ListingData } from '@/lib/queries/listings';
 
 export function EditForm({ listing }: { listing: ListingData }) {
   const router = useRouter();
@@ -58,7 +45,7 @@ export function EditForm({ listing }: { listing: ListingData }) {
         tags: formData.tags
           ? formData.tags
               .split(',')
-              .map((t) => t.trim())
+              .map((t: string) => t.trim())
               .filter(Boolean)
           : [],
         alternativeTo: formData.alternativeTo || null,

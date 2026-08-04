@@ -1,6 +1,4 @@
-import { db } from '@/db';
-import { listings } from '@/db/schema';
-import { desc } from 'drizzle-orm';
+import { getAllListingsAdmin } from '@/lib/queries/listings';
 import { ListingActions } from './listing-actions';
 
 export const metadata = {
@@ -8,9 +6,7 @@ export const metadata = {
 };
 
 export default async function AdminListingsPage() {
-  const allListings = await db.query.listings.findMany({
-    orderBy: [desc(listings.createdAt)],
-  });
+  const allListings = await getAllListingsAdmin();
 
   return (
     <div>

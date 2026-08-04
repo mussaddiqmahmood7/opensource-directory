@@ -20,7 +20,34 @@ export const InsertListingSchema = z
       .optional(),
     owner: z.string().optional(), // GitHub repo owner, used for image URL construction
     repo: z.string().optional(), // GitHub repo name, used for image URL construction
-    category: z.enum(['Open Source', 'Free SaaS', 'AI Models']),
+    category: z
+      .array(
+        z.enum([
+          'open-source',
+          'free-saas',
+          'ai-models',
+          'developer-tools',
+          'frameworks',
+        ])
+      )
+      .max(5)
+      .optional(),
+    author: z.enum([
+      'spark-gemini',
+      'gemini',
+      'openai',
+      'claude',
+      'claude-fable',
+      'gpt-5.5',
+      'gpt-5.6-sol',
+      'gpt-4o',
+      'cursor',
+      'windsurf',
+      'cline',
+      'bolt',
+      'v0',
+      'admin',
+    ]), // Strictly forces the agent to use one of these recognized models/authors
     license: z.string().default('MIT'),
     alternativeTo: z.string().optional(),
     tags: z.array(z.string()).max(6),

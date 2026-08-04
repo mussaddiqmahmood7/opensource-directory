@@ -10,19 +10,19 @@ import {
   Star,
   Tag,
 } from 'lucide-react';
-import { listings } from '@/db/schema';
+
 import { ToolLogo } from '@/components/tool-logo';
 import { TutorialContent } from '@/components/tutorial-content';
 import { Container } from '@/components/ui/container';
 
-type Listing = typeof listings.$inferSelect;
+import type { ListingData } from '@/lib/queries/listings';
 
 export function ToolDetailContent({
   tool,
   relatedTools,
 }: {
-  tool: Listing;
-  relatedTools: Listing[];
+  tool: ListingData;
+  relatedTools: ListingData[];
 }) {
   return (
     <section className="py-8 sm:py-12">
@@ -112,7 +112,7 @@ export function ToolDetailContent({
 
           {tool.tags && tool.tags.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
-              {tool.tags.map((tag) => (
+              {tool.tags.map((tag: string) => (
                 <span
                   key={tag}
                   className="bg-muted text-muted-foreground rounded-lg px-2.5 py-1.5 text-xs font-semibold"

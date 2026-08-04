@@ -1,6 +1,4 @@
-import { db } from '@/db';
-import { listings } from '@/db/schema';
-import { eq } from 'drizzle-orm';
+import { getListingById } from '@/lib/queries/listings';
 import { notFound } from 'next/navigation';
 import { EditForm } from './edit-form';
 import Link from 'next/link';
@@ -15,9 +13,7 @@ export default async function AdminEditListingPage({
 }: {
   params: { id: string };
 }) {
-  const listing = await db.query.listings.findFirst({
-    where: eq(listings.id, params.id),
-  });
+  const listing = await getListingById(params.id);
 
   if (!listing) {
     notFound();

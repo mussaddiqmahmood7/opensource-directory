@@ -8,8 +8,9 @@ import {
   bigint,
   check,
   index,
+  primaryKey,
 } from 'drizzle-orm/pg-core';
-import { sql } from 'drizzle-orm';
+import { sql, relations } from 'drizzle-orm';
 
 // ──────────────────────────────────────────────
 // Core listings table
@@ -28,8 +29,6 @@ export const listings = pgTable(
     imageUrl: text('image_url'), // constructed URL string, never an upload
 
     // Categorization
-    category: text('category').notNull(), // 'Open Source' | 'Free SaaS' | 'AI Models'
-    tags: text('tags').array().default([]), // e.g. ['typescript','docker','self-hosted']
     license: text('license').default('MIT'),
     alternativeTo: text('alternative_to'), // e.g. 'Figma', 'Notion', 'Slack'
 
@@ -58,6 +57,11 @@ export const listings = pgTable(
       .notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
+
+    // Relational keys
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => authors.id),
   },
   (table) => {
     return {
@@ -68,14 +72,6 @@ export const listings = pgTable(
       taglineTrgmIdx: index('tagline_trgm_idx').using(
         'gin',
         sql`${table.tagline} gin_trgm_ops`
-      ),
-      alternativeToTrgmIdx: index('alternative_to_trgm_idx').using(
-        'gin',
-        sql`${table.alternativeTo} gin_trgm_ops`
-      ),
-      tagsTrgmIdx: index('tags_trgm_idx').using(
-        'gin',
-        sql`array_to_string_immutable(${table.tags}, ',') gin_trgm_ops`
       ),
     };
   }
@@ -145,3 +141,119 @@ export const contactMessages = pgTable(
       .where(sql`${table.status} = 'unread'`),
   ]
 );
+
+// ──────────────────────────────────────────────
+// Categories
+// ──────────────────────────────────────────────
+export const categories = pgTable('categories', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull().unique(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// ──────────────────────────────────────────────
+// Tags
+// ──────────────────────────────────────────────
+export const tags = pgTable('tags', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull().unique(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// ──────────────────────────────────────────────
+// Authors
+// ──────────────────────────────────────────────
+export const authors = pgTable('authors', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull().unique(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// ──────────────────────────────────────────────
+// Junction Tables
+// ──────────────────────────────────────────────
+export const listingCategories = pgTable(
+  'listing_categories',
+  {
+    listingId: uuid('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => categories.id, { onDelete: 'cascade' }),
+  },
+  (table) => {
+    return {
+      pk: primaryKey({ columns: [table.listingId, table.categoryId] }),
+    };
+  }
+);
+
+export const listingTags = pgTable(
+  'listing_tags',
+  {
+    listingId: uuid('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
+    tagId: uuid('tag_id')
+      .notNull()
+      .references(() => tags.id, { onDelete: 'cascade' }),
+  },
+  (table) => {
+    return {
+      pk: primaryKey({ columns: [table.listingId, table.tagId] }),
+    };
+  }
+);
+
+// ──────────────────────────────────────────────
+// Relations
+// ──────────────────────────────────────────────
+export const listingsRelations = relations(listings, ({ one, many }) => ({
+  author: one(authors, {
+    fields: [listings.authorId],
+    references: [authors.id],
+  }),
+  listingCategories: many(listingCategories),
+  listingTags: many(listingTags),
+}));
+
+export const categoriesRelations = relations(categories, ({ many }) => ({
+  listingCategories: many(listingCategories),
+}));
+
+export const tagsRelations = relations(tags, ({ many }) => ({
+  listingTags: many(listingTags),
+}));
+
+export const authorsRelations = relations(authors, ({ many }) => ({
+  listings: many(listings),
+}));
+
+export const listingCategoriesRelations = relations(
+  listingCategories,
+  ({ one }) => ({
+    listing: one(listings, {
+      fields: [listingCategories.listingId],
+      references: [listings.id],
+    }),
+    category: one(categories, {
+      fields: [listingCategories.categoryId],
+      references: [categories.id],
+    }),
+  })
+);
+
+export const listingTagsRelations = relations(listingTags, ({ one }) => ({
+  listing: one(listings, {
+    fields: [listingTags.listingId],
+    references: [listings.id],
+  }),
+  tag: one(tags, {
+    fields: [listingTags.tagId],
+    references: [tags.id],
+  }),
+}));

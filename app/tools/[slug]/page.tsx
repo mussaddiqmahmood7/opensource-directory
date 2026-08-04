@@ -1,9 +1,7 @@
 import { notFound } from 'next/navigation';
-import { and, arrayOverlaps, eq, ne, or, sql } from 'drizzle-orm';
 import type { Metadata } from 'next';
-import { db } from '@/db';
-import { listings } from '@/db/schema';
 import { ToolDetailContent } from '@/components/tool-detail-content';
+import { getListingBySlug, getRelatedListings } from '@/lib/queries/listings';
 
 export async function generateMetadata({
   params,
@@ -11,9 +9,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const tool = await db.query.listings.findFirst({
-    where: and(eq(listings.slug, slug), eq(listings.status, 'published')),
-  });
+  const tool = await getListingBySlug(slug);
 
   if (!tool) return {};
 
@@ -48,25 +44,11 @@ export default async function ToolDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const tool = await db.query.listings.findFirst({
-    where: and(eq(listings.slug, slug), eq(listings.status, 'published')),
-  });
+  const tool = await getListingBySlug(slug);
 
   if (!tool) notFound();
 
-  const relatedTools = await db.query.listings.findMany({
-    where: and(
-      eq(listings.status, 'published'),
-      ne(listings.slug, slug),
-      or(
-        eq(listings.category, tool.category),
-        tool.tags && tool.tags.length > 0
-          ? arrayOverlaps(listings.tags, tool.tags)
-          : sql`false`
-      )
-    ),
-    limit: 4,
-  });
+  const relatedTools = await getRelatedListings(slug, 4);
 
   const jsonLd = {
     '@context': 'https://schema.org',

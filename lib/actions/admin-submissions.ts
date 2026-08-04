@@ -2,7 +2,13 @@
 
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
-import { listings, submissions } from '@/db/schema';
+import {
+  listings,
+  submissions,
+  authors,
+  categories,
+  listingCategories,
+} from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { createClient } from '@/lib/supabase/server';
 
@@ -70,8 +76,36 @@ export async function approveSubmission(id: string) {
     '-' +
     Math.random().toString(36).substring(2, 6);
 
-  // Insert into listings
-  await db
+  // 1. Ensure 'admin' author exists
+  const adminSlug = 'admin';
+  let [authorRecord] = await db
+    .select()
+    .from(authors)
+    .where(eq(authors.slug, adminSlug));
+
+  if (!authorRecord) {
+    [authorRecord] = await db
+      .insert(authors)
+      .values({ slug: adminSlug, name: 'Admin' })
+      .returning();
+  }
+
+  // 2. Ensure 'open-source' category exists
+  const catSlug = 'open-source';
+  let [catRecord] = await db
+    .select()
+    .from(categories)
+    .where(eq(categories.slug, catSlug));
+
+  if (!catRecord) {
+    [catRecord] = await db
+      .insert(categories)
+      .values({ slug: catSlug, name: 'Open Source' })
+      .returning();
+  }
+
+  // 3. Insert into listings
+  const [newListing] = await db
     .insert(listings)
     .values({
       slug: safeSlug,
@@ -82,13 +116,25 @@ export async function approveSubmission(id: string) {
       sourceUrl: sub.sourceUrl,
       websiteUrl: sub.websiteUrl,
       imageUrl: imageUrl,
-      category: 'Open Source', // Default
+      authorId: authorRecord.id,
       metaTitle: `${sub.name} — Free Open Source Tool`,
       metaDescription: `Explore ${sub.name} features and installation on TiloBox.`,
       status: 'draft',
       source: 'public',
     })
-    .onConflictDoNothing({ target: listings.sourceUrl });
+    .onConflictDoNothing({ target: listings.sourceUrl })
+    .returning();
+
+  // 4. Link category
+  if (newListing) {
+    await db
+      .insert(listingCategories)
+      .values({
+        listingId: newListing.id,
+        categoryId: catRecord.id,
+      })
+      .onConflictDoNothing();
+  }
 
   // Update submission status
   await db
