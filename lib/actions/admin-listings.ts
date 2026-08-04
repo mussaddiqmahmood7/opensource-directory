@@ -50,7 +50,7 @@ type UpdateListingData = {
   quickSummary?: string | null;
   tutorialMarkdown?: string | null;
   isFeatured?: boolean | null;
-  status?: string;
+  status?: 'draft' | 'published';
   tags?: string[] | null;
   alternativeTo?: string | null;
   imageUrl?: string | null;

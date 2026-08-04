@@ -14,7 +14,9 @@ export type ToolCardProps = {
 
 function formatStars(stars: number | null) {
   if (!stars) return '0';
-  return stars >= 1000 ? `${(stars / 1000).toFixed(1)}k` : stars.toString();
+  return stars >= 1000
+    ? `${(stars / 1000).toFixed(1).replace(/\\.0$/, '')}k`
+    : stars.toString();
 }
 
 export function ToolCard({

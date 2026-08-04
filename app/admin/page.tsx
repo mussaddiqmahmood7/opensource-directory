@@ -3,6 +3,7 @@ import { listings } from '@/db/schema';
 import { count, eq } from 'drizzle-orm';
 import { getAllListingsAdmin } from '@/lib/queries/listings';
 import Link from 'next/link';
+import { SyncMetricsButton } from './components/sync-metrics-button';
 
 export const metadata = {
   title: 'Admin Dashboard — TiloBox',
@@ -55,6 +56,13 @@ export default async function AdminDashboardPage() {
             {draftListings}
           </p>
         </div>
+      </div>
+
+      <div className="mb-8 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-6">
+        <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
+          Quick Actions
+        </h2>
+        <SyncMetricsButton />
       </div>
 
       <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-6">

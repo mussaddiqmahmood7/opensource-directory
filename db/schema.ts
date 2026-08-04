@@ -51,12 +51,17 @@ export const listings = pgTable(
 
     // Workflow
     isFeatured: boolean('is_featured').default(false),
-    status: text('status').default('draft').notNull(), // 'draft' | 'published'
+    status: text('status', { enum: ['draft', 'published'] })
+      .default('draft')
+      .notNull(),
     source: text('source', { enum: ['admin', 'mcp', 'public'] })
       .default('admin')
       .notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
 
     // Relational keys
     authorId: uuid('author_id')
@@ -73,6 +78,14 @@ export const listings = pgTable(
         'gin',
         sql`${table.tagline} gin_trgm_ops`
       ),
+      statusCheck: check(
+        'listings_status_check',
+        sql`${table.status} in ('draft', 'published')`
+      ),
+      sourceCheck: check(
+        'listings_source_check',
+        sql`${table.source} in ('admin', 'mcp', 'public')`
+      ),
     };
   }
 );
@@ -80,18 +93,31 @@ export const listings = pgTable(
 // ──────────────────────────────────────────────
 // User-submitted tools
 // ──────────────────────────────────────────────
-export const submissions = pgTable('submissions', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  name: text('name').notNull(),
-  githubUrl: text('github_url'),
-  sourceUrl: text('source_url').notNull().unique(),
-  logoUrl: text('logo_url'),
-  websiteUrl: text('website_url'),
-  submittedBy: text('submitted_by'), // email, optional
-  note: text('note'),
-  status: text('status').default('pending').notNull(), // 'pending' | 'approved' | 'rejected'
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+export const submissions = pgTable(
+  'submissions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    name: text('name').notNull(),
+    githubUrl: text('github_url'),
+    sourceUrl: text('source_url').notNull().unique(),
+    logoUrl: text('logo_url'),
+    websiteUrl: text('website_url'),
+    submittedBy: text('submitted_by'), // email, optional
+    note: text('note'),
+    status: text('status', { enum: ['pending', 'approved', 'rejected'] })
+      .default('pending')
+      .notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => {
+    return {
+      statusCheck: check(
+        'submissions_status_check',
+        sql`${table.status} in ('pending', 'approved', 'rejected')`
+      ),
+    };
+  }
+);
 
 // ──────────────────────────────────────────────
 // Public contact messages

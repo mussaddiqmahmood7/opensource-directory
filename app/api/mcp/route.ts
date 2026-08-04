@@ -13,15 +13,10 @@ import {
   getPendingSubmissionsTool,
   updateSubmissionStatusTool,
 } from '@/lib/mcp/handlers';
-import {
-  bulkUpdateGithubMetricsTool,
-  listGithubSyncTargetsTool,
-} from '@/lib/mcp/github-metrics';
+
 import {
   InsertListingSchema,
   UpdateStarsSchema,
-  BulkUpdateGithubMetricsSchema,
-  ListGithubSyncTargetsSchema,
   CheckUrlsSchema,
   SearchTiloboxSchema,
   UpdateListingSchema,
@@ -60,30 +55,6 @@ function getMcpServer() {
     async (params) => {
       const result = await updateStarsAndCommitTool(
         params as z.infer<typeof UpdateStarsSchema>
-      );
-      return formatResponse(result);
-    }
-  );
-
-  server.tool(
-    'bulk_update_github_metrics',
-    'Update GitHub metrics for up to 100 listings in one request.',
-    BulkUpdateGithubMetricsSchema.shape,
-    async (params) => {
-      const result = await bulkUpdateGithubMetricsTool(
-        params as z.infer<typeof BulkUpdateGithubMetricsSchema>
-      );
-      return formatResponse(result);
-    }
-  );
-
-  server.tool(
-    'list_github_sync_targets',
-    'List GitHub-backed listings in stable, cursor-paginated batches for an external metrics sync worker.',
-    ListGithubSyncTargetsSchema.shape,
-    async (params) => {
-      const result = await listGithubSyncTargetsTool(
-        params as z.infer<typeof ListGithubSyncTargetsSchema>
       );
       return formatResponse(result);
     }

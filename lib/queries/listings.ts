@@ -123,7 +123,8 @@ export async function searchListings(query: string, limit = 20, offset = 0) {
   if (terms.length === 0) return [];
 
   const conditions = terms.map((term) => {
-    const searchQuery = `%${term}%`;
+    const escapedTerm = term.replace(/[%_]/g, '\\\\$&');
+    const searchQuery = `%${escapedTerm}%`;
     return or(
       ilike(listings.name, searchQuery),
       ilike(listings.tagline, searchQuery),
@@ -229,7 +230,8 @@ export async function getListingsTableData({
   if (q) {
     const terms = q.split(/\s+/).filter(Boolean);
     terms.forEach((term) => {
-      const searchQuery = `%${term}%`;
+      const escapedTerm = term.replace(/[%_]/g, '\\\\$&');
+      const searchQuery = `%${escapedTerm}%`;
       conditions.push(
         or(
           ilike(listings.name, searchQuery),
