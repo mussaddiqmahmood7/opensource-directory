@@ -31,6 +31,7 @@ _(Note: AI will add paths to this map as files are created)._
 
 - `app/admin/listings/page.tsx` — Admin listings table
 - `app/admin/listings/listing-actions.tsx` — Listing actions client component
+- `app/admin/listings/admin-listing-columns.tsx` — Admin listing data table columns
 - `app/admin/listings/[id]/page.tsx` — Admin edit listing page
 - `app/admin/listings/[id]/edit-form.tsx` — Admin edit listing form
 
@@ -45,10 +46,6 @@ _(Note: AI will add paths to this map as files are created)._
 ### 📂 app/submit/
 
 - `app/submit/page.tsx` — Public tool submission form with Turnstile
-
-### 📂 app/category/
-
-- `app/category/[slug]/page.tsx` — Category specific listing page (pSEO)
 
 ### 📂 app/tools/
 

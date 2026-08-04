@@ -25,11 +25,11 @@ export function ToolDetailContent({
   relatedTools: ListingData[];
 }) {
   return (
-    <section className="py-8 sm:py-12">
+    <section className="py-4 sm:py-8">
       <Container>
         <Link
           href="/browse"
-          className="text-muted-foreground hover:text-primary mb-7 inline-flex min-h-10 items-center gap-2 text-sm font-semibold transition-colors"
+          className="text-muted-foreground hover:text-primary mb-3 inline-flex min-h-10 items-center gap-2 text-sm font-semibold transition-colors"
         >
           <ArrowLeft className="h-4 w-4" /> Back to directory
         </Link>
@@ -112,14 +112,19 @@ export function ToolDetailContent({
 
           {tool.tags && tool.tags.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
-              {tool.tags.map((tag: { name: string; slug: string }) => (
-                <span
-                  key={tag.slug}
-                  className="bg-muted text-muted-foreground rounded-lg px-2.5 py-1.5 text-xs font-semibold"
-                >
-                  {tag.name}
-                </span>
-              ))}
+              {tool.tags.map((tag: { name: string; slug: string }) => {
+                const formattedName = (tag.name || tag.slug)
+                  .replace(/-/g, ' ')
+                  .replace(/\b\w/g, (l) => l.toUpperCase());
+                return (
+                  <span
+                    key={tag.slug}
+                    className="bg-background border-border text-foreground rounded-lg border px-2.5 py-1.5 text-xs font-semibold shadow-sm"
+                  >
+                    {formattedName}
+                  </span>
+                );
+              })}
             </div>
           )}
 

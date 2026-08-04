@@ -28,7 +28,7 @@ export function ToolLogo({
           aria-label={`${name} preview`}
         >
           <div className="flex flex-col items-center gap-2">
-            <span className="bg-primary/10 text-primary flex size-20 items-center justify-center rounded-2xl text-3xl font-black">
+            <span className="bg-primary text-primary-foreground premium-shadow flex size-20 items-center justify-center rounded-2xl text-4xl font-black">
               {initial}
             </span>
             <span className="text-foreground text-sm font-bold">{name}</span>
@@ -39,8 +39,8 @@ export function ToolLogo({
 
     return (
       <div
-        className="bg-primary/10 text-primary flex shrink-0 items-center justify-center rounded-xl font-bold"
-        style={{ width: size, height: size, fontSize: size * 0.4 }}
+        className="bg-primary text-primary-foreground premium-shadow flex shrink-0 items-center justify-center rounded-xl font-black"
+        style={{ width: size, height: size, fontSize: size * 0.5 }}
         aria-label={`${name} logo`}
       >
         {initial}

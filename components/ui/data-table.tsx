@@ -62,11 +62,16 @@ export function DataTable<TData, TValue>({
       typeof updater === 'function' ? updater(sorting) : updater;
     setSorting(newSorting);
 
-    if (syncToUrl && newSorting.length > 0) {
-      const { id, desc } = newSorting[0];
+    if (syncToUrl) {
       const params = new URLSearchParams(searchParams.toString());
-      params.set('sort', id);
-      params.set('order', desc ? 'desc' : 'asc');
+      if (newSorting.length > 0) {
+        const { id, desc } = newSorting[0];
+        params.set('sort', id);
+        params.set('order', desc ? 'desc' : 'asc');
+      } else {
+        params.delete('sort');
+        params.delete('order');
+      }
       router.push(`?${params.toString()}`, { scroll: false });
     }
   };

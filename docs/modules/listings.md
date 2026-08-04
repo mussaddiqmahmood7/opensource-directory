@@ -40,14 +40,6 @@
 - **Used By:** Next.js routing (`/browse`)
 - **Notes:** Mobile puts the count beside the heading, hides redundant subtitle copy, and keeps all six compact table columns in an internal horizontal scroller; view controls live beside the filter toolbar on every breakpoint.
 
-### app/category/[slug]/page.tsx
-
-- **Path:** `app/category/[slug]/page.tsx`
-- **Purpose:** Renders a category-specific pSEO landing page with curated copy, tool count, responsive grid, and actionable empty state.
-- **Uses:** `components/tool-card.tsx`, `components/ui/container.tsx`, `lib/queries/listings.ts`, `lucide-react`
-- **Used By:** Next.js routing (`/category/[slug]`)
-- **Notes:** Supports only the three launch categories and returns `notFound()` for unknown slugs.
-
 ### components/tool-card.tsx
 
 - **Path:** `components/tool-card.tsx`
@@ -69,8 +61,16 @@
 - **Path:** `components/listing-columns.tsx`
 - **Purpose:** Defines a dense six-column listing table, compact cell content, row navigation, and single-column sorting controls.
 - **Uses:** `@tanstack/react-table`, `components/ui/data-table.tsx`, `components/ui/button.tsx`, `next/link`, `next/navigation`, `lucide-react`
-- **Used By:** `app/browse/page.tsx`, `components/sections/top-visited-table-section.tsx`
+- **Used By:** `app/browse/page.tsx`, `components/sections/top-visited-table-section.tsx`, `app/admin/listings/admin-listing-columns.tsx`
 - **Notes:** All valuable columns remain available on phones through horizontal scrolling; inactive sorts show a bidirectional icon and only the active sort shows its direction.
+
+### app/admin/listings/admin-listing-columns.tsx
+
+- **Path:** `app/admin/listings/admin-listing-columns.tsx`
+- **Purpose:** Defines the administrative data table columns and provides a wrapped DataTable specifically for managing listings.
+- **Uses:** `@tanstack/react-table`, `components/ui/data-table.tsx`, `components/listing-columns.tsx`, `./listing-actions.tsx`
+- **Used By:** `app/admin/listings/page.tsx`
+- **Notes:** Extends the standard table item with status and featured flags, and delegates individual row operations to the ListingActions component.
 
 ### components/browse-filters.tsx
 

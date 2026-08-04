@@ -33,7 +33,11 @@ export function ToolCardSkeleton() {
   );
 }
 
-export function SectionSkeleton() {
+export function SectionSkeleton({
+  type = 'grid',
+}: {
+  type?: 'grid' | 'table';
+}) {
   return (
     <Container className="py-12">
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -42,11 +46,23 @@ export function SectionSkeleton() {
           <div className="bg-muted mt-2 h-4 w-64 animate-pulse rounded"></div>
         </div>
       </div>
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <ToolCardSkeleton key={i} />
-        ))}
-      </div>
+      {type === 'grid' ? (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <ToolCardSkeleton key={i} />
+          ))}
+        </div>
+      ) : (
+        <div className="border-border bg-card overflow-hidden rounded-md border shadow-sm">
+          <div className="bg-muted/45 h-12 w-full animate-pulse border-b"></div>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex h-14 items-center border-b px-4">
+              <div className="bg-muted h-5 w-1/3 animate-pulse rounded"></div>
+              <div className="bg-muted ml-auto h-5 w-1/4 animate-pulse rounded"></div>
+            </div>
+          ))}
+        </div>
+      )}
     </Container>
   );
 }

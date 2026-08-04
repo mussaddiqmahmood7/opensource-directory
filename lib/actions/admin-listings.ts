@@ -66,7 +66,8 @@ export async function updateListing(id: string, data: UpdateListingData) {
     if (Object.keys(updateData).length > 0) {
       await tx
         .update(listings)
-        .set({ ...updateData, updatedAt: new Date() })
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .set({ ...updateData, updatedAt: new Date() } as any)
         .where(eq(listings.id, id));
     }
 

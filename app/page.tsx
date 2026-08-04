@@ -14,7 +14,7 @@ export default function HomePage() {
     <div className="home-sections flex flex-col">
       <HeroSection />
 
-      <Suspense fallback={<SectionSkeleton />}>
+      <Suspense fallback={<SectionSkeleton type="table" />}>
         <TopVisitedTableSection />
       </Suspense>
 

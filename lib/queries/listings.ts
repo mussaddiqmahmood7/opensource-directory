@@ -128,6 +128,22 @@ export async function searchListings(query: string, limit = 20, offset = 0) {
     return or(
       ilike(listings.name, searchQuery),
       ilike(listings.tagline, searchQuery),
+      ilike(listings.license, searchQuery),
+      exists(
+        db
+          .select()
+          .from(listingCategories)
+          .innerJoin(
+            categories,
+            eq(listingCategories.categoryId, categories.id)
+          )
+          .where(
+            and(
+              eq(listingCategories.listingId, listings.id),
+              ilike(categories.name, searchQuery)
+            )
+          )
+      ),
       ilike(listings.alternativeTo, searchQuery),
       exists(
         db
@@ -144,9 +160,35 @@ export async function searchListings(query: string, limit = 20, offset = 0) {
     );
   });
 
+  const escapedQ = query.replace(/[%_]/g, '\\\\$&');
+  const fullMatch = `%${escapedQ}%`;
+  const orderFn = sql`
+    CASE 
+      WHEN ${listings.name} ILIKE ${fullMatch} THEN 1
+      WHEN ${listings.tagline} ILIKE ${fullMatch} THEN 2
+      WHEN ${exists(
+        db
+          .select({ count: sql`1` })
+          .from(listingCategories)
+          .innerJoin(
+            categories,
+            eq(listingCategories.categoryId, categories.id)
+          )
+          .where(
+            and(
+              eq(listingCategories.listingId, listings.id),
+              ilike(categories.name, fullMatch)
+            )
+          )
+      )} THEN 3
+      WHEN ${listings.alternativeTo} ILIKE ${fullMatch} THEN 4
+      ELSE 5
+    END ASC, ${listings.visitCount} DESC
+  `;
+
   const results = await db.query.listings.findMany({
     where: and(eq(listings.status, 'published'), ...conditions),
-    orderBy: [desc(listings.createdAt)],
+    orderBy: [orderFn, desc(listings.createdAt)],
     limit,
     offset,
     with: defaultWith,
@@ -173,6 +215,7 @@ export async function getListingsTableData({
   sortOrder = 'desc',
   limit = 10,
   offset = 0,
+  status = 'published',
 }: {
   q?: string;
   categories?: string[];
@@ -182,8 +225,12 @@ export async function getListingsTableData({
   sortOrder?: 'asc' | 'desc';
   limit?: number;
   offset?: number;
+  status?: string;
 }) {
-  const conditions = [eq(listings.status, 'published')];
+  const conditions = [];
+  if (status !== 'all') {
+    conditions.push(eq(listings.status, status as 'draft' | 'published'));
+  }
 
   if (filterCategories.length > 0) {
     conditions.push(
@@ -236,6 +283,22 @@ export async function getListingsTableData({
         or(
           ilike(listings.name, searchQuery),
           ilike(listings.tagline, searchQuery),
+          ilike(listings.license, searchQuery),
+          exists(
+            db
+              .select()
+              .from(listingCategories)
+              .innerJoin(
+                categories,
+                eq(listingCategories.categoryId, categories.id)
+              )
+              .where(
+                and(
+                  eq(listingCategories.listingId, listings.id),
+                  ilike(categories.name, searchQuery)
+                )
+              )
+          ),
           ilike(listings.alternativeTo, searchQuery),
           exists(
             db
@@ -254,22 +317,50 @@ export async function getListingsTableData({
     });
   }
 
-  const whereCondition = and(...conditions);
+  const whereCondition = conditions.length > 0 ? and(...conditions) : undefined;
 
-  let orderFn = desc(listings.createdAt);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let orderFn: any = desc(listings.createdAt);
 
   if (sortBy === 'name')
     orderFn = sortOrder === 'asc' ? asc(listings.name) : desc(listings.name);
-  if (sortBy === 'visitCount')
+  else if (sortBy === 'visitCount')
     orderFn =
       sortOrder === 'asc'
         ? asc(listings.visitCount)
         : desc(listings.visitCount);
-  if (sortBy === 'starsCount')
+  else if (sortBy === 'starsCount')
     orderFn =
       sortOrder === 'asc'
         ? asc(listings.starsCount)
         : desc(listings.starsCount);
+  else if (q && (!sortBy || sortBy === 'createdAt')) {
+    const escapedQ = q.replace(/[%_]/g, '\\\\$&');
+    const fullMatch = `%${escapedQ}%`;
+    orderFn = sql`
+      CASE 
+        WHEN ${listings.name} ILIKE ${fullMatch} THEN 1
+        WHEN ${listings.tagline} ILIKE ${fullMatch} THEN 2
+        WHEN ${exists(
+          db
+            .select({ count: sql`1` })
+            .from(listingCategories)
+            .innerJoin(
+              categories,
+              eq(listingCategories.categoryId, categories.id)
+            )
+            .where(
+              and(
+                eq(listingCategories.listingId, listings.id),
+                ilike(categories.name, fullMatch)
+              )
+            )
+        )} THEN 3
+        WHEN ${listings.alternativeTo} ILIKE ${fullMatch} THEN 4
+        ELSE 5
+      END ASC, ${listings.visitCount} DESC
+    `;
+  }
 
   const results = await db.query.listings.findMany({
     where: whereCondition,
