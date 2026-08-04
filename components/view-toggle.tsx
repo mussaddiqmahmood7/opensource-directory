@@ -25,7 +25,7 @@ export function ViewToggle({
 
   return (
     <div
-      className="border-border bg-background flex shrink-0 items-center gap-1 rounded-md border p-1"
+      className="border-border bg-muted/70 flex shrink-0 items-center gap-1 rounded-md border p-1"
       role="group"
       aria-label="Directory view"
     >
@@ -33,7 +33,7 @@ export function ViewToggle({
         type="button"
         variant="ghost"
         size="icon"
-        className={`h-8 w-8 ${view === 'grid' ? 'bg-muted shadow-sm' : 'text-muted-foreground hover:bg-transparent'}`}
+        className={`h-8 w-8 ${view === 'grid' ? 'bg-card text-foreground hover:bg-card shadow-sm' : 'text-muted-foreground hover:bg-card/60'}`}
         onClick={() => handleToggle('grid')}
         title="Grid view"
         aria-label="Show grid view"
@@ -45,7 +45,7 @@ export function ViewToggle({
         type="button"
         variant="ghost"
         size="icon"
-        className={`h-8 w-8 ${view === 'table' ? 'bg-muted shadow-sm' : 'text-muted-foreground hover:bg-transparent'}`}
+        className={`h-8 w-8 ${view === 'table' ? 'bg-card text-foreground hover:bg-card shadow-sm' : 'text-muted-foreground hover:bg-card/60'}`}
         onClick={() => handleToggle('table')}
         title="Table view"
         aria-label="Show table view"

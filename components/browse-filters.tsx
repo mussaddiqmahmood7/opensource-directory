@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BrowseStats } from '@/lib/queries/stats';
 import { MultiSelectDropdown } from '@/components/ui/multi-select-dropdown';
 import { ViewToggle } from '@/components/view-toggle';
@@ -11,6 +11,30 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const mobileFiltersRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (
+        mobileFiltersRef.current &&
+        !mobileFiltersRef.current.contains(event.target as Node)
+      ) {
+        setMobileFiltersOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileFiltersOpen(false);
+    };
+
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [mobileFiltersOpen]);
 
   const getArrayParam = (key: string) => {
     return searchParams.getAll(key);
@@ -113,16 +137,19 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
   return (
     <>
       <div
-        className="mb-4 flex items-start gap-2 sm:hidden"
+        className="relative z-30 mb-3 flex items-start gap-2 sm:hidden"
         role="toolbar"
         aria-label="Directory controls"
       >
-        <div className="border-border bg-card min-w-0 flex-1 rounded-md border">
-          <div className="flex min-h-11 items-center gap-1 p-1">
+        <div
+          ref={mobileFiltersRef}
+          className="border-border bg-card relative min-w-0 flex-1 rounded-md border"
+        >
+          <div className="flex h-10 items-center gap-0.5 p-0.5">
             <button
               type="button"
               onClick={() => setMobileFiltersOpen((open) => !open)}
-              className="text-foreground hover:bg-muted flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-sm px-2.5 text-left text-sm font-semibold transition-colors"
+              className="text-foreground hover:bg-muted flex h-9 min-w-0 flex-1 items-center gap-2 rounded-sm px-2 text-left text-sm font-semibold transition-colors"
               aria-expanded={mobileFiltersOpen}
             >
               <SlidersHorizontal className="text-primary size-4" />
@@ -138,21 +165,20 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
                 }`}
               />
             </button>
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={clearAllFilters}
-                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive inline-flex h-9 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold transition-colors"
-                aria-label="Reset directory filters"
-              >
-                <RotateCcw className="size-3.5" />
-                Reset
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              disabled={!hasFilters}
+              className="text-muted-foreground enabled:hover:bg-destructive/10 enabled:hover:text-destructive inline-flex h-9 items-center gap-1 rounded-sm px-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35"
+              aria-label="Reset directory filters"
+            >
+              <RotateCcw className="size-3.5" />
+              Reset
+            </button>
           </div>
           {mobileFiltersOpen && (
-            <div className="border-border animate-in fade-in-0 slide-in-from-top-1 border-t p-2.5 duration-150">
-              {renderFilterControls('grid gap-2')}
+            <div className="border-border bg-popover animate-in fade-in-0 slide-in-from-top-1 absolute top-[calc(100%+0.375rem)] left-0 z-50 w-full rounded-md border p-2 shadow-xl duration-150">
+              {renderFilterControls('grid gap-1.5')}
             </div>
           )}
         </div>
@@ -160,7 +186,7 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
       </div>
 
       <div
-        className="border-border bg-card mb-6 hidden items-center gap-3 rounded-lg border p-3 sm:flex"
+        className="border-border bg-card mb-5 hidden items-center gap-2 rounded-lg border p-2 sm:flex"
         role="toolbar"
         aria-label="Directory controls"
       >
@@ -170,17 +196,16 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
         {renderFilterControls(
           'grid w-full flex-1 grid-cols-3 gap-3 lg:max-w-3xl'
         )}
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={clearAllFilters}
-            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive ml-auto flex h-10 items-center justify-center rounded-md px-3 text-sm font-semibold transition-colors"
-          >
-            <RotateCcw className="mr-2 size-4" />
-            Reset
-          </button>
-        )}
-        <div className="border-border ml-auto flex shrink-0 items-center gap-2 border-l pl-3">
+        <button
+          type="button"
+          onClick={clearAllFilters}
+          disabled={!hasFilters}
+          className="text-muted-foreground enabled:hover:bg-destructive/10 enabled:hover:text-destructive ml-auto flex h-9 items-center justify-center rounded-md px-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35"
+        >
+          <RotateCcw className="mr-1.5 size-4" />
+          Reset
+        </button>
+        <div className="border-border flex shrink-0 items-center gap-2 border-l pl-2">
           <span className="text-muted-foreground text-xs font-bold tracking-wide uppercase">
             View
           </span>

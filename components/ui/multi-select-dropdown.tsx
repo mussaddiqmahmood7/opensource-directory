@@ -87,18 +87,17 @@ export function MultiSelectDropdown({
             />
           </div>
           <div className="max-h-[250px] overflow-y-auto p-1">
-            {selectedValues.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClear();
-                  setIsOpen(false);
-                }}
-                className="hover:bg-destructive/10 hover:text-destructive relative flex w-full cursor-pointer items-center rounded-sm py-1.5 pr-2 pl-8 text-sm font-medium transition-colors outline-none select-none"
-              >
-                Clear selection
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={selectedValues.length === 0}
+              onClick={() => {
+                onClear();
+                setIsOpen(false);
+              }}
+              className="enabled:hover:bg-destructive/10 enabled:hover:text-destructive relative flex w-full items-center rounded-sm py-1.5 pr-2 pl-8 text-sm font-medium transition-colors outline-none select-none disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              Clear selection
+            </button>
             {selectedValues.length > 0 && filteredOptions.length > 0 && (
               <div className="bg-border my-1 h-px" />
             )}

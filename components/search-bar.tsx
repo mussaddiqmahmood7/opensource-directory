@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Loader2, Search } from 'lucide-react';
 import { useDebouncedCallback } from 'use-debounce';
 import { useSearchExperience } from '@/components/search-experience-provider';
+import { cn } from '@/lib/utils';
 
 export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
   const router = useRouter();
@@ -97,12 +98,25 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
     <form
       onSubmit={onSubmit}
       role="search"
-      className="border-border bg-card/90 focus-within:border-primary focus-within:ring-primary/15 premium-shadow flex min-h-14 w-full max-w-2xl items-center rounded-xl border px-4 transition-all focus-within:ring-4 sm:rounded-full"
+      className={cn(
+        'border-border bg-card/90 focus-within:border-primary focus-within:ring-primary/15 premium-shadow flex w-full max-w-2xl items-center border transition-all focus-within:ring-4 sm:min-h-14 sm:rounded-full sm:px-4',
+        isBrowse ? 'min-h-11 rounded-lg px-3' : 'min-h-14 rounded-xl px-4'
+      )}
     >
       {isPending ? (
-        <Loader2 className="text-muted-foreground h-5 w-5 shrink-0 animate-spin" />
+        <Loader2
+          className={cn(
+            'text-muted-foreground shrink-0 animate-spin sm:size-5',
+            isBrowse ? 'size-4' : 'size-5'
+          )}
+        />
       ) : (
-        <Search className="text-muted-foreground h-5 w-5 shrink-0" />
+        <Search
+          className={cn(
+            'text-muted-foreground shrink-0 sm:size-5',
+            isBrowse ? 'size-4' : 'size-5'
+          )}
+        />
       )}
       <input
         ref={inputRef}
@@ -118,7 +132,10 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
             router.prefetch('/browse');
           }
         }}
-        className="text-foreground placeholder:text-muted-foreground ml-3 min-w-0 flex-1 bg-transparent py-3 text-sm outline-none sm:text-base"
+        className={cn(
+          'text-foreground placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none sm:ml-3 sm:py-3 sm:text-base',
+          isBrowse ? 'ml-2.5 py-2' : 'ml-3 py-3'
+        )}
       />
     </form>
   );
