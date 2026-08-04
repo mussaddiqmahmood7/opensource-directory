@@ -42,6 +42,12 @@ export default async function AdminLayout({
           >
             Submissions
           </Link>
+          <Link
+            href="/admin/messages"
+            className="rounded-md p-2 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-primary)] hover:text-[var(--accent)]"
+          >
+            Messages
+          </Link>
         </nav>
         <div className="mt-8">
           <LogoutButton />

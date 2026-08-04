@@ -25,6 +25,7 @@ _(Note: AI will add paths to this map as files are created)._
 - `app/admin/layout.tsx` — Admin dashboard layout
 - `app/admin/page.tsx` — Admin dashboard overview
 - `app/admin/logout-button.tsx` — Logout button client component
+- `app/admin/messages/page.tsx` — Admin contact messages UI
 
 ### 📂 app/admin/listings/
 

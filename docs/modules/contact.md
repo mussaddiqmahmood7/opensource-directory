@@ -16,6 +16,22 @@
 - **Used By:** `components/sections/contact-section.tsx`
 - **Notes:** Allows five requests per hour per IP, rejects non-JSON/oversized requests, and never exposes stored messages through a public read route.
 
+### app/admin/messages/page.tsx
+
+- **Path:** `app/admin/messages/page.tsx`
+- **Purpose:** Admin dashboard view to list, read, and archive incoming contact messages.
+- **Uses:** `drizzle-orm`, `lib/actions/admin-contact.ts`, `components/ui/button.tsx`
+- **Used By:** Accessed via admin sidebar (`app/admin/layout.tsx`)
+- **Notes:** Fetches active (non-archived) messages, displaying unread messages first.
+
+### lib/actions/admin-contact.ts
+
+- **Path:** `lib/actions/admin-contact.ts`
+- **Purpose:** Server actions for the admin to mark contact messages as read or archived.
+- **Uses:** `db/schema.ts`, `next/cache`, `lib/supabase/server.ts`
+- **Used By:** `app/admin/messages/page.tsx`
+- **Notes:** Protects all mutations by verifying the active Supabase session (checkAdmin).
+
 ### contactMessages
 
 - **Path:** `db/schema.ts`
