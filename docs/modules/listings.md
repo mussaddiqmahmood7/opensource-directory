@@ -11,10 +11,26 @@
 ### components/tool-detail-content.tsx
 
 - **Path:** `components/tool-detail-content.tsx`
-- **Purpose:** Renders the premium responsive tool header, actions, metadata, overview, tutorial, tags, and related tools.
-- **Uses:** `db/schema.ts` types, `components/tool-logo.tsx`, `components/ui/container.tsx`, `react-markdown`, `remark-gfm`, `lucide-react`
+- **Purpose:** Renders the full-width responsive tool header, project preview, actions, metadata, overview, guided tutorial, tags, and related tools.
+- **Uses:** `db/schema.ts` types, `components/tool-logo.tsx`, `components/tutorial-content.tsx`, `components/ui/container.tsx`, `lucide-react`
 - **Used By:** `app/tools/[slug]/page.tsx`
-- **Notes:** Long code blocks and markdown tables scroll inside their cards and cannot widen the mobile viewport.
+- **Notes:** Uses the standard public-page container and a contained landscape project preview that preserves the source image on desktop and mobile.
+
+### components/tool-logo.tsx
+
+- **Path:** `components/tool-logo.tsx`
+- **Purpose:** Renders reusable square tool logos or responsive landscape project previews with resilient branded fallbacks.
+- **Uses:** React state, `next/image`
+- **Used By:** `components/tool-detail-content.tsx`, `components/tool-card.tsx`, `components/listing-columns.tsx`
+- **Notes:** Preview mode preserves the complete source image with `object-contain`; both modes replace missing or failed remote images with an accessible monogram treatment.
+
+### components/tutorial-content.tsx
+
+- **Path:** `components/tutorial-content.tsx`
+- **Purpose:** Turns tutorial markdown into a structured learning guide with contents navigation, reading metadata, compact media, tables, and copyable code examples.
+- **Uses:** React, `react-markdown`, `remark-gfm`, `lucide-react`
+- **Used By:** `components/tool-detail-content.tsx`
+- **Notes:** Code blocks use a VS Code-inspired palette, language labels, line numbers, contained scrolling, and clipboard feedback; contents navigation is sticky on desktop and expandable on mobile, while tutorial images use lazy loading and a 20rem maximum height.
 
 ### app/browse/page.tsx
 
@@ -22,7 +38,7 @@
 - **Purpose:** Renders the directory with search, multi-select filters, safe URL state, result counts, table/grid views, sorting, and pagination.
 - **Uses:** `components/search-bar.tsx`, `components/browse-filters.tsx`, `components/tool-card.tsx`, `components/listing-columns.tsx`, `lib/queries/listings.ts`, `lib/queries/stats.ts`
 - **Used By:** Next.js routing (`/browse`)
-- **Notes:** Invalid page, view, and order values fall back safely; table mode is the default.
+- **Notes:** Mobile puts the count beside the heading, hides redundant subtitle copy, and keeps all six compact table columns in an internal horizontal scroller; view controls live beside the filter toolbar on every breakpoint.
 
 ### app/category/[slug]/page.tsx
 
@@ -38,12 +54,44 @@
 - **Purpose:** Displays a theme-native listing summary with logo, category, stars, tagline, tags, and a clear detail affordance.
 - **Uses:** `components/tool-logo.tsx`, `lucide-react`, `next/link`
 - **Used By:** `app/browse/page.tsx`, `app/category/[slug]/page.tsx`, homepage listing sections
-- **Notes:** Uses a full-card link, truncated tags, responsive content, and visible focus and hover states.
+- **Notes:** Uses a full-card link, single-line category badge, compact mobile spacing, hidden mobile tagline/tags, and visible focus and hover states.
 
 ### components/search-bar.tsx
 
 - **Path:** `components/search-bar.tsx`
-- **Purpose:** Submits directory searches and provides debounced live search only while already on the browse page.
-- **Uses:** React transitions, `next/navigation`, `use-debounce`, `lucide-react`
+- **Purpose:** Provides a buttonless directory search that automatically navigates or refreshes results after a short typing pause.
+- **Uses:** React state/effects/transitions, `next/navigation`, `use-debounce`, `lucide-react`, `components/search-experience-provider.tsx`
 - **Used By:** `components/sections/hero-section.tsx`, `app/browse/page.tsx`
-- **Notes:** Resets pagination when searching and avoids redirecting homepage users while they are still typing.
+- **Notes:** Preserves keystrokes during navigation, restores browse focus and caret position, prefetches on homepage focus, debounces at 300ms, and submits immediately on Enter.
+
+### components/listing-columns.tsx
+
+- **Path:** `components/listing-columns.tsx`
+- **Purpose:** Defines a dense six-column listing table, compact cell content, row navigation, and single-column sorting controls.
+- **Uses:** `@tanstack/react-table`, `components/ui/data-table.tsx`, `components/ui/button.tsx`, `next/link`, `next/navigation`, `lucide-react`
+- **Used By:** `app/browse/page.tsx`, `components/sections/top-visited-table-section.tsx`
+- **Notes:** All valuable columns remain available on phones through horizontal scrolling; inactive sorts show a bidirectional icon and only the active sort shows its direction.
+
+### components/browse-filters.tsx
+
+- **Path:** `components/browse-filters.tsx`
+- **Purpose:** Renders category, license, and popularity filters and synchronizes multi-value selections with the browse URL.
+- **Uses:** `next/navigation`, React, `components/ui/multi-select-dropdown.tsx`, `components/view-toggle.tsx`, `lib/queries/stats.ts`, `lucide-react`
+- **Used By:** `app/browse/page.tsx`
+- **Notes:** Phones show one collapsed filter control with the table/grid switch anchored on its right; desktop places the labeled view switch at the far edge of the filter toolbar. Reset appears only for real filters.
+
+### components/sections/featured-section.tsx
+
+- **Path:** `components/sections/featured-section.tsx`
+- **Purpose:** Fetches and renders curated featured listings with a route to the full grid directory.
+- **Uses:** `lib/queries/listings.ts`, `components/tool-card.tsx`, `components/ui/container.tsx`, `next/link`, `lucide-react`
+- **Used By:** `app/page.tsx`
+- **Notes:** Returns no section for an empty result set and tightens card gaps on small screens.
+
+### components/sections/top-visited-table-section.tsx
+
+- **Path:** `components/sections/top-visited-table-section.tsx`
+- **Purpose:** Fetches and renders the most visited public listings in the responsive directory table.
+- **Uses:** `lib/queries/listings.ts`, `components/listing-columns.tsx`, `components/ui/container.tsx`, `next/link`, `lucide-react`
+- **Used By:** `app/page.tsx`
+- **Notes:** Disables interactive sorting for the curated home dataset, uses the dense complete-column table, and sits on an opaque alternating section surface.

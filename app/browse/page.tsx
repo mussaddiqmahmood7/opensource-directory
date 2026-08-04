@@ -3,7 +3,6 @@ import { SearchBar } from '@/components/search-bar';
 import { ToolCard } from '@/components/tool-card';
 import { getListingsTableData } from '@/lib/queries/listings';
 import { ListingsDataTable } from '@/components/listing-columns';
-import { ViewToggle } from '@/components/view-toggle';
 import { PaginationControls } from '@/components/pagination-controls';
 import { Container } from '@/components/ui/container';
 import { getBrowseStats } from '@/lib/queries/stats';
@@ -74,23 +73,29 @@ export default async function BrowsePage({
   }
 
   return (
-    <Container className="py-10 sm:py-14">
-      <div className="mb-9 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-        <div className="flex-1">
-          <div className="flex items-center justify-between gap-4 md:justify-start">
-            <h1 className="text-foreground text-3xl font-black tracking-tight sm:text-4xl">
+    <Container className="py-6 sm:py-10">
+      <div className="mb-5 grid grid-cols-[minmax(0,1fr)] gap-4 sm:mb-7 md:grid-cols-[1fr_minmax(20rem,28rem)] md:items-end md:gap-8">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 sm:gap-4">
+            <h1 className="text-foreground text-[20px] leading-tight font-black tracking-tight whitespace-nowrap min-[360px]:text-[1.35rem] sm:text-4xl">
               Browse Directory
             </h1>
-            <ViewToggle defaultView="table" />
+            <span
+              className="border-border bg-card text-muted-foreground hidden min-w-7 items-center justify-center rounded-sm border px-1.5 py-1 text-[0.65rem] font-bold min-[360px]:inline-flex sm:hidden"
+              aria-label={`${total} ${total === 1 ? 'result' : 'results'}`}
+              title={`${total} ${total === 1 ? 'result' : 'results'}`}
+            >
+              {total}
+            </span>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
+          <div className="mt-3 hidden flex-wrap items-center gap-3 sm:flex">
             <p className="text-muted-foreground">{subtitle}</p>
             <span className="border-border bg-card text-muted-foreground rounded-full border px-2.5 py-1 text-xs font-bold">
               {total} {total === 1 ? 'result' : 'results'}
             </span>
           </div>
         </div>
-        <div className="w-full md:max-w-md">
+        <div className="w-full">
           <SearchBar defaultValue={q} />
         </div>
       </div>
@@ -98,7 +103,7 @@ export default async function BrowsePage({
       <BrowseFilters stats={stats} />
 
       {listings.length === 0 ? (
-        <div className="border-border bg-card rounded-3xl border p-8 text-center sm:p-12">
+        <div className="border-border bg-card rounded-lg border p-8 text-center sm:p-12">
           <h2 className="text-foreground text-xl font-semibold">
             No results found
           </h2>
@@ -115,7 +120,7 @@ export default async function BrowsePage({
         />
       ) : (
         <>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {listings.map((tool) => (
               <ToolCard
                 key={tool.slug}

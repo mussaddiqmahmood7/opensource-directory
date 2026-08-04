@@ -4,9 +4,9 @@
 
 - **Path:** `components/accessibility-toolbar.tsx`
 - **Purpose:** Applies persisted theme and font-size preferences and renders compact responsive display controls.
-- **Uses:** React (`useState`, `useEffect`), `lucide-react`, browser `localStorage`
+- **Uses:** React (`useState`, `useEffect`, `useId`), `lucide-react`, `components/ui/select.tsx`, browser `localStorage`
 - **Used By:** `components/layout/header.tsx`
-- **Notes:** Validates stored values, synchronizes native `color-scheme`, and reserves space before hydration to prevent layout shift.
+- **Notes:** Uses widened animated Shadcn selects with instance-safe control IDs, defaults new visitors to Soft Slate, synchronizes `color-scheme`, and reserves hydration space.
 
 ### components/layout/header.tsx
 
@@ -14,7 +14,7 @@
 - **Purpose:** Renders the sticky responsive public navigation, brand, contact path, mobile menu, and display preferences.
 - **Uses:** `components/accessibility-toolbar.tsx`, `components/ui/container.tsx`, `next/link`, React state/effect, `lucide-react`
 - **Used By:** `app/layout.tsx`
-- **Notes:** Mobile actions meet touch-size guidance and the menu closes on navigation or Escape.
+- **Notes:** The inert closed state prevents hidden focus targets; smooth reduced-motion-aware transitions and an `lg` desktop breakpoint protect tablet layouts at large font scales.
 
 ### components/layout/footer.tsx
 
@@ -46,7 +46,23 @@
 - **Purpose:** Provides TanStack table rendering, URL-synced sorting and pagination, horizontal mobile scrolling, and row navigation.
 - **Uses:** `@tanstack/react-table`, `next/navigation`, `components/ui/table.tsx`, `components/ui/button.tsx`
 - **Used By:** `components/listing-columns.tsx`, admin table wrappers
-- **Notes:** Clickable rows are keyboard accessible and ignore nested links, buttons, inputs, and selects.
+- **Notes:** Compact mode reduces header and row density while preserving every column inside a contained horizontal scroller; rows remain keyboard accessible.
+
+### components/search-experience-provider.tsx
+
+- **Path:** `components/search-experience-provider.tsx`
+- **Purpose:** Preserves an in-progress homepage search draft and its focus intent while navigation replaces the page-level search component.
+- **Uses:** React context, state, callbacks, and refs
+- **Used By:** `app/layout.tsx`, `components/search-bar.tsx`
+- **Notes:** Keeps every in-flight keystroke available until the browse URL settles, then releases the transfer without persisting stale searches across unrelated routes.
+
+### components/ui/select.tsx
+
+- **Path:** `components/ui/select.tsx`
+- **Purpose:** Provides reusable Shadcn-styled Radix Select primitives with portal positioning and polished open/close motion.
+- **Uses:** `radix-ui`, `lucide-react`, React, `lib/utils.ts`
+- **Used By:** `components/accessibility-toolbar.tsx`, `components/sections/contact-section.tsx`
+- **Notes:** Includes accessible triggers, values, items, selection indicators, separators, and scroll controls with reduced-motion support inherited globally.
 
 ### components/ui/multi-select-dropdown.tsx
 
@@ -54,23 +70,23 @@
 - **Purpose:** Renders searchable multi-select filter menus with counts and clear actions.
 - **Uses:** React state/effects/id, `lucide-react`, `lib/utils.ts`
 - **Used By:** `components/browse-filters.tsx`
-- **Notes:** Supports Escape/outside-click dismissal, menu semantics, checked state, and viewport-safe dropdown width.
+- **Notes:** Supports Escape/outside-click dismissal, animated menu entry, menu semantics, checked state, and viewport-safe dropdown width.
 
 ### app/layout.tsx
 
 - **Path:** `app/layout.tsx`
 - **Purpose:** Defines site metadata, font, first-paint theme initialization, and the shared public header/main/footer shell.
-- **Uses:** `next/font/google`, `components/layout/header.tsx`, `components/layout/footer.tsx`, `app/globals.css`
+- **Uses:** `next/font/google`, `components/layout/header.tsx`, `components/layout/footer.tsx`, `components/search-experience-provider.tsx`, `app/globals.css`
 - **Used By:** All App Router pages
-- **Notes:** The inline preference initializer prevents theme flash and sets native light/dark control rendering before hydration.
+- **Notes:** The inline initializer prevents theme flash, defaults to Soft Slate with native light controls, and wraps the public shell with persistent search-transfer state.
 
 ### app/globals.css
 
 - **Path:** `app/globals.css`
-- **Purpose:** Defines Tailwind/Shadcn tokens, four themes, font sizes, global focus/selection/motion behavior, and premium grid/shadow utilities.
+- **Purpose:** Defines Tailwind/Shadcn tokens, five themes, font sizes, solid alternating section surfaces, and global focus/selection/motion behavior.
 - **Uses:** `tailwindcss`, `tw-animate-css`, `shadcn/tailwind.css`
 - **Used By:** `app/layout.tsx` and theme-aware component class names
-- **Notes:** Includes reduced-motion safeguards, a 320px minimum viewport, and theme-specific shadow colors.
+- **Notes:** Soft Slate uses the light neutral `#f3f4f6` canvas with white surfaces, standard component geometry, no decorative gradients, and restrained shadows; every theme retains a literal 320px minimum and opaque alternating sections.
 
 ### lib/supabase/server.ts
 
@@ -87,6 +103,22 @@
 - **Uses:** `@supabase/supabase-js`
 - **Used By:** Client auth components
 - **Notes:** Uses only public environment variables.
+
+### lib/supabase/middleware.ts
+
+- **Path:** `lib/supabase/middleware.ts`
+- **Purpose:** Refreshes cookie-backed Supabase sessions and redirects unauthenticated admin requests to login.
+- **Uses:** `@supabase/ssr`, `next/server`
+- **Used By:** `proxy.ts`
+- **Notes:** Validates the current user server-side and mirrors refreshed cookies onto both the request and response.
+
+### proxy.ts
+
+- **Path:** `proxy.ts`
+- **Purpose:** Connects the Next.js 16 request boundary to Supabase session refresh and admin route protection.
+- **Uses:** `next/server`, `lib/supabase/middleware.ts`
+- **Used By:** Next.js request pipeline
+- **Notes:** Uses the Next.js 16 `proxy` convention and excludes static assets and image requests through its matcher.
 
 ### lib/utils.ts
 

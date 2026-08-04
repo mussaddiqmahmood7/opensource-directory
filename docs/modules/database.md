@@ -46,4 +46,4 @@
 - **Purpose:** Encapsulates published listing retrieval, search/filter/sort behavior, trend ranking, and cached browse statistics.
 - **Uses:** `drizzle-orm`, `db/index.ts`, `db/schema.ts`, `lib/redis.ts`
 - **Used By:** Public pages and homepage sections
-- **Notes:** Public listing queries always filter to `status = 'published'`.
+- **Notes:** Public listing queries always filter to `status = 'published'`; popularity filters use `0-10k`, `10k-50k`, `50k-100k`, and `100k+` star ranges, with versioned cached counts.

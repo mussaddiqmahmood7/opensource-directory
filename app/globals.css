@@ -66,11 +66,52 @@
 }
 
 /* ──────────────────────────────────────────────
-   Theme: Cyberpunk Slate (Default)
-   Deep slate #0b0f19, neon emerald accents
+   Theme: Soft Slate (Default)
+   Light neutral-gray canvas with familiar panels and blue actions
    ────────────────────────────────────────────── */
 
 :root,
+[data-theme='soft-slate'] {
+  --background: #f3f4f6;
+  --foreground: #24292f;
+  --card: #ffffff;
+  --card-foreground: #24292f;
+  --popover: #ffffff;
+  --popover-foreground: #24292f;
+  --primary: #0b5fa5;
+  --primary-foreground: #ffffff;
+  --secondary: #e9ecef;
+  --secondary-foreground: #24292f;
+  --muted: #e9ecef;
+  --muted-foreground: #57606a;
+  --accent: #dff0fc;
+  --accent-foreground: #084a80;
+  --destructive: #b4232f;
+  --border: #d0d7de;
+  --input: #c8d0d8;
+  --ring: #0b5fa5;
+  --chart-1: #0b5fa5;
+  --chart-2: #2f7548;
+  --chart-3: #936418;
+  --chart-4: #6d54a3;
+  --chart-5: #b4232f;
+  --radius: 0.625rem;
+  --sidebar: #f8f9fa;
+  --sidebar-foreground: #24292f;
+  --sidebar-primary: #0b5fa5;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #dff0fc;
+  --sidebar-accent-foreground: #084a80;
+  --sidebar-border: #d0d7de;
+  --sidebar-ring: #0b5fa5;
+  --shadow-color: 31 37 43;
+}
+
+/* ──────────────────────────────────────────────
+   Theme: Cyberpunk Slate
+   Deep slate #0b0f19, neon emerald accents
+   ────────────────────────────────────────────── */
+
 [data-theme='cyberpunk-slate'] {
   --background: #0b0f19;
   --foreground: #e2e8f0;
@@ -239,12 +280,8 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground min-w-80 overflow-x-hidden;
-    background-image: radial-gradient(
-      circle at 50% -12rem,
-      color-mix(in srgb, var(--primary) 8%, transparent),
-      transparent 34rem
-    );
+    @apply bg-background text-foreground overflow-x-hidden;
+    min-width: 320px;
     text-rendering: optimizeLegibility;
   }
   html {
@@ -282,6 +319,35 @@
       0 1px 0 color-mix(in srgb, var(--foreground) 4%, transparent) inset,
       0 24px 70px rgb(var(--shadow-color) / 0.2);
   }
+
+  .section-base {
+    background-color: var(--background);
+  }
+
+  .section-alt {
+    background-color: color-mix(in srgb, var(--card) 68%, var(--background));
+  }
+
+  .home-sections > section:nth-of-type(odd) {
+    background-color: var(--background);
+  }
+
+  .home-sections > section:nth-of-type(even) {
+    background-color: color-mix(in srgb, var(--card) 68%, var(--background));
+  }
+}
+
+[data-theme='soft-slate'] :is(.theme-ambient-glow, .site-grid) {
+  display: none;
+  background-image: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+[data-theme='soft-slate'] .premium-shadow {
+  box-shadow:
+    0 1px 2px rgb(36 41 47 / 0.06),
+    0 8px 24px rgb(36 41 47 / 0.06);
 }
 
 @media (prefers-reduced-motion: reduce) {

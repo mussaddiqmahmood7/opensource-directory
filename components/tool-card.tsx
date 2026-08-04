@@ -31,10 +31,10 @@ export function ToolCard({
   return (
     <Link
       href={`/tools/${slug}`}
-      className="group border-border bg-card hover:border-primary/40 hover:bg-card/80 focus-visible:border-primary relative flex h-full flex-col overflow-hidden rounded-2xl border p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+      className="group border-border bg-card hover:border-primary/40 hover:bg-card/80 focus-visible:border-primary relative flex h-full w-full flex-col overflow-hidden rounded-lg border p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-5"
     >
       <div className="bg-primary/8 pointer-events-none absolute -top-16 -right-16 h-32 w-32 rounded-full opacity-0 blur-2xl transition-opacity group-hover:opacity-100" />
-      <div className="relative flex items-start gap-4">
+      <div className="relative flex items-start gap-3 sm:gap-4">
         <ToolLogo name={name} imageUrl={imageUrl} size={48} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
@@ -46,18 +46,18 @@ export function ToolCard({
               {formatStars(starsCount)}
             </span>
           </div>
-          <span className="text-primary bg-primary/10 mt-1.5 inline-flex rounded-full px-2.5 py-1 text-[0.65rem] font-bold tracking-wider uppercase">
+          <span className="text-primary bg-primary/10 mt-1.5 inline-flex max-w-full truncate rounded-md px-2 py-0.5 text-[0.625rem] font-bold tracking-wider whitespace-nowrap uppercase sm:px-2.5 sm:py-1 sm:text-[0.65rem]">
             {category}
           </span>
         </div>
       </div>
 
-      <p className="text-muted-foreground relative mt-4 line-clamp-2 flex-1 text-sm leading-6">
+      <p className="text-muted-foreground relative mt-4 line-clamp-2 hidden flex-1 text-sm leading-6 sm:block">
         {tagline}
       </p>
 
-      <div className="relative mt-5 flex items-end justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap gap-1.5">
+      <div className="relative mt-3 flex items-end justify-end gap-3 sm:mt-5 sm:justify-between">
+        <div className="hidden min-w-0 flex-wrap gap-1.5 sm:flex">
           {displayTags.map((tag) => (
             <span
               key={tag}

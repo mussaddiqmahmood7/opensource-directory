@@ -10,17 +10,25 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Container } from '@/components/ui/container';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 type FormStatus = 'idle' | 'submitting' | 'success' | 'error';
 
 const fieldClass =
-  'border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/15 min-h-11 w-full rounded-xl border px-3.5 text-sm outline-none transition focus:ring-4';
+  'border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/15 min-h-11 w-full rounded-md border px-3.5 text-sm outline-none transition focus:ring-4';
 
 export function ContactSection() {
   const formRef = useRef<HTMLFormElement>(null);
   const [status, setStatus] = useState<FormStatus>('idle');
   const [feedback, setFeedback] = useState('');
   const [messageLength, setMessageLength] = useState(0);
+  const [subject, setSubject] = useState('');
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,6 +52,7 @@ export function ContactSection() {
 
       formRef.current?.reset();
       setMessageLength(0);
+      setSubject('');
       setStatus('success');
       setFeedback('Message received. Thanks—we will get back to you soon.');
     } catch (error) {
@@ -59,7 +68,7 @@ export function ContactSection() {
   return (
     <section
       id="contact"
-      className="border-border scroll-mt-20 border-t py-16 sm:py-24"
+      className="section-alt border-border scroll-mt-20 border-b py-16 sm:py-20"
     >
       <Container>
         <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
@@ -105,7 +114,7 @@ export function ContactSection() {
             </div>
           </div>
 
-          <div className="border-border bg-card premium-shadow rounded-3xl border p-5 sm:p-8">
+          <div className="border-border bg-card premium-shadow rounded-xl border p-5 sm:p-8">
             <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
@@ -154,21 +163,30 @@ export function ContactSection() {
                 >
                   What can we help with?
                 </label>
-                <select
-                  id="contact-subject"
+                <Select
                   name="subject"
                   required
-                  className={fieldClass}
-                  defaultValue=""
+                  value={subject}
+                  onValueChange={setSubject}
                 >
-                  <option value="" disabled>
-                    Select a topic
-                  </option>
-                  <option value="listing-correction">Listing correction</option>
-                  <option value="product-feedback">Product feedback</option>
-                  <option value="partnership">Partnership</option>
-                  <option value="other">Something else</option>
-                </select>
+                  <SelectTrigger
+                    id="contact-subject"
+                    aria-label="What can we help with?"
+                    className="focus:border-primary focus:ring-primary/15"
+                  >
+                    <SelectValue placeholder="Select a topic" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="listing-correction">
+                      Listing correction
+                    </SelectItem>
+                    <SelectItem value="product-feedback">
+                      Product feedback
+                    </SelectItem>
+                    <SelectItem value="partnership">Partnership</SelectItem>
+                    <SelectItem value="other">Something else</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
@@ -227,7 +245,7 @@ export function ContactSection() {
                 <button
                   type="submit"
                   disabled={status === 'submitting'}
-                  className="bg-primary text-primary-foreground hover:bg-primary/85 inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                  className="bg-primary text-primary-foreground hover:bg-primary/85 inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-md px-6 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                 >
                   {status === 'submitting' ? (
                     <>

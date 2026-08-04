@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+export const GithubMetricsSchema = z.object({
+  starsCount: z.number().int().nonnegative(),
+  lastCommitAt: z.string().datetime(),
+});
+
 export const InsertListingSchema = z
   .object({
     name: z.string(),
@@ -21,6 +26,7 @@ export const InsertListingSchema = z
     tags: z.array(z.string()).max(6),
     tutorialMarkdown: z.string().optional(),
     status: z.enum(['draft', 'published']).default('draft'),
+    githubMetrics: GithubMetricsSchema.optional(),
   })
   .superRefine((data, ctx) => {
     if (!data.githubUrl && !data.websiteUrl) {
@@ -34,8 +40,16 @@ export const InsertListingSchema = z
 
 export const UpdateStarsSchema = z.object({
   slug: z.string(),
-  starsCount: z.number(),
-  lastCommitAt: z.string().datetime(),
+  ...GithubMetricsSchema.shape,
+});
+
+export const BulkUpdateGithubMetricsSchema = z.object({
+  items: z.array(UpdateStarsSchema).min(1).max(100),
+});
+
+export const ListGithubSyncTargetsSchema = z.object({
+  afterSlug: z.string().optional(),
+  limit: z.number().int().min(1).max(100).default(100),
 });
 
 export const CheckUrlsSchema = z.object({

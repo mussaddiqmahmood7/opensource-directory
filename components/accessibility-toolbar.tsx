@@ -1,10 +1,18 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Palette, Type } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 const THEMES = [
+  { value: 'soft-slate', label: 'Soft Slate' },
   { value: 'cyberpunk-slate', label: 'Cyber' },
   { value: 'classic-obsidian', label: 'Obsidian' },
   { value: 'paper-light', label: 'Paper' },
@@ -35,18 +43,19 @@ function isFontSize(value: string): value is FontSize {
 function applyTheme(theme: Theme) {
   document.documentElement.setAttribute('data-theme', theme);
   document.documentElement.style.colorScheme =
-    theme === 'paper-light' ? 'light' : 'dark';
+    theme === 'soft-slate' || theme === 'paper-light' ? 'light' : 'dark';
 }
 
 export function AccessibilityToolbar() {
-  const [theme, setTheme] = useState<Theme>('cyberpunk-slate');
+  const pickerId = useId();
+  const [theme, setTheme] = useState<Theme>('soft-slate');
   const [fontSize, setFontSize] = useState<FontSize>('default');
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     const storedTheme = localStorage.getItem(THEME_KEY) || '';
     const storedFontSize = localStorage.getItem(FONT_SIZE_KEY) || '';
-    const savedTheme = isTheme(storedTheme) ? storedTheme : 'cyberpunk-slate';
+    const savedTheme = isTheme(storedTheme) ? storedTheme : 'soft-slate';
     const savedFontSize = isFontSize(storedFontSize)
       ? storedFontSize
       : 'default';
@@ -86,41 +95,43 @@ export function AccessibilityToolbar() {
 
   return (
     <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto">
-      <label className="relative min-w-0">
-        <span className="sr-only">Select theme</span>
-        <Palette className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2" />
-        <select
-          id="theme-picker"
-          value={theme}
-          onChange={(event) => handleThemeChange(event.target.value)}
-          className="border-border bg-card text-foreground focus:border-ring h-9 w-full min-w-0 appearance-none rounded-lg border pr-2 pl-8 text-xs font-semibold outline-none md:w-28"
+      <Select value={theme} onValueChange={handleThemeChange}>
+        <SelectTrigger
+          id={`${pickerId}-theme`}
+          size="sm"
+          className="group min-w-0 pl-2.5 text-xs md:w-40"
           aria-label="Select theme"
         >
+          <Palette className="text-muted-foreground size-3.5" />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
           {THEMES.map((option) => (
-            <option key={option.value} value={option.value}>
+            <SelectItem key={option.value} value={option.value}>
               {option.label}
-            </option>
+            </SelectItem>
           ))}
-        </select>
-      </label>
+        </SelectContent>
+      </Select>
 
-      <label className="relative min-w-0">
-        <span className="sr-only">Select font size</span>
-        <Type className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2" />
-        <select
-          id="font-size-picker"
-          value={fontSize}
-          onChange={(event) => handleFontSizeChange(event.target.value)}
-          className="border-border bg-card text-foreground focus:border-ring h-9 w-full min-w-0 appearance-none rounded-lg border pr-2 pl-8 text-xs font-semibold outline-none md:w-22"
+      <Select value={fontSize} onValueChange={handleFontSizeChange}>
+        <SelectTrigger
+          id={`${pickerId}-font-size`}
+          size="sm"
+          className="group min-w-0 pl-2.5 text-xs md:w-27"
           aria-label="Select font size"
         >
+          <Type className="text-muted-foreground size-3.5" />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
           {FONT_SIZES.map((option) => (
-            <option key={option.value} value={option.value}>
+            <SelectItem key={option.value} value={option.value}>
               {option.label}
-            </option>
+            </SelectItem>
           ))}
-        </select>
-      </label>
+        </SelectContent>
+      </Select>
     </div>
   );
 }

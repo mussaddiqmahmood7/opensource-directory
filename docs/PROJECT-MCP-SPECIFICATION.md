@@ -56,6 +56,12 @@ export const InsertListingSchema = z
     license: z.string().default('MIT'),
     alternativeTo: z.string().optional(),
     tags: z.array(z.string()).max(6),
+    githubMetrics: z
+      .object({
+        starsCount: z.number().int().nonnegative(),
+        lastCommitAt: z.string().datetime(),
+      })
+      .optional(),
   })
   .superRefine((data, ctx) => {
     if (!data.githubUrl && !data.websiteUrl) {
@@ -74,6 +80,7 @@ export const InsertListingSchema = z
 export async function insertTiloBoxListingTool(
   input: z.infer<typeof InsertListingSchema>
 ) {
+  const { githubMetrics, ...listingInput } = input;
   // Construct image URL — no upload, just a string
   const imageUrl = `https://opengraph.githubassets.com/1/${input.owner}/${input.repo}`;
 
@@ -87,7 +94,20 @@ export async function insertTiloBoxListingTool(
   // Insert — skip silently if githubUrl already exists (dedup)
   await db
     .insert(listings)
-    .values({ ...input, imageUrl, metaTitle, metaDescription, status: 'draft' })
+    .values({
+      ...listingInput,
+      imageUrl,
+      metaTitle,
+      metaDescription,
+      status: 'draft',
+      ...(githubMetrics
+        ? {
+            starsCount: githubMetrics.starsCount,
+            starsCountPrev: githubMetrics.starsCount,
+            lastCommitAt: new Date(githubMetrics.lastCommitAt),
+          }
+        : {}),
+    })
     .onConflictDoNothing({ target: listings.githubUrl });
 
   return { success: true };
@@ -139,6 +159,17 @@ export const CheckUrlsSchema = z.object({
 ```
 
 Returns `{ exists: string[], missing: string[] }`.
+
+### Tool: `list_github_sync_targets`
+
+Returns GitHub-backed listings in stable slug order. Pass `nextCursor` back as
+`afterSlug` until it is `null`. Pages contain at most 100 targets.
+
+### Tool: `bulk_update_github_metrics`
+
+Accepts up to 100 `{ slug, starsCount, lastCommitAt }` items. One SQL statement
+preserves current stars as the previous snapshot and writes all new metrics.
+The response reports the updated count and any unknown slugs.
 
 ### Tool: `search_tilobox`
 

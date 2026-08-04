@@ -1,6 +1,4 @@
 import Link from 'next/link';
-import Markdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -14,6 +12,7 @@ import {
 } from 'lucide-react';
 import { listings } from '@/db/schema';
 import { ToolLogo } from '@/components/tool-logo';
+import { TutorialContent } from '@/components/tutorial-content';
 import { Container } from '@/components/ui/container';
 
 type Listing = typeof listings.$inferSelect;
@@ -27,7 +26,7 @@ export function ToolDetailContent({
 }) {
   return (
     <section className="py-8 sm:py-12">
-      <Container size="small">
+      <Container>
         <Link
           href="/browse"
           className="text-muted-foreground hover:text-primary mb-7 inline-flex min-h-10 items-center gap-2 text-sm font-semibold transition-colors"
@@ -36,11 +35,15 @@ export function ToolDetailContent({
         </Link>
 
         <article>
-          <header className="border-primary/15 bg-card premium-shadow relative isolate overflow-hidden rounded-3xl border p-6 sm:p-8">
+          <header className="border-primary/15 bg-card premium-shadow relative isolate overflow-hidden rounded-3xl border p-4 sm:p-6 lg:p-8">
             <div className="site-grid pointer-events-none absolute inset-0 -z-20 [mask-image:linear-gradient(to_right,black,transparent)] opacity-25" />
-            <div className="bg-primary/10 pointer-events-none absolute -top-20 -right-16 -z-10 h-56 w-56 rounded-full blur-3xl" />
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-              <ToolLogo name={tool.name} imageUrl={tool.imageUrl} size={84} />
+            <div className="theme-ambient-glow bg-primary/10 pointer-events-none absolute -top-20 -right-16 -z-10 h-56 w-56 rounded-full blur-3xl" />
+            <div className="grid gap-6 md:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)] md:items-center lg:gap-8">
+              <ToolLogo
+                name={tool.name}
+                imageUrl={tool.imageUrl}
+                variant="preview"
+              />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="bg-primary/10 text-primary rounded-full px-3 py-1 text-xs font-bold">
@@ -58,30 +61,29 @@ export function ToolDetailContent({
                 <p className="text-muted-foreground mt-3 max-w-2xl text-lg leading-8">
                   {tool.tagline}
                 </p>
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                  {tool.githubUrl && (
+                    <a
+                      href={tool.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="bg-primary text-primary-foreground hover:bg-primary/85 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition-colors"
+                    >
+                      <GitFork className="h-4 w-4" /> View on GitHub
+                    </a>
+                  )}
+                  {tool.websiteUrl && (
+                    <a
+                      href={tool.websiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="border-border bg-background/70 text-foreground hover:bg-muted inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-5 text-sm font-bold transition-colors"
+                    >
+                      <ExternalLink className="h-4 w-4" /> Visit website
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
-
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              {tool.githubUrl && (
-                <a
-                  href={tool.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-primary text-primary-foreground hover:bg-primary/85 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition-colors"
-                >
-                  <GitFork className="h-4 w-4" /> View on GitHub
-                </a>
-              )}
-              {tool.websiteUrl && (
-                <a
-                  href={tool.websiteUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="border-border bg-background/70 text-foreground hover:bg-muted inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-5 text-sm font-bold transition-colors"
-                >
-                  <ExternalLink className="h-4 w-4" /> Visit website
-                </a>
-              )}
             </div>
           </header>
 
@@ -134,16 +136,10 @@ export function ToolDetailContent({
           </section>
 
           {tool.tutorialMarkdown && (
-            <section className="border-border bg-card mt-6 rounded-2xl border p-6 sm:p-8">
-              <h2 className="text-foreground text-2xl font-black tracking-tight">
-                Tutorial & use cases
-              </h2>
-              <div className="prose prose-sm text-foreground prose-headings:text-foreground prose-a:text-primary prose-strong:text-foreground prose-code:text-primary [&_pre]:border-border [&_pre]:bg-background mt-5 max-w-none min-w-0 overflow-hidden leading-7 [&_a]:break-words [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:p-4 [&_pre_code]:whitespace-pre [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto">
-                <Markdown remarkPlugins={[remarkGfm]}>
-                  {tool.tutorialMarkdown}
-                </Markdown>
-              </div>
-            </section>
+            <TutorialContent
+              markdown={tool.tutorialMarkdown}
+              toolName={tool.name}
+            />
           )}
 
           {relatedTools.length > 0 && (

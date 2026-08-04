@@ -4,9 +4,9 @@
 
 - **Path:** `components/sections/contact-section.tsx`
 - **Purpose:** Renders the homepage contact experience, manages form submission state, and posts validated contact details to the contact API.
-- **Uses:** React (`useRef`, `useState`), `lucide-react`, `components/ui/container.tsx`, `app/api/v1/contact/route.ts`
+- **Uses:** React (`useRef`, `useState`), `lucide-react`, `components/ui/container.tsx`, `components/ui/select.tsx`, `app/api/v1/contact/route.ts`
 - **Used By:** `app/page.tsx`
-- **Notes:** Client component with accessible labels, live status feedback, character limits, responsive layout, and a hidden honeypot field.
+- **Notes:** Uses an animated required Shadcn topic select, accessible labels, live status feedback, character limits, responsive layout, and a hidden honeypot field.
 
 ### app/api/v1/contact/route.ts
 

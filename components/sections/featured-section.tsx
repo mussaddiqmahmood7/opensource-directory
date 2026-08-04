@@ -10,7 +10,7 @@ export async function FeaturedSection() {
   if (featured.length === 0) return null;
 
   return (
-    <section className="py-16 sm:py-24">
+    <section className="section-alt border-border border-b py-16 sm:py-20">
       <Container>
         <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -32,7 +32,7 @@ export async function FeaturedSection() {
             Explore all <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {featured.map((tool) => (
             <ToolCard
               key={tool.slug}

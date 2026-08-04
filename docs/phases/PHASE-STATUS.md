@@ -104,7 +104,7 @@
 
 **Files Created:**
 
-- `middleware.ts` — Route protection
+- `proxy.ts` — Route protection and session refresh
 - `lib/supabase/middleware.ts` — Auth middleware client
 - `app/login/page.tsx` — Login form
 - `app/submit/page.tsx` — Public submission form

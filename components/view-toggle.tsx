@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { LayoutGrid, List } from 'lucide-react';
+import { LayoutGrid, Table2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export function ViewToggle({
@@ -24,24 +24,34 @@ export function ViewToggle({
   };
 
   return (
-    <div className="border-border bg-background flex items-center space-x-1 rounded-md border p-1">
+    <div
+      className="border-border bg-background flex shrink-0 items-center gap-1 rounded-md border p-1"
+      role="group"
+      aria-label="Directory view"
+    >
       <Button
+        type="button"
         variant="ghost"
         size="icon"
         className={`h-8 w-8 ${view === 'grid' ? 'bg-muted shadow-sm' : 'text-muted-foreground hover:bg-transparent'}`}
         onClick={() => handleToggle('grid')}
-        title="Grid View"
+        title="Grid view"
+        aria-label="Show grid view"
+        aria-pressed={view === 'grid'}
       >
         <LayoutGrid className="h-4 w-4" />
       </Button>
       <Button
+        type="button"
         variant="ghost"
         size="icon"
         className={`h-8 w-8 ${view === 'table' ? 'bg-muted shadow-sm' : 'text-muted-foreground hover:bg-transparent'}`}
         onClick={() => handleToggle('table')}
-        title="List View"
+        title="Table view"
+        aria-label="Show table view"
+        aria-pressed={view === 'table'}
       >
-        <List className="h-4 w-4" />
+        <Table2 className="h-4 w-4" />
       </Button>
     </div>
   );

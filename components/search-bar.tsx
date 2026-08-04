@@ -1,18 +1,32 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowRight, Loader2, Search } from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
 import { useDebouncedCallback } from 'use-debounce';
+import { useSearchExperience } from '@/components/search-experience-provider';
 
 export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [query, setQuery] = useState(defaultValue);
+  const [localQuery, setLocalQuery] = useState(defaultValue);
   const [isPending, startTransition] = useTransition();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const {
+    transfer,
+    focusOnBrowseRef,
+    updateTransferValue,
+    beginTransfer,
+    finishTransfer,
+  } = useSearchExperience();
+  const isBrowse = pathname === '/browse';
+  const transferActive = transfer.active;
+  const transferValue = transfer.value;
+  const query = isBrowse && transferActive ? transferValue : localQuery;
 
   const navigateToSearch = (value: string) => {
+    if (!isBrowse) beginTransfer(value);
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
       params.delete('page');
@@ -27,13 +41,50 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
   };
 
   const handleLiveSearch = useDebouncedCallback((value: string) => {
+    if (!isBrowse && !value.trim()) return;
     navigateToSearch(value);
-  }, 500);
+  }, 300);
+
+  useEffect(() => {
+    if (!isBrowse || !transferActive) return;
+    if (transferValue.trim() === defaultValue.trim()) return;
+    handleLiveSearch(transferValue);
+  }, [defaultValue, handleLiveSearch, isBrowse, transferActive, transferValue]);
+
+  useEffect(() => {
+    if (!isBrowse || !transferActive) return;
+    const frame = requestAnimationFrame(() => {
+      const input = inputRef.current;
+      if (!input) return;
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(input.value.length, input.value.length);
+      focusOnBrowseRef.current = false;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusOnBrowseRef, isBrowse, transferActive]);
+
+  useEffect(() => {
+    if (!isBrowse) return;
+    return () => {
+      if (window.location.pathname !== '/browse') finishTransfer();
+    };
+  }, [finishTransfer, isBrowse]);
+
+  useEffect(() => {
+    if (!isBrowse || !transferActive) return;
+    if (defaultValue.trim() !== transferValue.trim()) return;
+    const timeout = window.setTimeout(() => {
+      setLocalQuery(transferValue);
+      finishTransfer();
+    }, 800);
+    return () => window.clearTimeout(timeout);
+  }, [defaultValue, finishTransfer, isBrowse, transferActive, transferValue]);
 
   const onChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
-    setQuery(value);
-    if (pathname === '/browse') handleLiveSearch(value);
+    setLocalQuery(value);
+    if (!isBrowse || transferActive) updateTransferValue(value);
+    handleLiveSearch(value);
   };
 
   const onSubmit = (event: React.FormEvent) => {
@@ -46,7 +97,7 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
     <form
       onSubmit={onSubmit}
       role="search"
-      className="border-border bg-card/90 focus-within:border-primary focus-within:ring-primary/15 premium-shadow flex min-h-14 w-full max-w-2xl items-center rounded-2xl border p-1.5 pl-4 transition-all focus-within:ring-4 sm:rounded-full"
+      className="border-border bg-card/90 focus-within:border-primary focus-within:ring-primary/15 premium-shadow flex min-h-14 w-full max-w-2xl items-center rounded-xl border px-4 transition-all focus-within:ring-4 sm:rounded-full"
     >
       {isPending ? (
         <Loader2 className="text-muted-foreground h-5 w-5 shrink-0 animate-spin" />
@@ -54,21 +105,21 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
         <Search className="text-muted-foreground h-5 w-5 shrink-0" />
       )}
       <input
-        type="search"
+        ref={inputRef}
+        type="text"
         value={query}
         onChange={onChange}
         placeholder="Search tools, templates, AI models..."
         aria-label="Search the TiloBox directory"
-        className="text-foreground placeholder:text-muted-foreground ml-3 min-w-0 flex-1 bg-transparent py-2 text-sm outline-none sm:text-base"
+        autoComplete="off"
+        enterKeyHint="search"
+        onFocus={() => {
+          if (!isBrowse) {
+            router.prefetch('/browse');
+          }
+        }}
+        className="text-foreground placeholder:text-muted-foreground ml-3 min-w-0 flex-1 bg-transparent py-3 text-sm outline-none sm:text-base"
       />
-      <button
-        type="submit"
-        disabled={isPending}
-        className="bg-primary text-primary-foreground hover:bg-primary/85 inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors disabled:opacity-60 sm:rounded-full sm:px-5"
-      >
-        <span className="hidden sm:inline">Search</span>
-        <ArrowRight className="h-4 w-4" />
-      </button>
     </form>
   );
 }

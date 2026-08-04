@@ -111,18 +111,19 @@ images: {
 
 ## 9. Theme & Typography System
 
-Themes are CSS variable sets on `<html>` via `data-theme` attribute. Font size via `data-font-size`. Both persisted in `localStorage` only — no database involved.
+Themes are CSS variable sets on `<html>` via `data-theme` attribute. Font size uses `data-font-size`. Both are selected through animated, keyboard-accessible Shadcn controls and persisted in `localStorage` only — no database involved.
 
 **Themes:**
 
-- `cyberpunk-slate` (default) — deep slate `#0b0f19`, neon emerald accents
+- `soft-slate` (default) — light neutral `#f3f4f6` gray canvas with white panels, restrained blue actions, standard component geometry, and no decorative gradients
+- `cyberpunk-slate` — deep slate `#0b0f19`, neon emerald accents
 - `classic-obsidian` — OLED black, monochrome
 - `paper-light` — warm sepia/cream, low eyestrain
 - `terminal-monochrome` — green-on-black hacker aesthetic
 
 **Font sizes:** `small` (14px) | `default` (16px) | `large` (18px) | `xl` (20px)
 
-`AccessibilityToolbar` is a client component — two `<select>` inputs that read/write `localStorage` and set `data-*` attributes on `<html>` on mount and on change.
+`AccessibilityToolbar` is a client component with two animated Shadcn/Radix selects that read/write `localStorage` and set `data-*` attributes on `<html>` on mount and on change.
 
 ---
 
@@ -152,7 +153,7 @@ This prevents per-click Postgres writes under load. Direct DB writes from this e
 
 PostgreSQL simple full-text search via `ILIKE` operators.
 
-Search covers `name`, `tagline`, `tags`, and `alternativeTo`. Exposed via `/browse?q=` query param, handled server-side in a Next.js Server Component using Drizzle's ORM logic. While advanced text vectors can be added later for typo tolerance as the directory grows, `ILIKE` is perfectly sufficient and lightweight for the current scale.
+Search covers `name`, `tagline`, `tags`, and `alternativeTo`. The buttonless search field updates `/browse?q=` after a 300ms typing pause (or immediately on Enter), with no native clear control. A root search provider preserves in-flight keystrokes, focus, and caret position across the homepage-to-browse transition. Results are handled server-side in a Next.js Server Component using Drizzle's ORM logic; `ILIKE` remains sufficient for the current scale.
 
 No Algolia, no external search service at v1.
 
@@ -194,6 +195,8 @@ Public contact messages are collected in the homepage `ContactSection`, validate
 5. **Submit CTA** — explains community submission and review
 6. **Contact** — responsive contact form with private message storage
 
+Rendered homepage sections alternate between opaque base and raised surfaces by actual section position, preserving clear boundaries even when optional sections are absent.
+
 ---
 
 ## 16. Tool Detail Page Sections (`/tools/[slug]`)
@@ -202,7 +205,7 @@ Public contact messages are collected in the homepage `ContactSection`, validate
 2. **Action links** — responsive GitHub and website buttons
 3. **Meta row** — license, stars count, last commit date, tags
 4. **Overview** — `quickSummary` with `description` fallback
-5. **Tutorial / Use Cases** — `tutorialMarkdown` rendered as markdown (only shows if populated)
+5. **Guided Learning** — `tutorialMarkdown` rendered with contents navigation, reading metadata, compact lazy-loaded images, responsive tables, and VS Code-style copyable code blocks
 6. **Related Tools** — same category or overlapping tags, max 4
 7. **JSON-LD** — injected via `<script type="application/ld+json">`
 

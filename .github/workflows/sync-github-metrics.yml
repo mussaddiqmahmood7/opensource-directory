@@ -1,0 +1,30 @@
+name: Sync GitHub metrics
+
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-github-metrics
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/sync-github-metrics.mjs
+        env:
+          TILOBOX_MCP_URL: ${{ vars.TILOBOX_MCP_URL }}
+          MCP_SECRET: ${{ secrets.TILOBOX_MCP_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GH_METRICS_TOKEN }}

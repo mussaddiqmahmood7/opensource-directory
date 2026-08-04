@@ -26,11 +26,12 @@ function normalizeGithubUrl(url: string): string {
 export async function insertTiloBoxListingTool(
   input: z.infer<typeof InsertListingSchema>
 ) {
+  const { logoUrl, owner, repo, githubMetrics, ...listingInput } = input;
   let imageUrl: string | null = null;
-  if (input.logoUrl) {
-    imageUrl = input.logoUrl;
-  } else if (input.githubUrl && input.owner && input.repo) {
-    imageUrl = `https://opengraph.githubassets.com/1/${input.owner}/${input.repo}`;
+  if (logoUrl) {
+    imageUrl = logoUrl;
+  } else if (input.githubUrl && owner && repo) {
+    imageUrl = `https://opengraph.githubassets.com/1/${owner}/${repo}`;
   }
 
   // Build pSEO fields server-side, not by the agent
@@ -50,7 +51,7 @@ export async function insertTiloBoxListingTool(
   await db
     .insert(listings)
     .values({
-      ...input,
+      ...listingInput,
       githubUrl: normalizedGithubUrl,
       sourceUrl,
       imageUrl,
@@ -60,6 +61,13 @@ export async function insertTiloBoxListingTool(
       tutorialMarkdown: input.tutorialMarkdown || null,
       status: input.status,
       source: 'mcp',
+      ...(githubMetrics
+        ? {
+            starsCount: githubMetrics.starsCount,
+            starsCountPrev: githubMetrics.starsCount,
+            lastCommitAt: new Date(githubMetrics.lastCommitAt),
+          }
+        : {}),
     })
     .onConflictDoNothing({ target: listings.sourceUrl });
 

@@ -22,7 +22,7 @@ These components are typically tied to a specific module and are not globally re
 ### View Toggle
 
 - **Path:** `components/view-toggle.tsx`
-- **Purpose:** Toggles between 'grid' and 'table' views on the browse pages. Manipulates the URL search params.
-- **Uses:** `next/navigation` (`useRouter`, `useSearchParams`, `usePathname`), `lucide-react`
-- **Used By:** `app/browse/page.tsx`, `app/category/[slug]/page.tsx`
-- **Notes:** State is derived from the `view` search param.
+- **Purpose:** Toggles between grid and table directory views while preserving the rest of the URL state.
+- **Uses:** `next/navigation` (`useRouter`, `useSearchParams`), `components/ui/button.tsx`, `lucide-react`
+- **Used By:** `components/browse-filters.tsx`
+- **Notes:** State is derived from the `view` search parameter and the control exposes pressed state through an accessible labeled group.

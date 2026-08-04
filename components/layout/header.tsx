@@ -42,7 +42,7 @@ export function Header() {
         </Link>
 
         <nav
-          className="hidden items-center gap-1 md:flex"
+          className="hidden items-center gap-1 lg:flex"
           aria-label="Primary navigation"
         >
           {NAV_LINKS.map((link) => (
@@ -61,7 +61,7 @@ export function Header() {
 
         <button
           type="button"
-          className="border-border text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors md:hidden"
+          className="border-border text-muted-foreground hover:bg-muted hover:text-foreground relative inline-flex h-10 w-10 items-center justify-center rounded-lg border transition-colors lg:hidden"
           onClick={() => setMobileMenuOpen((open) => !open)}
           aria-label={
             mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'
@@ -69,26 +69,41 @@ export function Header() {
           aria-expanded={mobileMenuOpen}
           aria-controls="mobile-navigation"
         >
-          {mobileMenuOpen ? (
-            <X className="h-5 w-5" />
-          ) : (
-            <Menu className="h-5 w-5" />
-          )}
+          <Menu
+            className={`absolute h-5 w-5 transition-all duration-200 ${
+              mobileMenuOpen
+                ? 'scale-75 rotate-90 opacity-0'
+                : 'scale-100 rotate-0 opacity-100'
+            }`}
+          />
+          <X
+            className={`absolute h-5 w-5 transition-all duration-200 ${
+              mobileMenuOpen
+                ? 'scale-100 rotate-0 opacity-100'
+                : 'scale-75 -rotate-90 opacity-0'
+            }`}
+          />
         </button>
       </Container>
 
-      {mobileMenuOpen && (
-        <div
-          id="mobile-navigation"
-          className="border-border bg-background absolute top-full left-0 w-full border-b shadow-2xl md:hidden"
-        >
-          <Container className="py-4">
+      <div
+        id="mobile-navigation"
+        aria-hidden={!mobileMenuOpen}
+        inert={!mobileMenuOpen}
+        className={`border-border bg-background absolute top-full left-0 grid w-full overflow-hidden border-b shadow-2xl transition-[grid-template-rows,opacity,transform] duration-300 ease-out lg:hidden ${
+          mobileMenuOpen
+            ? 'translate-y-0 grid-rows-[1fr] opacity-100'
+            : 'pointer-events-none -translate-y-2 grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <Container className="py-3">
             <nav className="grid gap-1" aria-label="Mobile navigation">
               {NAV_LINKS.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-xl px-4 py-3 text-sm font-semibold transition-colors"
+                  className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-md px-3 py-2.5 text-sm font-semibold transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {link.label}
@@ -103,7 +118,7 @@ export function Header() {
             </div>
           </Container>
         </div>
-      )}
+      </div>
     </header>
   );
 }

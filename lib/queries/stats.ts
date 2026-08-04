@@ -10,7 +10,7 @@ export type BrowseStats = {
 };
 
 export async function getBrowseStats(): Promise<BrowseStats> {
-  const cacheKey = 'browse_stats';
+  const cacheKey = 'browse_stats:v2';
 
   try {
     const cached = await redis.get<BrowseStats>(cacheKey);
@@ -46,10 +46,10 @@ export async function getBrowseStats(): Promise<BrowseStats> {
     .select({
       range: sql<string>`
         CASE 
-          WHEN stars_count >= 10000 THEN '10k+'
-          WHEN stars_count >= 5000 THEN '5k-10k'
-          WHEN stars_count >= 1000 THEN '1k-5k'
-          ELSE '0-1k'
+          WHEN stars_count >= 100000 THEN '100k+'
+          WHEN stars_count >= 50000 THEN '50k-100k'
+          WHEN stars_count >= 10000 THEN '10k-50k'
+          ELSE '0-10k'
         END
       `.as('range'),
       count: sql<number>`count(*)`.mapWith(Number),
@@ -57,19 +57,19 @@ export async function getBrowseStats(): Promise<BrowseStats> {
     .from(listings)
     .where(eq(listings.status, 'published')).groupBy(sql`
       CASE 
-        WHEN stars_count >= 10000 THEN '10k+'
-        WHEN stars_count >= 5000 THEN '5k-10k'
-        WHEN stars_count >= 1000 THEN '1k-5k'
-        ELSE '0-1k'
+        WHEN stars_count >= 100000 THEN '100k+'
+        WHEN stars_count >= 50000 THEN '50k-100k'
+        WHEN stars_count >= 10000 THEN '10k-50k'
+        ELSE '0-10k'
       END
     `);
 
   // Ensure standard ranges always appear even if 0 count
   const defaultStarRanges = {
-    '10k+': 0,
-    '5k-10k': 0,
-    '1k-5k': 0,
-    '0-1k': 0,
+    '0-10k': 0,
+    '10k-50k': 0,
+    '50k-100k': 0,
+    '100k+': 0,
   };
 
   starCountsData.forEach((row) => {

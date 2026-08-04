@@ -30,6 +30,7 @@ interface DataTableProps<TData, TValue> {
   syncToUrl?: boolean;
   enableSorting?: boolean;
   onRowClick?: (row: TData) => void;
+  compact?: boolean;
 }
 
 export function DataTable<TData, TValue>({
@@ -40,19 +41,18 @@ export function DataTable<TData, TValue>({
   syncToUrl = false,
   enableSorting = true,
   onRowClick,
+  compact = false,
 }: DataTableProps<TData, TValue>) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const urlPage = syncToUrl ? Number(searchParams.get('page')) || 1 : 1;
-  const urlSort = syncToUrl
-    ? searchParams.get('sort') || 'createdAt'
-    : 'createdAt';
+  const urlSort = syncToUrl ? searchParams.get('sort') : null;
   const urlOrder = syncToUrl ? searchParams.get('order') || 'desc' : 'desc';
 
-  const [sorting, setSorting] = React.useState<SortingState>([
-    { id: urlSort, desc: urlOrder === 'desc' },
-  ]);
+  const [sorting, setSorting] = React.useState<SortingState>(
+    urlSort ? [{ id: urlSort, desc: urlOrder === 'desc' }] : []
+  );
 
   // Sync sorting to URL
   const handleSortingChange = (
@@ -91,16 +91,33 @@ export function DataTable<TData, TValue>({
 
   return (
     <div>
-      <div className="border-border bg-card overflow-hidden rounded-2xl border shadow-sm">
-        <Table className="min-w-190">
-          <TableHeader className="bg-muted/30">
+      <div className="border-border bg-card overflow-hidden rounded-md border shadow-sm">
+        <Table className={compact ? 'min-w-180' : 'min-w-190'}>
+          <TableHeader className="bg-muted/45">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   return (
                     <TableHead
                       key={header.id}
-                      className="text-foreground font-semibold"
+                      className={cn(
+                        'text-foreground font-semibold',
+                        compact && 'h-9 px-2.5 text-xs sm:px-3',
+                        compact && header.column.id === 'name' && 'min-w-44',
+                        compact &&
+                          header.column.id === 'category' &&
+                          'min-w-29',
+                        compact && header.column.id === 'license' && 'min-w-22',
+                        compact &&
+                          header.column.id === 'alternativeTo' &&
+                          'min-w-34',
+                        compact &&
+                          header.column.id === 'starsCount' &&
+                          'min-w-20',
+                        compact &&
+                          header.column.id === 'visitCount' &&
+                          'min-w-20'
+                      )}
                     >
                       {header.isPlaceholder
                         ? null
@@ -146,7 +163,10 @@ export function DataTable<TData, TValue>({
                   }}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell
+                      key={cell.id}
+                      className={cn(compact && 'px-2.5 py-1.5 sm:px-3')}
+                    >
                       {flexRender(
                         cell.column.columnDef.cell,
                         cell.getContext()

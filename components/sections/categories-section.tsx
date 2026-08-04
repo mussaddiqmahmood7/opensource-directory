@@ -54,80 +54,82 @@ export async function CategoriesSection() {
   );
 
   return (
-    <Container className="py-16">
-      <div className="mb-12 flex flex-col items-center justify-center text-center">
-        <h2 className="text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl">
-          Browse Directory
-        </h2>
-        <p className="text-muted-foreground mt-4 max-w-2xl text-lg">
-          Discover tools by category, license type, or popularity.
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-12">
-        {/* Categories Section */}
-        <div className="flex flex-col gap-6">
-          <div className="flex items-center gap-3">
-            <div className="bg-primary/10 rounded-lg p-2.5">
-              <FolderOpen className="text-primary h-6 w-6" />
-            </div>
-            <h3 className="text-2xl font-bold">Categories</h3>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-            {stats.categories.map((cat) => (
-              <CardWrapper
-                key={cat.name}
-                href={`/browse?categories=${encodeURIComponent(cat.name)}`}
-                icon={getCategoryIcon(cat.name, 'h-5 w-5')}
-                title={cat.name}
-                count={cat.count}
-              />
-            ))}
-          </div>
+    <section className="section-base border-border border-b">
+      <Container className="py-16 sm:py-20">
+        <div className="mb-12 flex flex-col items-center justify-center text-center">
+          <h2 className="text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl">
+            Browse Directory
+          </h2>
+          <p className="text-muted-foreground mt-4 max-w-2xl text-lg">
+            Discover tools by category, license type, or popularity.
+          </p>
         </div>
 
-        {/* Licenses Section */}
-        <div className="flex flex-col gap-6">
-          <div className="flex items-center gap-3">
-            <div className="bg-primary/10 rounded-lg p-2.5">
-              <Scale className="text-primary h-6 w-6" />
+        <div className="flex flex-col gap-12">
+          {/* Categories Section */}
+          <div className="flex flex-col gap-6">
+            <div className="flex items-center gap-3">
+              <div className="bg-primary/10 rounded-lg p-2.5">
+                <FolderOpen className="text-primary h-6 w-6" />
+              </div>
+              <h3 className="text-2xl font-bold">Categories</h3>
             </div>
-            <h3 className="text-2xl font-bold">Licenses</h3>
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+              {stats.categories.map((cat) => (
+                <CardWrapper
+                  key={cat.name}
+                  href={`/browse?categories=${encodeURIComponent(cat.name)}`}
+                  icon={getCategoryIcon(cat.name, 'h-5 w-5')}
+                  title={cat.name}
+                  count={cat.count}
+                />
+              ))}
+            </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-            {stats.licenses.map((lic) => (
-              <CardWrapper
-                key={lic.name}
-                href={`/browse?licenses=${encodeURIComponent(lic.name)}`}
-                icon={<Scale className="h-5 w-5" />}
-                title={lic.name}
-                count={lic.count}
-              />
-            ))}
-          </div>
-        </div>
 
-        {/* Stars Section */}
-        <div className="flex flex-col gap-6">
-          <div className="flex items-center gap-3">
-            <div className="bg-primary/10 rounded-lg p-2.5">
-              <Star className="text-primary h-6 w-6" />
+          {/* Licenses Section */}
+          <div className="flex flex-col gap-6">
+            <div className="flex items-center gap-3">
+              <div className="bg-primary/10 rounded-lg p-2.5">
+                <Scale className="text-primary h-6 w-6" />
+              </div>
+              <h3 className="text-2xl font-bold">Licenses</h3>
             </div>
-            <h3 className="text-2xl font-bold">Popularity</h3>
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+              {stats.licenses.map((lic) => (
+                <CardWrapper
+                  key={lic.name}
+                  href={`/browse?licenses=${encodeURIComponent(lic.name)}`}
+                  icon={<Scale className="h-5 w-5" />}
+                  title={lic.name}
+                  count={lic.count}
+                />
+              ))}
+            </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-            {stats.stars.map((star) => (
-              <CardWrapper
-                key={star.name}
-                href={`/browse?stars=${encodeURIComponent(star.name)}`}
-                icon={<Star className="h-5 w-5" />}
-                title={star.name}
-                count={star.count}
-              />
-            ))}
+
+          {/* Stars Section */}
+          <div className="flex flex-col gap-6">
+            <div className="flex items-center gap-3">
+              <div className="bg-primary/10 rounded-lg p-2.5">
+                <Star className="text-primary h-6 w-6" />
+              </div>
+              <h3 className="text-2xl font-bold">Popularity</h3>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+              {stats.stars.map((star) => (
+                <CardWrapper
+                  key={star.name}
+                  href={`/browse?stars=${encodeURIComponent(star.name)}`}
+                  icon={<Star className="h-5 w-5" />}
+                  title={star.name}
+                  count={star.count}
+                />
+              ))}
+            </div>
           </div>
         </div>
-      </div>
-    </Container>
+      </Container>
+    </section>
   );
 }

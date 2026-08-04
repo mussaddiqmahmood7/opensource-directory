@@ -9,11 +9,11 @@ import { Container } from '@/components/ui/container';
 
 export function SubmitCtaSection() {
   return (
-    <section className="py-16 sm:py-24">
+    <section className="section-base border-border border-b py-16 sm:py-20">
       <Container>
         <div className="border-primary/20 bg-card premium-shadow relative isolate overflow-hidden rounded-3xl border px-6 py-10 sm:px-10 sm:py-12 lg:px-14">
           <div className="site-grid pointer-events-none absolute inset-0 -z-20 [mask-image:linear-gradient(to_right,black,transparent_78%)] opacity-30" />
-          <div className="bg-primary/15 pointer-events-none absolute -top-28 -right-20 -z-10 h-72 w-72 rounded-full blur-3xl" />
+          <div className="theme-ambient-glow bg-primary/15 pointer-events-none absolute -top-28 -right-20 -z-10 h-72 w-72 rounded-full blur-3xl" />
           <div className="grid items-center gap-10 lg:grid-cols-[1fr_auto]">
             <div>
               <div className="text-primary flex items-center gap-2 text-xs font-bold tracking-[0.14em] uppercase">

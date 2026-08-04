@@ -31,9 +31,9 @@ Supabase Auth must have at least one auth method enabled (email/password is suff
 - Handles cookie-based session refresh
 - Exports `updateSession(request)` helper
 
-#### `middleware.ts` (project root)
+#### `proxy.ts` (project root)
 
-- Next.js middleware — runs on every request
+- Next.js Proxy — runs on matched requests
 - Calls `updateSession()` to refresh Supabase session cookies
 - Protects `/admin/*` routes:
   - If no valid session → redirect to `/login`
@@ -127,7 +127,7 @@ Supabase Auth must have at least one auth method enabled (email/password is suff
 
 ## Implementation Order
 
-1. Auth infrastructure (`lib/supabase/middleware.ts`, `middleware.ts`)
+1. Auth infrastructure (`lib/supabase/middleware.ts`, `proxy.ts`)
 2. Login page (`app/login/page.tsx`)
 3. Admin layout (`app/admin/layout.tsx`)
 4. Admin server actions (`lib/actions/admin-listings.ts`)

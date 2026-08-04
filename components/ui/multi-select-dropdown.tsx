@@ -73,7 +73,7 @@ export function MultiSelectDropdown({
         <div
           id={menuId}
           role="menu"
-          className="bg-popover text-popover-foreground absolute top-full z-50 mt-1 max-h-[300px] w-full max-w-[calc(100vw-2rem)] min-w-full rounded-xl border shadow-xl outline-none sm:w-[280px]"
+          className="bg-popover text-popover-foreground animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 absolute top-full z-50 mt-1 max-h-[300px] w-full max-w-[calc(100vw-2rem)] min-w-full rounded-md border shadow-xl duration-150 outline-none sm:w-[280px]"
         >
           <div className="flex items-center border-b px-3">
             <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />

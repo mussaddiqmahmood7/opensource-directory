@@ -33,6 +33,8 @@ The external agent (whatever AI system you run separately) is responsible for:
 
 - Deciding when to run
 - Discovering tools to add
+- Fetching GitHub metrics while respecting GitHub API rate limits
+- Refreshing metrics through cursor-paginated, 100-item MCP batches
 - Calling TiloBox's MCP endpoint with a valid payload
 
 TiloBox is responsible for:
@@ -40,6 +42,8 @@ TiloBox is responsible for:
 - Validating the payload (Zod)
 - Deduplicating (conflict on `githubUrl`)
 - Writing the draft to Supabase
+- Initializing optional GitHub metrics without a false trend spike
+- Providing paginated sync targets and atomic bulk metric updates
 - Exposing the listing via the frontend after admin approval
 
 ---

@@ -72,6 +72,10 @@ z.object({
 });
 ```
 
+GitHub-backed inserts may include an optional nested `githubMetrics` object.
+Initial current and previous stars use the same baseline to avoid a false trend
+spike. Large refreshes use cursor pagination and atomic batches of up to 100.
+
 **`CheckUrlsSchema`:**
 
 ```typescript
@@ -209,6 +213,9 @@ Two handler functions:
 - [ ] `metaTitle` and `metaDescription` are built server-side
 - [ ] `update_stars_and_commit` preserves `starsCountPrev` before overwriting
 - [ ] `update_stars_and_commit` for non-existent slug → `{ success: false }`
+- [ ] Initial MCP metrics set current and previous stars to the same baseline
+- [ ] Sync targets are cursor-paginated with a maximum page size of 100
+- [ ] Bulk metrics updates accept at most 100 items and report unknown slugs
 - [ ] `GET /api/mcp` returns tool manifest (available tools + schemas)
 - [ ] `pnpm build` passes
 - [ ] All files registered in `docs/project-tree.md` and `docs/modules/*.md`

@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col">
+    <div className="home-sections flex flex-col">
       <HeroSection />
 
       <Suspense fallback={<SectionSkeleton />}>

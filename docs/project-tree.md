@@ -9,7 +9,7 @@ _(Note: AI will add paths to this map as files are created)._
 
 - `app/layout.tsx` — Root layout (Inter font, TiloBox metadata, Header + Footer, theme attributes)
 - `app/page.tsx` — Dynamic homepage composing discovery, submission, and contact sections
-- `app/globals.css` — Global styles (Tailwind v4 + 4 themes + font size system)
+- `app/globals.css` — Global styles (Tailwind v4 + 5 themes + font size and alternating section surfaces)
 - `app/favicon.ico` — Favicon
 - `app/sitemap.ts` — Auto-generated sitemap
 
@@ -56,10 +56,12 @@ _(Note: AI will add paths to this map as files are created)._
 ## 📂 components/
 
 - `components/accessibility-toolbar.tsx` — Theme + font size picker (client component)
-- `components/tool-logo.tsx` — Tool logo with next/image + monogram fallback
+- `components/tool-logo.tsx` — Square tool logo and landscape project preview with resilient monogram fallback
 - `components/tool-card.tsx` — Reusable premium card for tools
 - `components/tool-detail-content.tsx` — Responsive visual content for tool landing pages
+- `components/tutorial-content.tsx` — Guided markdown learning UI with VS Code-style copyable code blocks and compact media
 - `components/search-bar.tsx` — Search input component
+- `components/search-experience-provider.tsx` — Cross-route search draft and focus handoff state
 - `components/listing-columns.tsx` — Data table column definitions for listings
 - `components/pagination-controls.tsx` — Standalone pagination controls for grid view
 - `components/view-toggle.tsx` — Toggle between grid and table views
@@ -89,6 +91,7 @@ _(Note: AI will add paths to this map as files are created)._
 - `components/ui/data-table.tsx` — Reusable TanStack data table component
 - `components/ui/table.tsx` — Shadcn Table primitives
 - `components/ui/input.tsx` — Shadcn Input primitive
+- `components/ui/select.tsx` — Animated Shadcn/Radix select primitives
 - `components/ui/tool-card-skeleton.tsx` — Skeleton loaders for tool cards and sections
 - `components/ui/multi-select-dropdown.tsx` — Accessible searchable multi-select menu
 
@@ -102,6 +105,14 @@ _(Note: AI will add paths to this map as files are created)._
 - `drizzle/0000_lethal_hemingway.sql` — Initial database schema migration
 - `drizzle/0001_add_contact_messages.sql` — Contact messages table, constraints, index, RLS, and privileges
 - `drizzle/meta/0001_snapshot.json` — Drizzle schema snapshot for the contact migration
+
+## 📂 scripts/
+
+- `scripts/sync-github-metrics.mjs` — Rate-limit-aware external GitHub metrics worker
+
+## 📂 .github/workflows/
+
+- `.github/workflows/sync-github-metrics.yml` — Daily and manually triggered metrics synchronization
 
 ## 📂 lib/
 
@@ -117,6 +128,7 @@ _(Note: AI will add paths to this map as files are created)._
 - `lib/mcp/schemas.ts` — Zod schemas for MCP validation
 - `lib/mcp/auth.ts` — MCP Bearer token validation
 - `lib/mcp/handlers.ts` — MCP tool execution logic
+- `lib/mcp/github-metrics.ts` — Paginated GitHub sync targets and atomic bulk metric updates
 
 ### 📂 lib/queries/
 
@@ -186,7 +198,7 @@ _(Static assets)_
 
 ## 📄 Config Files
 
-- `middleware.ts` — Next.js middleware for route protection
+- `proxy.ts` — Next.js 16 Proxy entry point for Supabase session refresh and admin route protection
 
 - `.env.example` — Environment variable template
 - `components.json` — Shadcn/UI config (radix-nova style)

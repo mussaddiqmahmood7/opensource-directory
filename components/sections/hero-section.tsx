@@ -12,9 +12,9 @@ import { Container } from '@/components/ui/container';
 
 export function HeroSection() {
   return (
-    <section className="border-border relative isolate overflow-hidden border-b py-20 sm:py-28 lg:py-32">
+    <section className="section-base border-border relative isolate overflow-hidden border-b py-20 sm:py-28 lg:py-32">
       <div className="site-grid pointer-events-none absolute inset-0 -z-20 [mask-image:linear-gradient(to_bottom,black,transparent_92%)] opacity-45" />
-      <div className="bg-primary/15 pointer-events-none absolute -top-64 left-1/2 -z-10 h-152 w-152 -translate-x-1/2 rounded-full blur-[120px]" />
+      <div className="theme-ambient-glow bg-primary/15 pointer-events-none absolute -top-64 left-1/2 -z-10 h-152 w-152 -translate-x-1/2 rounded-full blur-[120px]" />
       <Container className="text-center">
         <div className="border-primary/25 bg-primary/8 text-primary mx-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold tracking-[0.14em] uppercase">
           <Sparkles className="h-3.5 w-3.5" />

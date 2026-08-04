@@ -108,12 +108,12 @@ export async function getListingsTableData({
   if (stars.length > 0) {
     const starConditions = stars
       .map((starRange) => {
-        if (starRange === '10k+') return sql`${listings.starsCount} >= 10000`;
-        if (starRange === '5k-10k')
-          return sql`${listings.starsCount} >= 5000 AND ${listings.starsCount} < 10000`;
-        if (starRange === '1k-5k')
-          return sql`${listings.starsCount} >= 1000 AND ${listings.starsCount} < 5000`;
-        if (starRange === '0-1k') return sql`${listings.starsCount} < 1000`;
+        if (starRange === '100k+') return sql`${listings.starsCount} >= 100000`;
+        if (starRange === '50k-100k')
+          return sql`${listings.starsCount} >= 50000 AND ${listings.starsCount} < 100000`;
+        if (starRange === '10k-50k')
+          return sql`${listings.starsCount} >= 10000 AND ${listings.starsCount} < 50000`;
+        if (starRange === '0-10k') return sql`${listings.starsCount} < 10000`;
         return undefined;
       })
       .filter(Boolean) as SQL<unknown>[];
