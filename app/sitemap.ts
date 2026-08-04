@@ -2,9 +2,13 @@ import { MetadataRoute } from 'next';
 import { db } from '@/db';
 import { listings } from '@/db/schema';
 import { eq } from 'drizzle-orm';
+import {
+  getDistinctCategories,
+  getDistinctAlternatives,
+} from '@/lib/queries/listings';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://tilobox.com';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tilobox.com';
 
   const publishedListings = await db.query.listings.findMany({
     where: eq(listings.status, 'published'),
@@ -21,14 +25,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  const categoryRoutes = ['open-source', 'free-saas', 'ai-models'].map(
-    (cat) => ({
-      url: `${baseUrl}/category/${cat}`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly' as const,
-      priority: 0.7,
-    })
-  );
+  const distinctCategories = await getDistinctCategories();
+  const categoryRoutes = distinctCategories.map((cat) => ({
+    url: `${baseUrl}/category/${cat.slug}`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
+  }));
+
+  const distinctAlternatives = await getDistinctAlternatives();
+  const alternativeRoutes = distinctAlternatives.map((alt) => ({
+    url: `${baseUrl}/alternative/${encodeURIComponent(alt.toLowerCase().replace(/\\s+/g, '-'))}`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
+  }));
 
   return [
     {
@@ -44,6 +55,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     ...categoryRoutes,
+    ...alternativeRoutes,
     ...toolRoutes,
   ];
 }

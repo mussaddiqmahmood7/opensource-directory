@@ -24,7 +24,8 @@ export async function publishListing(id: string) {
     .where(eq(listings.id, id));
   revalidatePath('/admin/listings');
   revalidatePath('/browse');
-  revalidatePath('/');
+  revalidatePath('/category/[category]', 'page');
+  revalidatePath('/alternative/[slug]', 'page');
 }
 
 export async function unpublishListing(id: string) {
@@ -35,7 +36,8 @@ export async function unpublishListing(id: string) {
     .where(eq(listings.id, id));
   revalidatePath('/admin/listings');
   revalidatePath('/browse');
-  revalidatePath('/');
+  revalidatePath('/category/[category]', 'page');
+  revalidatePath('/alternative/[slug]', 'page');
 }
 
 export async function deleteListing(id: string) {
@@ -43,7 +45,8 @@ export async function deleteListing(id: string) {
   await db.delete(listings).where(eq(listings.id, id));
   revalidatePath('/admin/listings');
   revalidatePath('/browse');
-  revalidatePath('/');
+  revalidatePath('/category/[category]', 'page');
+  revalidatePath('/alternative/[slug]', 'page');
 }
 
 type UpdateListingData = {
@@ -111,5 +114,6 @@ export async function updateListing(id: string, data: UpdateListingData) {
 
   revalidatePath('/admin/listings');
   revalidatePath('/browse');
-  revalidatePath('/');
+  revalidatePath('/category/[category]', 'page');
+  revalidatePath('/alternative/[slug]', 'page');
 }

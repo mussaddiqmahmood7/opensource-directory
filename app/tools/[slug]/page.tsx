@@ -13,10 +13,15 @@ export async function generateMetadata({
 
   if (!tool) return {};
 
-  const title = tool.alternativeTo
-    ? `${tool.name} — Free Open Source Alternative to ${tool.alternativeTo}`
-    : `${tool.name} — Free ${tool.category} Tool`;
-  const description = `${tool.tagline}. Explore features, installation, and use cases on TiloBox.`;
+  const title =
+    tool.metaTitle ||
+    (tool.alternativeTo
+      ? `${tool.name} — Free Open Source Alternative to ${tool.alternativeTo}`
+      : `${tool.name} — Free ${tool.category} Tool`);
+
+  const description =
+    tool.metaDescription ||
+    `${tool.tagline}. Explore features, installation, and use cases on TiloBox.`;
 
   return {
     title,
@@ -24,7 +29,7 @@ export async function generateMetadata({
     openGraph: {
       title,
       description,
-      url: `https://tilobox.com/tools/${tool.slug}`,
+      url: `https://www.tilobox.com/tools/${tool.slug}`,
       siteName: 'TiloBox',
       images: [
         {
@@ -34,7 +39,7 @@ export async function generateMetadata({
         },
       ],
     },
-    alternates: { canonical: `https://tilobox.com/tools/${tool.slug}` },
+    alternates: { canonical: `https://www.tilobox.com/tools/${tool.slug}` },
   };
 }
 
@@ -54,9 +59,16 @@ export default async function ToolDetailPage({
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: tool.name,
-    operatingSystem: 'Web, Windows, macOS, Linux',
+    description: tool.metaDescription || tool.tagline,
     applicationCategory: tool.schemaCategory ?? 'DeveloperApplication',
-    offers: { '@type': 'Offer', price: '0.00', priceCurrency: 'USD' },
+    operatingSystem: 'Windows, macOS, Linux, Web', // Can be refined later based on actual tool data
+    offers: {
+      '@type': 'Offer',
+      price: '0.00',
+      priceCurrency: 'USD',
+    },
+    url: `https://www.tilobox.com/tools/${tool.slug}`,
+    ...(tool.imageUrl ? { image: tool.imageUrl } : {}),
   };
 
   return (

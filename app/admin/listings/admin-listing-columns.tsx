@@ -161,10 +161,9 @@ export const adminListingColumns: ColumnDef<AdminListingItem>[] = [
         className="flex justify-end pr-2"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
         <ListingActions
           id={row.original.id}
-          status={row.original.status as any}
+          status={row.original.status as 'draft' | 'published'}
         />
       </div>
     ),

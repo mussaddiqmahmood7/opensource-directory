@@ -18,14 +18,16 @@ export const metadata: Metadata = {
   },
   description:
     'Discover the best free, open-source alternatives to paid tools. Browse developer utilities, AI models, SaaS tools, and self-hosted software — all in one place.',
-  metadataBase: new URL('https://tilobox.com'),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tilobox.com'
+  ),
   openGraph: {
     type: 'website',
     siteName: 'TiloBox',
     title: 'TiloBox — Discover Free & Open Source Tools',
     description:
       'Discover the best free, open-source alternatives to paid tools.',
-    url: 'https://tilobox.com',
+    url: process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tilobox.com',
   },
   icons: {
     icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],

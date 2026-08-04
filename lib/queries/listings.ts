@@ -450,3 +450,62 @@ export async function getAllListingsAdmin(limit?: number, offset = 0) {
   });
   return results.map(formatListing);
 }
+
+export async function getCategoryBySlug(slug: string) {
+  return await db.query.categories.findFirst({
+    where: eq(categories.slug, slug),
+  });
+}
+
+export async function getDistinctCategories(): Promise<
+  { name: string; slug: string }[]
+> {
+  const result = await db
+    .selectDistinct({ name: categories.name, slug: categories.slug })
+    .from(categories)
+    .innerJoin(
+      listingCategories,
+      eq(categories.id, listingCategories.categoryId)
+    )
+    .innerJoin(listings, eq(listingCategories.listingId, listings.id))
+    .where(eq(listings.status, 'published'));
+
+  return result.filter((r): r is { name: string; slug: string } =>
+    Boolean(r.name && r.slug)
+  );
+}
+
+export async function getDistinctAlternatives(): Promise<string[]> {
+  const result = await db
+    .selectDistinct({ alternativeTo: listings.alternativeTo })
+    .from(listings)
+    .where(
+      and(
+        eq(listings.status, 'published'),
+        sql`${listings.alternativeTo} IS NOT NULL`,
+        sql`${listings.alternativeTo} != ''`
+      )
+    );
+
+  return result
+    .map((r) => r.alternativeTo)
+    .filter((n): n is string => Boolean(n));
+}
+
+export async function getListingsByAlternative(slug: string) {
+  // Try to match the slug back to the original casing, or use ILIKE
+  // We'll replace hyphens with spaces for a rough match, but ILIKE is safer
+  const queryTerm = slug.replace(/-/g, ' ');
+
+  const results = await db.query.listings.findMany({
+    where: and(
+      eq(listings.status, 'published'),
+      ilike(listings.alternativeTo, queryTerm)
+    ),
+    orderBy: [desc(listings.visitCount), desc(listings.createdAt)],
+    with: defaultWith,
+    limit: 60,
+  });
+
+  return results.map(formatListing);
+}

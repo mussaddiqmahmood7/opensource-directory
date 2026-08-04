@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { SearchBar } from '@/components/search-bar';
 import { ToolCard } from '@/components/tool-card';
 import { getListingsTableData } from '@/lib/queries/listings';
@@ -26,7 +27,20 @@ export async function generateMetadata({
   if (q) title = `Search: ${q}`;
   else if (categories.length > 0) title = `${categories.join(', ')} Tools`;
 
-  return { title };
+  const licenses = ensureArray(params.licenses);
+  const stars = ensureArray(params.stars);
+  const hasFilters =
+    Boolean(q) ||
+    categories.length > 0 ||
+    licenses.length > 0 ||
+    stars.length > 0 ||
+    Boolean(params.sort) ||
+    Boolean(params.order);
+
+  return {
+    title,
+    ...(hasFilters && { robots: { index: false, follow: true } }),
+  };
 }
 
 export default async function BrowsePage({
@@ -64,6 +78,11 @@ export default async function BrowsePage({
       offset,
     }),
   ]);
+
+  const totalPages = Math.ceil(total / limit);
+  if (page > totalPages && total > 0) {
+    notFound();
+  }
 
   let subtitle = 'Explore all free and open-source alternatives.';
   if (q) {
