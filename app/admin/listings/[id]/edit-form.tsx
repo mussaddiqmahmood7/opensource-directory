@@ -16,7 +16,7 @@ export function EditForm({ listing }: { listing: ListingData }) {
     tutorialMarkdown: listing.tutorialMarkdown || '',
     isFeatured: listing.isFeatured || false,
     status: listing.status,
-    tags: listing.tags ? listing.tags.join(', ') : '',
+    tags: listing.tags ? listing.tags.map((t) => t.name).join(', ') : '',
     alternativeTo: listing.alternativeTo || '',
     imageUrl: listing.imageUrl || '',
   });

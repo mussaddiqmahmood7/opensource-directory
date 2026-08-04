@@ -112,12 +112,12 @@ export function ToolDetailContent({
 
           {tool.tags && tool.tags.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
-              {tool.tags.map((tag: string) => (
+              {tool.tags.map((tag: { name: string; slug: string }) => (
                 <span
-                  key={tag}
+                  key={tag.slug}
                   className="bg-muted text-muted-foreground rounded-lg px-2.5 py-1.5 text-xs font-semibold"
                 >
-                  {tag}
+                  {tag.name}
                 </span>
               ))}
             </div>

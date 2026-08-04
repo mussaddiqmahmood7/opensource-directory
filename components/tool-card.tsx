@@ -9,7 +9,7 @@ export type ToolCardProps = {
   category: string;
   imageUrl: string | null;
   starsCount: number | null;
-  tags: string[] | null;
+  tags: { name: string; slug: string }[] | null;
 };
 
 function formatStars(stars: number | null) {
@@ -60,10 +60,10 @@ export function ToolCard({
         <div className="hidden min-w-0 flex-wrap gap-1.5 sm:flex">
           {displayTags.map((tag) => (
             <span
-              key={tag}
+              key={tag.slug}
               className="bg-muted text-muted-foreground max-w-28 truncate rounded-md px-2 py-1 text-xs"
             >
-              {tag}
+              {tag.name}
             </span>
           ))}
           {tags && tags.length > 3 && (

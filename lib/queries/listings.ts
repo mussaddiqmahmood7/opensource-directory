@@ -9,6 +9,7 @@ import {
   or,
   exists,
   inArray,
+  ne,
 } from 'drizzle-orm';
 import { db } from '@/db';
 import {
@@ -22,7 +23,7 @@ import {
 type RelationalFields = {
   author?: { name: string } | null;
   listingCategories?: { category?: { name: string } | null }[];
-  listingTags?: { tag?: { name: string } | null }[];
+  listingTags?: { tag?: { name: string; slug: string } | null }[];
 };
 
 // Helper to format the relational data back to the flat structure the frontend expects
@@ -34,12 +35,14 @@ export function formatListing<T extends RelationalFields>(r: T) {
     category: listingCategories?.[0]?.category?.name || '',
     tags:
       listingTags
-        ?.map((lt) => lt.tag?.name)
-        .filter((n): n is string => Boolean(n)) || [],
+        ?.map((lt) =>
+          lt.tag ? { name: lt.tag.name, slug: lt.tag.slug } : null
+        )
+        .filter((t): t is { name: string; slug: string } => Boolean(t)) || [],
   } as Omit<T, 'listingCategories' | 'listingTags' | 'author'> & {
     author: string;
     category: string;
-    tags: string[];
+    tags: { name: string; slug: string }[];
   };
 }
 
@@ -116,29 +119,32 @@ export async function getListingsByCategory(
 }
 
 export async function searchListings(query: string, limit = 20, offset = 0) {
-  const searchQuery = `%${query}%`;
+  const terms = query.split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return [];
+
+  const conditions = terms.map((term) => {
+    const searchQuery = `%${term}%`;
+    return or(
+      ilike(listings.name, searchQuery),
+      ilike(listings.tagline, searchQuery),
+      ilike(listings.alternativeTo, searchQuery),
+      exists(
+        db
+          .select()
+          .from(listingTags)
+          .innerJoin(tags, eq(listingTags.tagId, tags.id))
+          .where(
+            and(
+              eq(listingTags.listingId, listings.id),
+              ilike(tags.name, searchQuery)
+            )
+          )
+      )
+    );
+  });
 
   const results = await db.query.listings.findMany({
-    where: and(
-      eq(listings.status, 'published'),
-      or(
-        ilike(listings.name, searchQuery),
-        ilike(listings.tagline, searchQuery),
-        ilike(listings.alternativeTo, searchQuery),
-        exists(
-          db
-            .select()
-            .from(listingTags)
-            .innerJoin(tags, eq(listingTags.tagId, tags.id))
-            .where(
-              and(
-                eq(listingTags.listingId, listings.id),
-                ilike(tags.name, searchQuery)
-              )
-            )
-        )
-      )
-    ),
+    where: and(eq(listings.status, 'published'), ...conditions),
     orderBy: [desc(listings.createdAt)],
     limit,
     offset,
@@ -176,8 +182,6 @@ export async function getListingsTableData({
   limit?: number;
   offset?: number;
 }) {
-  const searchQuery = q ? `%${q}%` : '';
-
   const conditions = [eq(listings.status, 'published')];
 
   if (filterCategories.length > 0) {
@@ -223,24 +227,29 @@ export async function getListingsTableData({
   }
 
   if (q) {
-    const searchOr = or(
-      ilike(listings.name, searchQuery),
-      ilike(listings.tagline, searchQuery),
-      ilike(listings.alternativeTo, searchQuery),
-      exists(
-        db
-          .select()
-          .from(listingTags)
-          .innerJoin(tags, eq(listingTags.tagId, tags.id))
-          .where(
-            and(
-              eq(listingTags.listingId, listings.id),
-              ilike(tags.name, searchQuery)
-            )
+    const terms = q.split(/\s+/).filter(Boolean);
+    terms.forEach((term) => {
+      const searchQuery = `%${term}%`;
+      conditions.push(
+        or(
+          ilike(listings.name, searchQuery),
+          ilike(listings.tagline, searchQuery),
+          ilike(listings.alternativeTo, searchQuery),
+          exists(
+            db
+              .select()
+              .from(listingTags)
+              .innerJoin(tags, eq(listingTags.tagId, tags.id))
+              .where(
+                and(
+                  eq(listingTags.listingId, listings.id),
+                  ilike(tags.name, searchQuery)
+                )
+              )
           )
-      )
-    );
-    if (searchOr) conditions.push(searchOr);
+        )!
+      );
+    });
   }
 
   const whereCondition = and(...conditions);
@@ -262,7 +271,7 @@ export async function getListingsTableData({
 
   const results = await db.query.listings.findMany({
     where: whereCondition,
-    orderBy: [orderFn],
+    orderBy: [orderFn, desc(listings.id)],
     limit,
     offset,
     with: defaultWith,
@@ -292,11 +301,20 @@ export async function getRelatedListings(slug: string, limit = 4) {
   // To avoid complex DB queries for related tools, we can fetch them simply or use the helper
   // For simplicity, we just fetch recent tools in the same category if category is known
   const current = await getListingBySlug(slug);
-  if (!current || !current.category) return [];
+  if (!current || !current.category) {
+    const fallbackResults = await db.query.listings.findMany({
+      where: and(eq(listings.status, 'published'), ne(listings.slug, slug)),
+      orderBy: [desc(listings.createdAt)],
+      limit,
+      with: defaultWith,
+    });
+    return fallbackResults.map(formatListing);
+  }
 
   const results = await db.query.listings.findMany({
     where: and(
       eq(listings.status, 'published'),
+      ne(listings.slug, slug),
       exists(
         db
           .select()
@@ -313,14 +331,12 @@ export async function getRelatedListings(slug: string, limit = 4) {
           )
       )
     ),
-    limit: limit + 1, // +1 to exclude the current
+    orderBy: [desc(listings.createdAt)],
+    limit,
     with: defaultWith,
   });
 
-  return results
-    .filter((r) => r.slug !== slug)
-    .slice(0, limit)
-    .map(formatListing);
+  return results.map(formatListing);
 }
 
 export async function getListingById(id: string) {
@@ -332,11 +348,12 @@ export async function getListingById(id: string) {
   return formatListing(result);
 }
 
-export async function getAllListingsAdmin(limit?: number) {
+export async function getAllListingsAdmin(limit?: number, offset = 0) {
   const results = await db.query.listings.findMany({
     orderBy: [desc(listings.createdAt)],
     with: defaultWith,
     ...(limit ? { limit } : {}),
+    offset,
   });
   return results.map(formatListing);
 }
