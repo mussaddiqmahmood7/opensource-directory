@@ -10,6 +10,30 @@ function oauthError(error: string, description: string, status = 400) {
   );
 }
 
+function configuredRedirectUris() {
+  return (process.env.OAUTH_REDIRECT_URI ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+function isAllowedRedirectUri(value: string | null) {
+  if (!value) return false;
+
+  const configured = configuredRedirectUris();
+  if (configured.length > 0) return configured.includes(value);
+
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === 'https:' ||
+      (process.env.NODE_ENV !== 'production' && url.hostname === 'localhost')
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
@@ -25,7 +49,7 @@ export async function GET(request: Request) {
     if (clientId !== process.env.OAUTH_CLIENT_ID) {
       return oauthError('invalid_client', 'Unknown OAuth client.');
     }
-    if (!redirectUri || redirectUri !== process.env.OAUTH_REDIRECT_URI) {
+    if (!redirectUri || !isAllowedRedirectUri(redirectUri)) {
       return oauthError('invalid_request', 'Redirect URI mismatch.');
     }
     if (responseType !== 'code') {

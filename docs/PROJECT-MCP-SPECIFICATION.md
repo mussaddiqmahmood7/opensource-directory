@@ -16,7 +16,7 @@ Discovery endpoints:
 - `/.well-known/oauth-authorization-server`
 - `/.well-known/openid-configuration`
 
-OAuth uses a pre-registered client, exact redirect URI validation, the canonical resource `https://www.tilobox.com/api/mcp`, scope `tilobox:write`, S256 PKCE, five-minute single-use authorization codes, and one-hour opaque access tokens stored in Redis.
+OAuth uses a pre-registered client, the canonical resource `https://www.tilobox.com/api/mcp`, scope `tilobox:write`, S256 PKCE, five-minute single-use authorization codes, and one-hour opaque access tokens stored in Redis. When `OAUTH_REDIRECT_URI` is set, redirect URIs must match one of its comma-separated exact values. When it is empty, HTTPS redirect URIs supplied by the OAuth client are accepted and bound to the authorization code.
 
 The configured `MCP_SECRET` remains valid only as a direct service bearer token. Tokens in URL query strings are never accepted.
 

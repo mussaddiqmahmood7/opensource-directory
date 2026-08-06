@@ -56,7 +56,8 @@ export function mcpCorsHeaders(request: Request) {
     Vary: 'Origin',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers':
-      'Content-Type, Authorization, mcp-protocol-version',
-    'Access-Control-Expose-Headers': 'mcp-session-id, WWW-Authenticate',
+      'Content-Type, Authorization, mcp-protocol-version, mcp-session-id',
+    'Access-Control-Expose-Headers':
+      'mcp-session-id, WWW-Authenticate, MCP-Resource',
   };
 }
