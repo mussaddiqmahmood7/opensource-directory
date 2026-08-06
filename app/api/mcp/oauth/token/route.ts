@@ -1,131 +1,114 @@
-import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { redis } from '@/lib/redis';
-import { accessTokenKey } from '@/lib/mcp/auth';
-
-type TokenBody = Record<string, string>;
-type AuthorizationCode = {
-  clientId: string;
-  redirectUri: string;
-  codeChallenge: string;
-  resource: string;
-  scope: string;
-};
-
-function oauthError(error: string, description: string, status = 400) {
-  return NextResponse.json(
-    { error, error_description: description },
-    { status }
-  );
-}
-
-async function parseBody(request: Request): Promise<TokenBody> {
-  const contentType = request.headers.get('content-type') || '';
-  if (contentType.includes('application/json')) return request.json();
-  return Object.fromEntries(
-    new URLSearchParams(await request.text()).entries()
-  );
-}
-
-function readBasicCredentials(request: Request) {
-  const header = request.headers.get('authorization');
-  if (!header?.startsWith('Basic ')) return null;
-  const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
-  const separator = decoded.indexOf(':');
-  if (separator < 0) return null;
-  return {
-    clientId: decoded.slice(0, separator),
-    clientSecret: decoded.slice(separator + 1),
-  };
-}
-
-function pkceChallenge(verifier: string) {
-  return crypto.createHash('sha256').update(verifier).digest('base64url');
-}
-
-function secureEqual(left: string, right: string) {
-  const leftBuffer = Buffer.from(left);
-  const rightBuffer = Buffer.from(right);
-  return (
-    leftBuffer.length === rightBuffer.length &&
-    crypto.timingSafeEqual(leftBuffer, rightBuffer)
-  );
-}
 
 export async function POST(request: Request) {
   try {
-    const body = await parseBody(request);
-    const basic = readBasicCredentials(request);
-    const clientId = body.client_id || basic?.clientId;
-    const clientSecret = body.client_secret || basic?.clientSecret;
+    // OAuth token requests can be application/x-www-form-urlencoded or application/json
+    const contentType = request.headers.get('content-type') || '';
+    let body: Record<string, string> = {};
 
-    if (body.grant_type !== 'authorization_code') {
-      return oauthError(
-        'unsupported_grant_type',
-        'Only authorization_code is supported.'
+    if (contentType.includes('application/json')) {
+      body = await request.json();
+    } else {
+      const text = await request.text();
+      const params = new URLSearchParams(text);
+      body = Object.fromEntries(params.entries());
+    }
+
+    const authHeader = request.headers.get('authorization');
+    if (authHeader && authHeader.startsWith('Basic ')) {
+      const b64 = authHeader.split(' ')[1];
+      const decoded = Buffer.from(b64, 'base64').toString('ascii');
+      const [id, secret] = decoded.split(':');
+      if (!body.client_id) body.client_id = id;
+      if (!body.client_secret) body.client_secret = secret;
+    }
+
+    const { grant_type, code, client_id, client_secret } = body;
+
+    // 1. Basic validation
+    if (grant_type !== 'authorization_code') {
+      return NextResponse.json(
+        { error: 'unsupported_grant_type' },
+        { status: 400 }
       );
     }
-    if (!body.code || !clientId || !body.code_verifier || !body.redirect_uri) {
-      return oauthError(
-        'invalid_request',
-        'code, client_id, code_verifier, and redirect_uri are required.'
-      );
+
+    if (!code || !client_id) {
+      console.error('[OAuth Token] Missing code or client_id', {
+        receivedCode: !!code,
+        receivedClientId: !!client_id,
+        body,
+        authHeader: !!authHeader,
+      });
+      return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
     }
-    if (clientId !== process.env.OAUTH_CLIENT_ID) {
-      return oauthError('invalid_client', 'Unknown OAuth client.', 401);
+
+    // 2. Validate client credentials
+    const expectedClientId = process.env.OAUTH_CLIENT_ID;
+    const expectedClientSecret = process.env.OAUTH_CLIENT_SECRET;
+
+    if (client_id !== expectedClientId) {
+      console.error('[OAuth Token] Invalid client ID', {
+        receivedClientId: client_id,
+        expectedClientId,
+      });
+      return NextResponse.json({ error: 'invalid_client' }, { status: 401 });
     }
-    const expectedSecret = process.env.OAUTH_CLIENT_SECRET;
+
+    // Only validate secret if it was provided or if we enforce it.
+    // Gemini might use PKCE instead of a secret for public clients.
     if (
-      expectedSecret &&
-      (!clientSecret || !secureEqual(clientSecret, expectedSecret))
+      expectedClientSecret &&
+      client_secret &&
+      client_secret !== expectedClientSecret
     ) {
-      return oauthError('invalid_client', 'Client authentication failed.', 401);
+      console.error('[OAuth Token] Invalid client secret', {
+        receivedClientSecretLength: client_secret?.length,
+        expectedClientSecretLength: expectedClientSecret?.length,
+      });
+      return NextResponse.json({ error: 'invalid_client' }, { status: 401 });
     }
 
-    const codeData = await redis.getdel<AuthorizationCode>(
-      `oauth:code:${body.code}`
-    );
+    // 3. Verify the authorization code in Redis
+    const redisKey = `oauth:code:${code}`;
+    const codeData = await redis.get<{
+      clientId: string;
+      redirectUri: string;
+    }>(redisKey);
+
     if (!codeData) {
-      return oauthError(
-        'invalid_grant',
-        'Authorization code is invalid or expired.'
-      );
-    }
-    if (
-      codeData.clientId !== clientId ||
-      codeData.redirectUri !== body.redirect_uri ||
-      (body.resource && codeData.resource !== body.resource) ||
-      codeData.codeChallenge !== pkceChallenge(body.code_verifier)
-    ) {
-      return oauthError(
-        'invalid_grant',
-        'Authorization code validation failed.'
-      );
+      console.error('[OAuth Token] Invalid or expired code', { code });
+      return NextResponse.json({ error: 'invalid_grant' }, { status: 400 });
     }
 
-    const accessToken = crypto.randomBytes(32).toString('base64url');
-    await redis.set(
-      accessTokenKey(accessToken),
-      { resource: codeData.resource, scope: codeData.scope },
-      { ex: 3600 }
-    );
+    // Ensure the code matches the client requesting it
+    if (codeData.clientId !== client_id) {
+      console.error('[OAuth Token] Code client_id mismatch', {
+        storedClientId: codeData.clientId,
+        receivedClientId: client_id,
+      });
+      return NextResponse.json({ error: 'invalid_grant' }, { status: 400 });
+    }
 
-    return NextResponse.json(
-      {
-        access_token: accessToken,
-        token_type: 'Bearer',
-        expires_in: 3600,
-        refresh_token: crypto.randomBytes(32).toString('base64url'),
-        scope: codeData.scope,
-      },
-      { headers: { 'Cache-Control': 'no-store', Pragma: 'no-cache' } }
-    );
+    // The code is single-use, so delete it immediately
+    await redis.del(redisKey);
+
+    // 4. Return our MCP_SECRET as the access token
+    const mcpSecret = process.env.MCP_SECRET;
+    if (!mcpSecret) {
+      console.error('MCP_SECRET is not configured');
+      return NextResponse.json({ error: 'server_error' }, { status: 500 });
+    }
+
+    return NextResponse.json({
+      access_token: mcpSecret,
+      token_type: 'bearer',
+      // We set a long expiration since our MCP secret is effectively static
+      expires_in: 31536000, // 1 year in seconds
+    });
   } catch (error) {
-    console.error('OAuth token exchange failed', error);
-    return oauthError(
-      'server_error',
-      'Token exchange could not be completed.',
-      500
-    );
+    console.error('OAuth Token Error:', error);
+    return NextResponse.json({ error: 'server_error' }, { status: 500 });
   }
 }

@@ -1,63 +1,58 @@
-import crypto from 'crypto';
-import { redis } from '@/lib/redis';
+/* eslint-disable no-console */
+export function validateMcpAuth(request: Request): boolean {
+  console.log('[MCP Auth] Validating authentication for request:', request.url);
 
-export const MCP_SCOPE = 'tilobox:write';
+  const mcpSecret = process.env.MCP_SECRET;
+  if (!mcpSecret) {
+    console.error('[MCP Auth] MCP_SECRET is not set in environment variables!');
+    return false;
+  }
 
-export function canonicalMcpResource(request: Request) {
-  return `${new URL(request.url).origin}/api/mcp`;
-}
+  // 1. Check Authorization header
+  const authHeader = request.headers.get('Authorization');
+  if (authHeader) {
+    console.log(
+      '[MCP Auth] Found Authorization header (length:',
+      authHeader.length,
+      ')'
+    );
+    if (authHeader === `Bearer ${mcpSecret}`) {
+      console.log('[MCP Auth] Authorization header matched MCP_SECRET.');
+      return true;
+    } else {
+      console.log(
+        '[MCP Auth] Authorization header provided but did NOT match MCP_SECRET.'
+      );
+    }
+  } else {
+    console.log('[MCP Auth] No Authorization header found.');
+  }
 
-function secureEqual(left: string, right: string) {
-  const leftBuffer = Buffer.from(left);
-  const rightBuffer = Buffer.from(right);
-  return (
-    leftBuffer.length === rightBuffer.length &&
-    crypto.timingSafeEqual(leftBuffer, rightBuffer)
-  );
-}
+  // 2. Check token query parameter (useful for Gemini Web App connecting via URL)
+  try {
+    const url = new URL(request.url);
+    const token = url.searchParams.get('token');
+    if (token) {
+      console.log(
+        '[MCP Auth] Found token query parameter (length:',
+        token.length,
+        ')'
+      );
+      if (token === mcpSecret) {
+        console.log('[MCP Auth] Token query parameter matched MCP_SECRET.');
+        return true;
+      } else {
+        console.log(
+          '[MCP Auth] Token query parameter provided but did NOT match MCP_SECRET.'
+        );
+      }
+    } else {
+      console.log('[MCP Auth] No token query parameter found.');
+    }
+  } catch (e) {
+    console.error('[MCP Auth] Error parsing request URL for MCP auth', e);
+  }
 
-export function accessTokenKey(token: string) {
-  return `oauth:token:${crypto.createHash('sha256').update(token).digest('hex')}`;
-}
-
-export async function validateMcpAuth(request: Request): Promise<boolean> {
-  const authHeader = request.headers.get('authorization');
-  if (!authHeader?.startsWith('Bearer ')) return false;
-
-  const token = authHeader.slice('Bearer '.length).trim();
-  const serviceSecret = process.env.MCP_SECRET;
-  if (serviceSecret && secureEqual(token, serviceSecret)) return true;
-
-  const tokenData = await redis.get<{ resource: string; scope: string }>(
-    accessTokenKey(token)
-  );
-  return (
-    tokenData?.resource === canonicalMcpResource(request) &&
-    tokenData.scope === MCP_SCOPE
-  );
-}
-
-export function isAllowedMcpOrigin(request: Request) {
-  const origin = request.headers.get('origin');
-  if (!origin) return true;
-
-  const requestOrigin = new URL(request.url).origin;
-  const configured = (process.env.MCP_ALLOWED_ORIGINS ?? '')
-    .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean);
-  return new Set([requestOrigin, ...configured]).has(origin);
-}
-
-export function mcpCorsHeaders(request: Request) {
-  const origin = request.headers.get('origin');
-  return {
-    'Access-Control-Allow-Origin': origin ?? new URL(request.url).origin,
-    Vary: 'Origin',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers':
-      'Content-Type, Authorization, mcp-protocol-version, mcp-session-id',
-    'Access-Control-Expose-Headers':
-      'mcp-session-id, WWW-Authenticate, MCP-Resource',
-  };
+  console.log('[MCP Auth] Authentication failed - no valid secret provided.');
+  return false;
 }
