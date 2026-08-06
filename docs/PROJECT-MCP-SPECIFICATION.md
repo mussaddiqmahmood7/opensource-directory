@@ -16,7 +16,7 @@ Discovery endpoints:
 - `/.well-known/oauth-authorization-server`
 - `/.well-known/openid-configuration` (compatibility discovery)
 
-OAuth uses a pre-registered client, the canonical resource `https://www.tilobox.com/api/mcp/tilobox-connect-v1`, S256 PKCE, five-minute single-use authorization codes, one-hour opaque access tokens, and rotated 30-day refresh tokens stored as hashes in Redis. Redirect URIs must match the comma-separated exact `OAUTH_REDIRECT_URI` allowlist. The authorization endpoint requires an active TiloBox Supabase session; it redirects unauthenticated owners through `/login` before issuing a code.
+OAuth uses a pre-registered client, the canonical resource `https://www.tilobox.com/api/mcp/tilobox-connect-v1`, S256 PKCE, five-minute single-use authorization codes, one-hour opaque access tokens, and rotated 30-day refresh tokens stored as hashes in Redis. Redirect URIs must match the comma-separated exact `OAUTH_REDIRECT_URI` allowlist. The authorization endpoint requires an active TiloBox Supabase session; it redirects unauthenticated owners through `/login` before issuing a code. Clients should send the canonical `resource` parameter; Gemini Spark compatibility accepts an omitted resource and binds it to that endpoint, but rejects a different resource.
 
 OAuth supports `tilobox:read` and `tilobox:write`. Only Supabase user IDs in `MCP_OAUTH_WRITE_USER_IDS` can receive write scope; other signed-in users receive read scope. The configured `MCP_SECRET` remains a direct service bearer token for trusted server-to-server automation and has both scopes. Tokens in URL query strings are never accepted or logged.
 

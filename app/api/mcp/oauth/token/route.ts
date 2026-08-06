@@ -70,15 +70,10 @@ export async function POST(request: Request) {
       return oauthError('invalid_client', 'Client authentication failed.', 401);
 
     if (body.grant_type === 'authorization_code') {
-      if (
-        !body.code ||
-        !body.code_verifier ||
-        !body.redirect_uri ||
-        !body.resource
-      ) {
+      if (!body.code || !body.code_verifier || !body.redirect_uri) {
         return oauthError(
           'invalid_request',
-          'code, code_verifier, redirect_uri, and resource are required.'
+          'code, code_verifier, and redirect_uri are required.'
         );
       }
       const code = await consumeAuthorizationCode(body.code);
@@ -91,11 +86,12 @@ export async function POST(request: Request) {
         .createHash('sha256')
         .update(body.code_verifier)
         .digest('base64url');
+      const resource = body.resource || mcpResource(request);
       if (
         code.clientId !== clientId ||
         code.redirectUri !== body.redirect_uri ||
-        code.resource !== body.resource ||
-        body.resource !== mcpResource(request) ||
+        code.resource !== resource ||
+        resource !== mcpResource(request) ||
         !secureEqual(code.codeChallenge, verifierChallenge)
       ) {
         return oauthError(
@@ -117,21 +113,18 @@ export async function POST(request: Request) {
     }
 
     if (body.grant_type === 'refresh_token') {
-      if (
-        !body.refresh_token ||
-        !body.resource ||
-        body.resource !== mcpResource(request)
-      ) {
+      const resource = body.resource || mcpResource(request);
+      if (!body.refresh_token || resource !== mcpResource(request)) {
         return oauthError(
           'invalid_request',
-          'refresh_token and canonical resource are required.'
+          'refresh_token is required and resource must be canonical when supplied.'
         );
       }
       const current = await consumeRefreshToken(body.refresh_token);
       if (
         !current ||
         current.clientId !== clientId ||
-        current.resource !== body.resource
+        current.resource !== resource
       ) {
         return oauthError(
           'invalid_grant',

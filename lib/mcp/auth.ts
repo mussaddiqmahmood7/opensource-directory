@@ -63,7 +63,16 @@ export function parseRequestedScopes(
   scope: string | null,
   allowedScopes: string[]
 ) {
-  const requested = (scope ?? MCP_SCOPE_READ).split(' ').filter(Boolean);
+  const requested = (scope ?? MCP_SCOPE_READ)
+    .split(' ')
+    .filter(Boolean)
+    .map((value) =>
+      value === 'read'
+        ? MCP_SCOPE_READ
+        : value === 'write'
+          ? MCP_SCOPE_WRITE
+          : value
+    );
   if (
     !requested.length ||
     requested.some((value) => !allowedScopes.includes(value))

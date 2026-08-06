@@ -44,7 +44,8 @@ export async function GET(request: Request) {
   if (!codeChallenge || challengeMethod !== 'S256') {
     return oauthError('invalid_request', 'S256 PKCE is required.');
   }
-  if (resource !== mcpResource(request)) {
+  const canonicalResource = mcpResource(request);
+  if (resource && resource !== canonicalResource) {
     return oauthError(
       'invalid_target',
       'The resource must be the canonical MCP endpoint.'
@@ -77,7 +78,7 @@ export async function GET(request: Request) {
     clientId,
     redirectUri,
     codeChallenge,
-    resource,
+    resource: canonicalResource,
     scopes,
     subject: user.id,
   });
