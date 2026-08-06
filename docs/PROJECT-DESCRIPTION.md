@@ -1,155 +1,95 @@
 # TiloBox — Full Product Specification
 
-> Agent Reference Document · Version 2.0
-
----
+> Agent Reference Document · Version 2.1
 
 ## 1. Product Overview
 
-TiloBox is an open-source software directory and digital discovery platform. It aggregates open-source GitHub repositories, free SaaS tools, developer utilities, self-hosted software, AI models, and design resources into a single, fast, searchable web application.
+TiloBox is an open-source software directory and discovery platform for repositories, self-hosted applications, free tools, developer utilities, AI projects, and design resources.
 
-The platform runs on a hybrid content model:
+The platform uses a reviewed content workflow:
 
-- An **MCP server** exposed by TiloBox accepts tool calls from any external AI agent to insert and manage listings. TiloBox has no internal automation, no scheduler, and no AI SDK. It just receives calls and writes to the DB.
-- A **lightweight custom admin UI** (built in Next.js with Server Actions) allows human review, editing, and publishing of draft listings.
+- External agents call the TiloBox MCP server to research and create complete draft listings.
+- Zod validation rejects incomplete metadata and shallow tutorial content.
+- The custom Next.js admin interface reviews, edits, and publishes drafts.
+- Each published listing receives an SEO landing page with canonical metadata and SoftwareApplication JSON-LD.
 
-Every listing gets its own auto-generated SEO landing page with structured metadata, a canonical URL, and Google JSON-LD structured data.
-
-**Core value proposition:** Developers and makers find free, open-source alternatives to paid tools — fast, with real context, not just a GitHub link dump.
-
----
+The core value is contextual discovery: visitors receive verified setup guidance and practical use cases rather than a repository-link dump.
 
 ## 2. Architecture
 
+```text
+[External AI Agent] -- MCP Streamable HTTP --> [TiloBox /api/mcp]
+                                                    |
+                                                    v
+                                      [Supabase PostgreSQL + Redis]
+                                                    |
+                                                    v
+                                   [Admin review --> Public directory]
 ```
-[ External AI Agent ]  ──MCP protocol──▶  [ TiloBox MCP Server ]  ──▶  [ Supabase PostgreSQL ]
-  (lives outside                            /api/mcp route                 (Drizzle ORM)
-   TiloBox entirely)                        validates + writes
-```
 
-TiloBox is a **passive MCP receiver**. It exposes tools. External agents call those tools. No cron jobs, no Gemini SDK, no scheduler, no automation code inside this codebase.
-
-The external agent (whatever AI system you run separately) is responsible for:
-
-- Deciding when to run
-- Discovering tools to add
-- Fetching GitHub metrics while respecting GitHub API rate limits
-- Refreshing metrics through cursor-paginated, 100-item MCP batches
-- Calling TiloBox's MCP endpoint with a valid payload
+TiloBox remains a passive MCP receiver. It contains no AI SDK or internal agent scheduler. External agents decide when to run and gather information from official sources.
 
 TiloBox is responsible for:
 
-- Validating the payload (Zod)
-- Deduplicating (conflict on `githubUrl`)
-- Writing the draft to Supabase
-- Initializing optional GitHub metrics without a false trend spike
-- Providing paginated sync targets and atomic bulk metric updates
-- Exposing the listing via the frontend after admin approval
-
----
+- OAuth 2.1-style discovery, PKCE authorization, and bearer-token validation.
+- Detailed MCP tool descriptions and full Zod object validation.
+- Source-URL and slug deduplication.
+- Atomic draft insertion with author, category, and tag relationships.
+- Tutorial quality gates and enforced admin-only publishing.
+- Published search, browsing, ranking, and SEO rendering.
+- Redis-buffered, daily deduplicated visit tracking.
 
 ## 3. Tech Stack
 
-| Layer            | Technology                | Notes                                                  |
-| ---------------- | ------------------------- | ------------------------------------------------------ |
-| Framework        | Next.js 14+ (App Router)  | SSR, ISR, dynamic metadata, server actions             |
-| Database         | Supabase (PostgreSQL)     | Auth, RLS, real-time                                   |
-| ORM              | Drizzle ORM + Drizzle Kit | Type-safe, shared schema across app and MCP server     |
-| Styling          | Tailwind CSS + Shadcn/UI  | CSS variable-driven theming                            |
-| Search           | Postgres ILIKE            | Simple full-text matching, no Algolia at v1            |
-| Caching / Queues | Redis                     | Buffered clicks, manually flushed from the admin UI    |
-| MCP Server       | Custom Next.js API route  | Receives external agent calls, validates, writes to DB |
-| Hosting          | Vercel                    | Standard deployment, no cron needed                    |
+| Layer       | Technology                  | Purpose                                             |
+| ----------- | --------------------------- | --------------------------------------------------- |
+| Application | Next.js 16 App Router       | SSR, ISR, routes, server actions                    |
+| Database    | Supabase PostgreSQL         | Listings, taxonomy, workflow, RLS                   |
+| ORM         | Drizzle ORM and Drizzle Kit | Typed queries and migrations                        |
+| Styling     | Tailwind CSS and Shadcn/UI  | Shared responsive design system                     |
+| Search      | PostgreSQL ILIKE            | Name, tagline, license, category, alternative, tags |
+| Buffering   | Upstash Redis               | Visits, OAuth codes/tokens, public limits           |
+| MCP         | Model Context Protocol SDK  | Streamable HTTP tools for external agents           |
 
-Production static generation is deliberately limited to two concurrent workers so database-backed SEO pages do not exhaust the free Supabase connection pool during deployment.
+Production static generation is limited to two concurrent workers to protect the Supabase connection pool.
 
-**No Payload CMS.** Admin is a custom `/admin` route in Next.js protected by Supabase Auth, using Server Actions for all mutations.
+## 4. Data Model
 
-**No internal AI SDK.** No Gemini, no OpenAI, no LangChain inside this codebase.
+### Listings
 
-**No internal cron jobs.** External agents handle their own scheduling, while an administrator manually flushes buffered visit counts from the dashboard.
+`listings` stores core identity, URLs, verified metadata, license, GitHub metrics, visit totals, SEO fields, one `tutorial_markdown` document, workflow state, source, timestamps, and a required author relationship.
 
----
+The tutorial remains one Markdown field per listing. It contains overview, prerequisites, setup, quick start, practical use cases, troubleshooting, and official resources. It is agent-writable only through the quality-validated MCP schema and remains reviewable in admin.
 
-## 4. Database Schema (`db/schema.ts`)
+### Functional taxonomy
 
-```typescript
-import {
-  pgTable,
-  text,
-  timestamp,
-  boolean,
-  integer,
-  uuid,
-} from 'drizzle-orm/pg-core';
+Categories describe what a tool does. The controlled category slugs are:
 
-// Core listings table
-export const listings = pgTable('listings', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  slug: text('slug').notNull().unique(),
-  name: text('name').notNull(),
-  tagline: text('tagline').notNull(), // max 160 chars
-  description: text('description').notNull(),
-  githubUrl: text('github_url').unique(),
-  sourceUrl: text('source_url').notNull().unique(), // primary dedup key
-  websiteUrl: text('website_url'),
-  imageUrl: text('image_url'), // constructed URL string or custom logoUrl, never an upload
+- `ai-ml`, `analytics`, `automation`, `communication`
+- `content-cms`, `databases`, `developer-tools`, `devops-infrastructure`
+- `design`, `education`, `finance`, `media`
+- `monitoring`, `productivity`, `security`, `other`
 
-  // Categorization
-  category: text('category').notNull(), // 'Open Source' | 'Free SaaS' | 'AI Models'
-  tags: text('tags').array().default([]), // e.g. ['typescript','docker','self-hosted']
-  license: text('license').default('MIT'),
-  alternativeTo: text('alternative_to'), // e.g. 'Figma', 'Notion', 'Slack'
+`categories` and `tags` are related through `listing_categories` and `listing_tags`. Categories are functional purposes; tags are technologies, features, and deployment traits. License remains its own listing facet. “Open Source” is not a functional category.
 
-  // GitHub signals
-  starsCount: integer('stars_count').default(0),
-  starsCountPrev: integer('stars_count_prev').default(0), // snapshot — used for trend delta
-  lastCommitAt: timestamp('last_commit_at'), // repo health signal
+Alternative targets are normalized through `alternatives` and `listing_alternatives`. A listing can point to zero to three established products, each with a stable slug used by `/alternative/[slug]` collections and search.
 
-  // Engagement
-  visitCount: integer('visit_count').default(0), // manually flushed from Redis in batches
+### Workflow and security
 
-  // SEO
-  metaTitle: text('meta_title').notNull(),
-  metaDescription: text('meta_description').notNull(),
-  schemaCategory: text('schema_category').default('DeveloperApplication'),
+- MCP inserts always create drafts; agents cannot publish.
+- Public reads expose only published listings and their taxonomy relationships.
+- Submissions and contact messages are inaccessible through anonymous Data API access.
+- Every public-schema application table has RLS enabled.
+- Foreign-key and published-ranking columns are indexed.
 
-  // Content
-  quickSummary: text('quick_summary'), // 1–2 sentences — safe field for agent output
-  tutorialMarkdown: text('tutorial_markdown'), // human-curated only, optional
+### Popularity
 
-  // Workflow
-  isFeatured: boolean('is_featured').default(false),
-  status: text('status').default('draft').notNull(), // 'draft' | 'published'
-  source: text('source', { enum: ['admin', 'mcp', 'public'] })
-    .default('admin')
-    .notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
-
-// User-submitted tools
-export const submissions = pgTable('submissions', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  name: text('name').notNull(),
-  githubUrl: text('github_url'),
-  sourceUrl: text('source_url').notNull().unique(),
-  logoUrl: text('logo_url'),
-  websiteUrl: text('website_url'),
-  submittedBy: text('submitted_by'), // email, optional
-  note: text('note'),
-  status: text('status').default('pending').notNull(), // 'pending' | 'approved' | 'rejected'
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-});
-```
-
-**Category values at launch:** `'Open Source'` | `'Free SaaS'` | `'AI Models'` — three only. Expand later when data fills in.
-
----
-
----
+- Stars show repository scale.
+- Star delta shows trending only after two real snapshots.
+- Visits count one browser/tool/day in Redis and are moved to PostgreSQL through the authenticated admin flush.
+- Visit and trend groups remain visible with real listings and zero values while their verified signals are still being established; the UI clearly labels that collection state.
 
 ## Detailed Specifications
 
-- Read `docs/PROJECT-MCP-SPECIFICATION.md` for MCP authentication, tools, and receiver behavior.
-- Read `docs/PROJECT-APPLICATION-SPECIFICATION.md` for routes, public UX, SEO, themes, admin, environment, and hard constraints.
+- `docs/PROJECT-MCP-SPECIFICATION.md` — authentication, tools, content rubric, and receiver behavior.
+- `docs/PROJECT-APPLICATION-SPECIFICATION.md` — routes, UX, SEO, admin, and hard constraints.

@@ -90,11 +90,11 @@ Supabase Auth must have at least one auth method enabled (email/password is suff
 - Edit form for a single listing
 - Editable fields (from PROJECT-DESCRIPTION §13):
   - `quickSummary`
-  - `tutorialMarkdown` (textarea with markdown preview)
+  - One `tutorialMarkdown` document plus functional categories and tags
   - `isFeatured` (checkbox)
   - `status` (draft/published select)
   - `tags` (editable array)
-  - `alternativeTo` (text input)
+  - relational alternatives (up to three names)
 - Non-editable fields shown as read-only: name, slug, githubUrl, imageUrl
 - Save button → Server Action
 - Back link to listings table
@@ -120,7 +120,7 @@ Supabase Auth must have at least one auth method enabled (email/password is suff
   - `/` (homepage)
   - `/browse`
   - `/tools/[slug]` for each published listing
-  - `/category/open-source`, `/category/free-saas`, `/category/ai-models`
+  - Every populated functional `/category/[slug]` route
 - `changeFrequency: 'daily'` for homepage, `'weekly'` for tool pages
 
 ---
@@ -157,5 +157,5 @@ Supabase Auth must have at least one auth method enabled (email/password is suff
 
 - Admin routes MUST validate Supabase session server-side on every request
 - All mutations use Server Actions — no separate API routes for admin
-- `tutorialMarkdown` is human-curated only — editable in admin, never set by MCP
+- `tutorialMarkdown` is one reviewed document, editable in admin and writable through the MCP quality gate; only admins publish
 - No Payload CMS — admin is custom Next.js routes

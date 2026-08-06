@@ -2,199 +2,108 @@
 
 > Detailed continuation of `docs/PROJECT-DESCRIPTION.md`.
 
-## 5. MCP Server (`/api/mcp`)
+## Endpoint and transport
 
-TiloBox exposes an MCP endpoint with standard OAuth 2.0 support. External agents connect to this URL, discover the OAuth endpoints, and authenticate using a standard OAuth flow.
+The MCP endpoint is `https://www.tilobox.com/api/mcp` and uses stateless Streamable HTTP. Clients initialize and discover tools through standard JSON-RPC `initialize` and `tools/list` requests. `GET /api/mcp` is transport traffic, not a custom JSON manifest.
 
-### OAuth 2.0 Discovery
+Requests with an invalid browser `Origin` receive `403`. Requests without a valid bearer credential receive `401` with a `WWW-Authenticate` link to protected-resource metadata.
 
-```
-GET https://tilobox.com/api/mcp
-```
+## Authentication
 
-Returns a JSON discovery document containing the available tools, alongside the `authorization_url` and `token_url` required for OAuth 2.0 connections.
+Discovery endpoints:
 
-### OAuth Endpoints
+- `/.well-known/oauth-protected-resource`
+- `/.well-known/oauth-authorization-server`
+- `/.well-known/openid-configuration`
 
-1. **Authorize (`/api/mcp/oauth/authorize`)**: Redirects users to login (if not authenticated), then generates a short-lived authorization code stored in Redis.
-2. **Token (`/api/mcp/oauth/token`)**: Exchanges the authorization code for an `access_token` (which evaluates to the `MCP_SECRET`).
+OAuth uses a pre-registered client, exact redirect URI validation, the canonical resource `https://www.tilobox.com/api/mcp`, scope `tilobox:write`, S256 PKCE, five-minute single-use authorization codes, and one-hour opaque access tokens stored in Redis.
 
-### Tool Execution
+The configured `MCP_SECRET` remains valid only as a direct service bearer token. Tokens in URL query strings are never accepted.
 
-```
-POST https://tilobox.com/api/mcp
-Authorization: Bearer <MCP_SECRET>
-```
+## Agent research workflow
 
-Every incoming MCP request to execute a tool must include `Authorization: Bearer <MCP_SECRET>`. The route rejects anything without a valid matching secret with a `401`.
+An agent adding a listing must:
 
-### Tool: `insert_tilobox_listing`
+1. Find the canonical repository or official product page.
+2. Call `check_urls_exist` before generating content.
+3. Read the official README, documentation, repository homepage metadata, and license source.
+4. Search TiloBox for duplicates and nearby tools.
+5. Verify the official website or explicitly report `websiteUrlStatus: not-available` after checking.
+6. Write a complete tutorial that passes the rubric below.
+7. Call `insert_tilobox_listing`; the result is always a draft.
+8. Leave publishing to an authenticated administrator.
 
-This is the primary tool external agents call to add a new listing.
+## Listing content contract
 
-**Zod validation schema:**
+Required listing content includes:
 
-```typescript
-import { z } from 'zod';
+- Official name and lowercase hyphenated slug.
+- Specific 20–160 character tagline.
+- Factual 100–300 character two-sentence summary.
+- At least one canonical GitHub or website URL.
+- Verified website status.
+- One to three functional category slugs.
+- Two to six specific tags that are not category duplicates.
+- Zero to three established alternative products, stored as relationships.
+- Verified license identifier or exact license name.
+- One tutorial Markdown document between 2,500 and 20,000 characters.
 
-export const InsertListingSchema = z
-  .object({
-    name: z.string(),
-    slug: z.string().regex(/^[a-z0-9-]+$/), // lowercase, hyphenated only
-    tagline: z.string().max(160),
-    quickSummary: z.string().max(300), // 2 sentences max, no install commands
-    githubUrl: z.string().url().optional(),
-    websiteUrl: z.string().url().optional(),
-    logoUrl: z
-      .string()
-      .url()
-      .regex(/\.(png|jpe?g|webp|svg|gif)$/i)
-      .optional(),
-    owner: z.string().optional(), // GitHub repo owner, used for image URL construction
-    repo: z.string().optional(), // GitHub repo name, used for image URL construction
-    category: z.enum(['Open Source', 'Free SaaS', 'AI Models']),
-    license: z.string().default('MIT'),
-    alternativeTo: z.string().optional(),
-    tags: z.array(z.string()).max(6),
-    githubMetrics: z
-      .object({
-        starsCount: z.number().int().nonnegative(),
-        lastCommitAt: z.string().datetime(),
-      })
-      .optional(),
-  })
-  .superRefine((data, ctx) => {
-    if (!data.githubUrl && !data.websiteUrl) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'At least one of githubUrl or websiteUrl must be provided.',
-        path: ['websiteUrl'],
-      });
-    }
-  });
-```
+The tutorial must be based on official sources and include at least six descriptive headings covering:
 
-**Tool handler logic:**
+- Overview and intended audience.
+- Prerequisites.
+- Installation, deployment, or setup.
+- Quick start.
+- At least three practical use cases.
+- Troubleshooting or limitations.
+- Official resources.
+- At least one copy-ready fenced code example.
 
-```typescript
-export async function insertTiloBoxListingTool(
-  input: z.infer<typeof InsertListingSchema>
-) {
-  const { githubMetrics, ...listingInput } = input;
-  // Construct image URL — no upload, just a string
-  const imageUrl = `https://opengraph.githubassets.com/1/${input.owner}/${input.repo}`;
+Invented commands, URLs, features, configuration, requirements, or licensing are prohibited.
 
-  // Build pSEO fields server-side, not by the agent
-  const metaTitle = input.alternativeTo
-    ? `${input.name} — Free Open Source Alternative to ${input.alternativeTo}`
-    : `${input.name} — Free ${input.category} Tool`;
+## Functional categories
 
-  const metaDescription = `${input.tagline}. Explore features, installation, and use cases on TiloBox.`;
+Accepted slugs:
 
-  // Insert — skip silently if githubUrl already exists (dedup)
-  await db
-    .insert(listings)
-    .values({
-      ...listingInput,
-      imageUrl,
-      metaTitle,
-      metaDescription,
-      status: 'draft',
-      ...(githubMetrics
-        ? {
-            starsCount: githubMetrics.starsCount,
-            starsCountPrev: githubMetrics.starsCount,
-            lastCommitAt: new Date(githubMetrics.lastCommitAt),
-          }
-        : {}),
-    })
-    .onConflictDoNothing({ target: listings.githubUrl });
+`ai-ml`, `analytics`, `automation`, `communication`, `content-cms`, `databases`, `developer-tools`, `devops-infrastructure`, `design`, `education`, `finance`, `media`, `monitoring`, `productivity`, `security`, `other`.
 
-  return { success: true };
-}
-```
+Categories describe purpose. License, language, framework, self-hosting, and deployment details belong in their dedicated field or tags.
 
-### Tool: `update_stars_and_commit`
+## Exposed tools
 
-Called by external agent (on whatever schedule it decides) to refresh GitHub signals.
+### `check_urls_exist`
 
-```typescript
-export const UpdateStarsSchema = z.object({
-  slug: z.string(),
-  starsCount: z.number(),
-  lastCommitAt: z.string().datetime(),
-});
+Read-only bulk source-URL deduplication. Call before research-heavy generation.
 
-export async function updateStarsAndCommitTool(
-  input: z.infer<typeof UpdateStarsSchema>
-) {
-  // Copy current starsCount to starsCountPrev before overwriting — always
-  const current = await db.query.listings.findFirst({
-    where: eq(listings.slug, input.slug),
-  });
-  if (!current) return { success: false, reason: 'not found' };
+### `search_tilobox`
 
-  await db
-    .update(listings)
-    .set({
-      starsCountPrev: current.starsCount,
-      starsCount: input.starsCount,
-      lastCommitAt: new Date(input.lastCommitAt),
-      updatedAt: new Date(),
-    })
-    .where(eq(listings.slug, input.slug));
+Read-only published directory search by text, functional category, and tags.
 
-  return { success: true };
-}
-```
+### `insert_tilobox_listing`
 
-### Tool: `check_urls_exist`
+Validates the full object schema, tutorial rubric, URL-status consistency, categories, and tags. The handler deduplicates by canonical `sourceUrl` and slug, writes core content plus taxonomy in one transaction, initializes optional GitHub metrics without a false trend spike, and always sets `status = draft` and `source = mcp`.
 
-Called by external agent to bulk-check if GitHub URLs are already listed, saving generation context and time.
+### `update_tilobox_listing`
 
-```typescript
-export const CheckUrlsSchema = z.object({
-  urls: z.array(z.string().url()).max(50),
-});
-```
+Improves summary, tutorial, tags, or relational alternatives on a draft. Tutorial updates use the same quality rubric. Published listings are rejected so changes return to the human review workflow.
 
-Returns `{ exists: string[], missing: string[] }`.
+### `update_stars_and_commit`
 
-### Tool: `list_github_sync_targets`
+Copies the current star count to the previous snapshot before writing verified stars and last-commit time.
 
-Returns GitHub-backed listings in stable slug order. Pass `nextCursor` back as
-`afterSlug` until it is `null`. Pages contain at most 100 targets.
+### `get_pending_submissions`
 
-### Tool: `bulk_update_github_metrics`
+Returns community submissions awaiting review.
 
-Accepts up to 100 `{ slug, starsCount, lastCommitAt }` items. One SQL statement
-preserves current stars as the previous snapshot and writes all new metrics.
-The response reports the updated count and any unknown slugs.
+### `update_submission_status`
 
-### Tool: `search_tilobox`
+Marks a processed submission approved or rejected.
 
-Called by external agent to query existing published listings to build context, find alternative tools, or understand a category.
+## Error behavior
 
-```typescript
-export const SearchTiloboxSchema = z.object({
-  query: z.string().optional(),
-  category: z.enum(['Open Source', 'Free SaaS', 'AI Models']).optional(),
-  tags: z.array(z.string()).optional(),
-  limit: z.number().min(1).max(20).default(10),
-});
-```
-
-Returns lightweight JSON representations of matching published listings.
-
-### Tool: `update_tilobox_listing`
-
-Called by external agent to update an existing listing (e.g. to write a full tutorial, edit tags, or change status to published).
-
-### Tool: `get_pending_submissions`
-
-Called by external agent to fetch user-submitted tools from the `submissions` table that have a `pending` status.
-
-### Tool: `update_submission_status`
-
-Called by external agent to approve or reject a user-submitted tool so it doesn't get processed twice.
----
+- `401` — missing or invalid bearer credential.
+- `403` — disallowed browser origin.
+- JSON-RPC invalid-params error — payload fails the complete Zod schema or tutorial rubric.
+- Tool result with `created: false` — canonical source or slug already exists.
+- Tool result with `reason: not-found` — update target does not exist.
+- `500` — unexpected receiver or database failure; secrets and request bodies are not logged.

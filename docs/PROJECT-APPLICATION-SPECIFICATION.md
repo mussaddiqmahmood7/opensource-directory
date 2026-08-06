@@ -42,8 +42,9 @@ export async function generateMetadata({
   });
   if (!tool) return {};
 
-  const title = tool.alternativeTo
-    ? `${tool.name} — Free Open Source Alternative to ${tool.alternativeTo}`
+  const primaryAlternative = tool.alternatives[0]?.name;
+  const title = primaryAlternative
+    ? `${tool.name} — Free Open Source Alternative to ${primaryAlternative}`
     : `${tool.name} — Free ${tool.category} Tool`;
 
   const description = `${tool.tagline}. Explore features, installation, and use cases on TiloBox.`;
@@ -131,8 +132,9 @@ Themes are CSS variable sets on `<html>` via `data-theme` attribute. Font size u
 
 `/api/v1/track-click` accepts `POST { slug: string }`.
 
-1. Increment Redis key `clicks:{slug}` by 1.
-2. An authenticated Server Action, triggered by the **Sync Visit Statistics** button in `/admin`, applies all pending counts to `listings.visit_count` in one Drizzle SQL update. A Redis lock prevents overlapping runs, and an atomic drain preserves clicks that arrive during synchronization.
+1. Assign an anonymous HTTP-only visitor cookie and accept at most one visit per browser/tool/day through an expiring Redis dedupe key.
+2. Increment `clicks:{slug}` only for the first accepted daily visit.
+3. An authenticated Server Action, triggered by **Sync Visit Statistics** in `/admin`, applies pending counts to `listings.visit_count` in one Drizzle SQL update. A lock prevents overlap, and an atomic drain preserves clicks arriving during synchronization.
 
 This prevents per-click Postgres writes under load. Direct DB writes from this endpoint are not allowed.
 
@@ -153,7 +155,7 @@ This prevents per-click Postgres writes under load. Direct DB writes from this e
 
 PostgreSQL simple full-text search via `ILIKE` operators.
 
-Search covers `name`, `tagline`, `tags`, and `alternativeTo`. The buttonless search field updates `/browse?q=` after a 300ms typing pause (or immediately on Enter), with no native clear control. A root search provider preserves in-flight keystrokes, focus, and caret position across the homepage-to-browse transition. Results are handled server-side in a Next.js Server Component using Drizzle's ORM logic; `ILIKE` remains sufficient for the current scale.
+Search covers `name`, `tagline`, relational tags, and relational alternative targets. The buttonless search field updates `/browse?q=` after a 300ms typing pause (or immediately on Enter), with no native clear control. A root search provider preserves in-flight keystrokes, focus, and caret position across the homepage-to-browse transition. Results are handled server-side in a Next.js Server Component using Drizzle's ORM logic; `ILIKE` remains sufficient for the current scale.
 
 No Algolia, no external search service at v1.
 
@@ -166,7 +168,7 @@ Protected by Supabase Auth — server-side session check on every admin route. U
 Pages:
 
 - `/admin/listings` — table of all listings (draft + published). Columns: name, category, status, stars, created. Actions: edit, publish/unpublish, delete.
-- `/admin/listings/[id]` — edit form. Editable: `tutorialMarkdown`, `isFeatured`, `status`, `tags`, `alternativeTo`, `quickSummary`.
+- `/admin/listings/[id]` — edit form. Editable: the single `tutorialMarkdown`, functional categories, `isFeatured`, `status`, tags, up to three relational alternative targets, and `quickSummary`.
 
 All mutations use Next.js Server Actions. No separate API routes for admin operations.
 
@@ -189,8 +191,8 @@ Public contact messages are collected in the homepage `ContactSection`, validate
 ## 15. Homepage Sections
 
 1. **Hero** — value proposition, search, browse/submit actions, trust signals
-2. **Top Visited Tools** — information-dense table ranked by `visitCount`
-3. **Browse Directory** — live category, license, and popularity filter links
+2. **Top Visited Tools** — persistent information-dense table ranked by `visitCount`, with a collection-state explanation while values are zero
+3. **Browse Directory** — separate top-five functional category, license, alternative-target, starred-repository, verified-visit, and star-trend groups
 4. **Featured Tools** — curated listing cards when featured data exists
 5. **Submit CTA** — explains community submission and review
 6. **Contact** — responsive contact form with private message storage
@@ -201,7 +203,7 @@ Rendered homepage sections alternate between opaque base and raised surfaces by 
 
 ## 16. Tool Detail Page Sections (`/tools/[slug]`)
 
-1. **Header** — `ToolLogo`, name, tagline, category badge, `alternativeTo` pill
+1. **Header** — `ToolLogo`, name, tagline, category badge, and linked alternative-target pills
 2. **Action links** — responsive GitHub and website buttons
 3. **Meta row** — license, stars count, last commit date, tags
 4. **Overview** — `quickSummary` with `description` fallback
@@ -226,7 +228,7 @@ Rendered homepage sections alternate between opaque base and raised surfaces by 
 - Homepage with all 7 sections
 - `/browse` page with search + category/tag filters
 - `/category/[slug]` pSEO page
-- `/api/v1/track-click` → Redis increment
+- `/api/v1/track-click` → daily browser/tool-deduplicated Redis increment
 - Manual admin action for flushing buffered `visitCount` values
 
 ### Phase 3 — MCP Server
@@ -280,7 +282,7 @@ TURNSTILE_SECRET_KEY=
 
 - Never add `aggregateRating` to JSON-LD. Omit it entirely.
 - `githubUrl` is the unique dedup key — always use `onConflictDoNothing` on insert.
-- `tutorialMarkdown` can be written by the AI agent to provide full tutorials and use cases.
+- `tutorialMarkdown` remains one field and can be written by an AI agent only when it passes the MCP length, heading, setup, use-case, and fenced-example rubric.
 - `quickSummary` should be max 300 chars, no install commands, no version numbers.
 - Public click tracking must never write directly to Postgres; it always buffers in Redis for a manual authenticated admin flush.
 - No `userSettings` table. Theme and font are `localStorage` only, never persisted to DB.

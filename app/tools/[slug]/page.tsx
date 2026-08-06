@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { ToolDetailContent } from '@/components/tool-detail-content';
+import { VisitTracker } from '@/components/visit-tracker';
 import { getListingBySlug, getRelatedListings } from '@/lib/queries/listings';
 
 export async function generateMetadata({
@@ -13,10 +14,11 @@ export async function generateMetadata({
 
   if (!tool) return {};
 
+  const primaryAlternative = tool.alternatives[0]?.name;
   const title =
     tool.metaTitle ||
-    (tool.alternativeTo
-      ? `${tool.name} — Free Open Source Alternative to ${tool.alternativeTo}`
+    (primaryAlternative
+      ? `${tool.name} — Free Open Source Alternative to ${primaryAlternative}`
       : `${tool.name} — Free ${tool.category} Tool`);
 
   const description =
@@ -73,6 +75,7 @@ export default async function ToolDetailPage({
 
   return (
     <>
+      <VisitTracker slug={tool.slug} />
       <ToolDetailContent tool={tool} relatedTools={relatedTools} />
       <script
         type="application/ld+json"

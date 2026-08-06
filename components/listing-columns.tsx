@@ -14,7 +14,7 @@ export type ListingTableItem = {
   tagline: string;
   category: string;
   license?: string | null;
-  alternativeTo?: string | null;
+  alternatives: { name: string; slug: string }[];
   visitCount: number | null;
   starsCount: number | null;
   createdAt: Date;
@@ -85,11 +85,13 @@ export const listingColumns: ColumnDef<ListingTableItem>[] = [
     ),
   },
   {
-    accessorKey: 'alternativeTo',
-    header: () => <div className="font-semibold">Alternative To</div>,
+    id: 'alternatives',
+    accessorFn: (listing) =>
+      listing.alternatives.map((alternative) => alternative.name).join(', '),
+    header: () => <div className="font-semibold">Alternatives To</div>,
     cell: ({ row }) => (
       <div className="text-muted-foreground max-w-36 truncate text-xs whitespace-nowrap">
-        {row.getValue('alternativeTo') || '—'}
+        {row.getValue('alternatives') || '—'}
       </div>
     ),
   },

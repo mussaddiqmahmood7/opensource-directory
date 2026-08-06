@@ -48,7 +48,7 @@ REDIS_URL=<your-upstash-redis-rest-url>
 
 - POST handler accepting `{ slug: string }`
 - Validate slug exists
-- Increment Redis key `clicks:{slug}` by 1 using `redis.incr()`
+- Deduplicate by anonymous visitor, tool, and UTC day, then increment `clicks:{slug}` in Redis
 - Return `{ success: true }`
 - **NEVER write directly to Postgres** — Redis only
 
@@ -103,11 +103,8 @@ Each section is its own component file (keeps everything under 300 lines).
 #### `components/sections/categories-section.tsx`
 
 - Title: "Browse by Category"
-- 3 category tiles linking to `/category/[slug]`:
-  - Open Source → `/category/open-source`
-  - Free SaaS → `/category/free-saas`
-  - AI Models → `/category/ai-models`
-- Each tile shows category name + count of published listings
+- Separate top-five groups for functional categories, licenses, starred repositories, verified visits, and positive star trends
+- Category and license entries filter `/browse`; ranked repositories link to tool pages
 
 #### `components/sections/featured-section.tsx`
 
@@ -165,10 +162,7 @@ Each section is its own component file (keeps everything under 300 lines).
 
 #### `app/category/[slug]/page.tsx`
 
-- Server component — maps slug to category name:
-  - `open-source` → `'Open Source'`
-  - `free-saas` → `'Free SaaS'`
-  - `ai-models` → `'AI Models'`
+- Server component resolves any functional category slug from the relational taxonomy
 - Fetches listings by category, renders `ToolCard` grid
 - pSEO metadata: "Open Source Tools — TiloBox" etc.
 - 404 for unknown category slugs
@@ -195,8 +189,8 @@ Each section is its own component file (keeps everything under 300 lines).
 - [ ] Homepage renders all 7 sections (empty-state OK if no data)
 - [ ] `/browse` shows full catalog with working search
 - [ ] `/browse?q=react` returns filtered results
-- [ ] `/category/open-source` renders category page with correct metadata
-- [ ] `POST /api/v1/track-click` with `{ slug: "test" }` increments Redis key
+- [ ] A populated functional category route renders correct metadata
+- [ ] Repeated daily visits from one browser/tool increment Redis only once
 - [ ] Flush endpoint reads Redis → updates Postgres `visit_count`
 - [ ] `ToolCard` component renders correctly with all fields
 - [ ] All section components are under 300 lines

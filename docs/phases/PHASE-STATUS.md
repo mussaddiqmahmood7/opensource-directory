@@ -134,6 +134,6 @@ These decisions were made during planning and MUST be followed by all phases:
 | Database        | Supabase PostgreSQL                  | Auth + RLS + real-time               |
 | Redis           | **Upstash Redis** (`@upstash/redis`) | Serverless, Vercel-native, free tier |
 | Auth            | Supabase Auth + `@supabase/ssr`      | Server-side sessions in App Router   |
-| MCP             | Custom API route (not SDK)           | Passive receiver, no internal AI     |
+| MCP             | Official SDK, stateless HTTP route   | Passive receiver, no internal AI     |
 | Images          | Zero-upload (constructed URLs)       | No Supabase Storage for images       |
 | Themes          | CSS variables + `localStorage`       | No DB persistence for user prefs     |

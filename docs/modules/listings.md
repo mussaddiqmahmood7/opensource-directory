@@ -6,7 +6,7 @@
 - **Purpose:** Runs authenticated, batched GitHub metric and Redis visit-stat synchronization.
 - **Uses:** `db/index.ts`, `db/schema.ts`, `lib/redis.ts`, `lib/supabase/server.ts`, `next/cache`
 - **Used By:** Admin dashboard quick-action components
-- **Notes:** Visit synchronization uses SCAN, one SQL update, an overlap lock, and atomic Redis drains that preserve newly arriving clicks.
+- **Notes:** Visit synchronization uses SCAN, one SQL update, an overlap lock, and atomic Redis drains; GitHub synchronization creates real star deltas after the initial baseline.
 
 ### app/admin/components/flush-visit-stats-button.tsx
 
@@ -22,7 +22,23 @@
 - **Purpose:** Fetches a published tool and related listings, generates pSEO metadata and SoftwareApplication JSON-LD, and delegates the visual page to ToolDetailContent.
 - **Uses:** `db/index.ts`, `db/schema.ts`, `drizzle-orm`, `components/tool-detail-content.tsx`
 - **Used By:** Next.js routing (`/tools/[slug]`)
-- **Notes:** Returns `notFound()` for missing or unpublished tools and never adds `aggregateRating` to JSON-LD.
+- **Notes:** Returns `notFound()` for missing or unpublished tools, mounts the visit tracker, and never adds `aggregateRating` to JSON-LD.
+
+### Visit Tracker
+
+- **Path:** `components/visit-tracker.tsx`
+- **Purpose:** Sends a background visit event whenever a published tool detail page mounts.
+- **Uses:** React effect, `app/api/v1/track-click/route.ts`
+- **Used By:** `app/tools/[slug]/page.tsx`
+- **Notes:** The server performs daily browser/tool deduplication, so retries and development double effects cannot inflate totals.
+
+### Visit Tracking API
+
+- **Path:** `app/api/v1/track-click/route.ts`
+- **Purpose:** Validates a tool slug, assigns an anonymous HTTP-only visitor cookie, and buffers at most one visit per browser/tool/day.
+- **Uses:** `lib/redis.ts`, `crypto`, Next.js request/response cookies
+- **Used By:** `components/visit-tracker.tsx`
+- **Notes:** Writes only to Redis; PostgreSQL totals change through the authenticated admin flush.
 
 ### components/tool-detail-content.tsx
 
@@ -30,7 +46,7 @@
 - **Purpose:** Renders the full-width responsive tool header, project preview, actions, metadata, overview, guided tutorial, tags, and related tools.
 - **Uses:** `db/schema.ts` types, `components/tool-logo.tsx`, `components/tutorial-content.tsx`, `components/ui/container.tsx`, `lucide-react`
 - **Used By:** `app/tools/[slug]/page.tsx`
-- **Notes:** Uses the standard public-page container and a contained landscape project preview that preserves the source image on desktop and mobile.
+- **Notes:** Uses the standard public-page container, preserves the source preview, and links every relational alternative target to its collection page.
 
 ### components/tool-logo.tsx
 
@@ -88,6 +104,22 @@
 - **Used By:** `app/admin/listings/page.tsx`
 - **Notes:** Extends the standard table item with status and featured flags, and delegates individual row operations to the ListingActions component.
 
+### Admin Listing Detail Query
+
+- **Path:** `lib/queries/admin-listing-detail.ts`
+- **Purpose:** Fetches one listing with its complete author, category, tag, and alternative relationships for editing.
+- **Uses:** `db/index.ts`, `db/schema.ts`, `drizzle-orm`
+- **Used By:** `app/admin/listings/[id]/page.tsx`, `app/admin/listings/[id]/edit-form.tsx`
+- **Notes:** Preserves every functional category and alternative instead of flattening relationships during editing.
+
+### Admin Listing Edit Form
+
+- **Path:** `app/admin/listings/[id]/edit-form.tsx`
+- **Purpose:** Edits workflow, featured state, summary, functional categories, tags, image, up to three alternative targets, and the single tutorial Markdown document.
+- **Uses:** `lib/actions/admin-listings.ts`, `lib/queries/admin-listing-detail.ts`, shared buttons, Next.js navigation
+- **Used By:** `app/admin/listings/[id]/page.tsx`
+- **Notes:** Categories use the controlled checkbox list; alternatives are comma-separated relational targets; identity/source fields remain read-only.
+
 ### components/browse-filters.tsx
 
 - **Path:** `components/browse-filters.tsx`
@@ -110,4 +142,4 @@
 - **Purpose:** Fetches and renders the most visited public listings in the responsive directory table.
 - **Uses:** `lib/queries/listings.ts`, `components/listing-columns.tsx`, `components/ui/container.tsx`, `next/link`, `lucide-react`
 - **Used By:** `app/page.tsx`
-- **Notes:** Disables interactive sorting for the curated home dataset, uses the dense complete-column table, and sits on an opaque alternating section surface.
+- **Notes:** Remains visible before visit totals exist, explains collection status, shows at most five listings, and disables interactive sorting.

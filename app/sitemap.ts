@@ -35,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const distinctAlternatives = await getDistinctAlternatives();
   const alternativeRoutes = distinctAlternatives.map((alt) => ({
-    url: `${baseUrl}/alternative/${encodeURIComponent(alt.toLowerCase().replace(/\\s+/g, '-'))}`,
+    url: `${baseUrl}/alternative/${alt.slug}`,
     lastModified: new Date(),
     changeFrequency: 'weekly' as const,
     priority: 0.7,

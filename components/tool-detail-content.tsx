@@ -49,11 +49,15 @@ export function ToolDetailContent({
                   <span className="bg-primary/10 text-primary rounded-full px-3 py-1 text-xs font-bold">
                     {tool.category}
                   </span>
-                  {tool.alternativeTo && (
-                    <span className="border-border text-muted-foreground rounded-full border px-3 py-1 text-xs font-semibold">
-                      Alternative to {tool.alternativeTo}
-                    </span>
-                  )}
+                  {tool.alternatives.map((alternative) => (
+                    <Link
+                      key={alternative.slug}
+                      href={`/alternative/${alternative.slug}`}
+                      className="border-border text-muted-foreground hover:text-primary rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
+                    >
+                      Alternative to {alternative.name}
+                    </Link>
+                  ))}
                 </div>
                 <h1 className="text-foreground mt-4 text-4xl font-black tracking-tight sm:text-5xl">
                   {tool.name}

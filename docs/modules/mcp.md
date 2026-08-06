@@ -1,65 +1,89 @@
-# MCP Module (`lib/mcp`)
+# MCP Module
 
-The MCP module is a passive receiver that exposes a Model Context Protocol endpoint for external AI agents to programmatically add and update tool listings in the database.
+### MCP API Route
 
-## Exports
+- **Path:** `app/api/mcp/route.ts`
+- **Purpose:** Exposes the stateless Streamable HTTP server, registers seven typed tools, validates origin and bearer authentication, and returns structured tool results.
+- **Uses:** `lib/mcp/auth.ts`, `lib/mcp/handlers.ts`, `lib/mcp/schemas.ts`, Model Context Protocol SDK, Next.js responses
+- **Used By:** External MCP clients at `/api/mcp`
+- **Notes:** Full Zod object schemas preserve refinements; inserts and content updates cannot publish listings.
 
-| Export                          | Type      | Description                                      |
-| ------------------------------- | --------- | ------------------------------------------------ |
-| `GithubMetricsSchema`           | ZodSchema | Validated GitHub metric pair                     |
-| `InsertListingSchema`           | ZodSchema | Listing payload with optional initial metrics    |
-| `UpdateStarsSchema`             | ZodSchema | Schema for one GitHub signal update              |
-| `BulkUpdateGithubMetricsSchema` | ZodSchema | Schema for 1–100 GitHub updates                  |
-| `ListGithubSyncTargetsSchema`   | ZodSchema | Schema for cursor-paginated target reads         |
-| `bulkUpdateGithubMetricsTool`   | Function  | Applies a metrics batch in one SQL statement     |
-| `listGithubSyncTargetsTool`     | Function  | Returns a stable page of GitHub-backed listings  |
-| `validateMcpAuth`               | Function  | Validates the Bearer token against `MCP_SECRET`  |
-| `insertTiloBoxListingTool`      | Function  | Inserts listings and optional initial metrics    |
-| `updateStarsAndCommitTool`      | Function  | Updates one listing and preserves previous stars |
-| `checkUrlsExistTool`            | Function  | Handler for `check_urls_exist`                   |
-| `searchTiloboxTool`             | Function  | Handler for `search_tilobox`                     |
+### MCP Schemas
 
-## Dependency Tracking
+- **Path:** `lib/mcp/schemas.ts`
+- **Purpose:** Defines field-documented Zod schemas for listing research, tutorial quality, search, metrics, deduplication, and submission operations.
+- **Uses:** `zod`, `lib/taxonomy.ts`
+- **Used By:** `app/api/mcp/route.ts`, MCP handler modules
+- **Notes:** Tutorials remain one Markdown field and require 2,500–20,000 characters, six headings, setup, use cases, and a fenced example.
 
-**Uses:**
+### MCP Authentication
 
-- `db/schema.ts` (Listings table structure)
-- `db/index.ts` (Database instance)
-- `drizzle-orm` (Queries, updates, inserts)
-- `zod` (Validation)
+- **Path:** `lib/mcp/auth.ts`
+- **Purpose:** Validates direct service secrets and short-lived Redis OAuth tokens, defines the canonical resource and scope, and enforces browser origins.
+- **Uses:** `crypto`, `lib/redis.ts`
+- **Used By:** `app/api/mcp/route.ts`, `app/api/mcp/oauth/token/route.ts`
+- **Notes:** Only Authorization bearer headers are accepted; URL query tokens are rejected.
 
-**Used By:**
-
-- `app/api/mcp/route.ts` (MCP endpoint logic)
-
-### MCP Listing Handlers
+### MCP Handler Exports
 
 - **Path:** `lib/mcp/handlers.ts`
-- **Purpose:** Validates and executes listing insert, update, search, and submission operations.
-- **Uses:** `db/index.ts`, `db/schema.ts`, `lib/mcp/schemas.ts`, `lib/taxonomy.ts`, `drizzle-orm`
+- **Purpose:** Provides one stable export surface for listing-read, listing-write, and submission tool handlers.
+- **Uses:** `lib/mcp/listing-read-handlers.ts`, `lib/mcp/listing-write-handlers.ts`, `lib/mcp/submission-handlers.ts`
 - **Used By:** `app/api/mcp/route.ts`
-- **Notes:** New category and tag slugs are saved with readable labels, and legacy slug labels self-heal when touched.
+- **Notes:** Contains no business logic.
 
-### GitHub Metrics Handlers
+### MCP Listing Read Handlers
 
-- **Path:** `lib/mcp/github-metrics.ts`
-- **Purpose:** Lists cursor-paginated sync targets and atomically updates up to 100 listings.
-- **Uses:** `db/index.ts`, `db/schema.ts`, `lib/mcp/schemas.ts`, and `drizzle-orm`.
-- **Used By:** `app/api/mcp/route.ts`.
-- **Notes:** The external worker owns GitHub fetching, rate limiting, retries, and scheduling.
+- **Path:** `lib/mcp/listing-read-handlers.ts`
+- **Purpose:** Checks canonical URLs, searches published relational listings, and updates one verified GitHub metric snapshot.
+- **Uses:** `db/index.ts`, `db/schema.ts`, `lib/mcp/schemas.ts`, `drizzle-orm`
+- **Used By:** `lib/mcp/handlers.ts`
+- **Notes:** Search returns GitHub and official website URLs plus categories and tags.
 
-### GitHub Metrics Worker
+### MCP Listing Write Handlers
 
-- **Path:** `scripts/sync-github-metrics.mjs`
-- **Purpose:** Fetches GitHub metrics for every paginated MCP target and submits bounded bulk updates.
-- **Uses:** TiloBox MCP client, GitHub REST API, and environment-provided credentials.
-- **Used By:** `.github/workflows/sync-github-metrics.yml`.
-- **Notes:** Honors rate-limit responses, retries transient failures, and reports partial failures.
+- **Path:** `lib/mcp/listing-write-handlers.ts`
+- **Purpose:** Inserts a complete researched draft atomically and improves validated draft content without publishing.
+- **Uses:** `db/index.ts`, `db/schema.ts`, `lib/mcp/schemas.ts`, `lib/mcp/taxonomy-records.ts`, `lib/taxonomy.ts`
+- **Used By:** `lib/mcp/handlers.ts`
+- **Notes:** Deduplicates by canonical source URL and slug, initializes current/previous stars to the same baseline, and rejects content changes to published listings.
 
-### GitHub Metrics Workflow
+### MCP Taxonomy Records
 
-- **Path:** `.github/workflows/sync-github-metrics.yml`
-- **Purpose:** Runs the external metrics worker daily or through a manual dispatch.
-- **Uses:** `scripts/sync-github-metrics.mjs`, Node.js 22, pnpm, and repository configuration.
-- **Used By:** GitHub Actions scheduler and maintainers.
-- **Notes:** Requires the MCP URL variable plus MCP and GitHub token secrets.
+- **Path:** `lib/mcp/taxonomy-records.ts`
+- **Purpose:** Finds or creates normalized authors, categories, tags, and alternative targets and writes junction relationships inside the caller transaction.
+- **Uses:** `db/index.ts`, `db/schema.ts`, `lib/taxonomy.ts`, `drizzle-orm`
+- **Used By:** `lib/mcp/listing-write-handlers.ts`
+- **Notes:** Handles concurrent taxonomy creation with unique-slug conflict recovery.
+
+### MCP Submission Handlers
+
+- **Path:** `lib/mcp/submission-handlers.ts`
+- **Purpose:** Returns pending community submissions and resolves one submission as approved or rejected.
+- **Uses:** `db/index.ts`, `db/schema.ts`, `lib/mcp/schemas.ts`, `drizzle-orm`
+- **Used By:** `lib/mcp/handlers.ts`
+- **Notes:** Missing update targets return a not-found tool result.
+
+### OAuth Authorize Route
+
+- **Path:** `app/api/mcp/oauth/authorize/route.ts`
+- **Purpose:** Validates the pre-registered client, redirect, resource, scope, and S256 challenge before issuing a five-minute authorization code.
+- **Uses:** `crypto`, `lib/redis.ts`, `lib/mcp/auth.ts`, Next.js responses
+- **Used By:** OAuth-capable MCP clients
+- **Notes:** Codes store their PKCE challenge and are redirected only to the exact configured URI.
+
+### OAuth Token Route
+
+- **Path:** `app/api/mcp/oauth/token/route.ts`
+- **Purpose:** Atomically consumes an authorization code, validates PKCE and resource binding, and issues a one-hour opaque Redis token.
+- **Uses:** `crypto`, `lib/redis.ts`, `lib/mcp/auth.ts`, Next.js responses
+- **Used By:** OAuth-capable MCP clients
+- **Notes:** Responses disable caching and never expose the long-lived service secret.
+
+### OAuth Discovery Routes
+
+- **Path:** `app/.well-known/oauth-protected-resource/route.ts`, `app/.well-known/oauth-authorization-server/route.ts`, `app/.well-known/openid-configuration/route.ts`
+- **Purpose:** Advertises the exact MCP resource, authorization server, endpoints, PKCE, token methods, grant, and scope.
+- **Uses:** Next.js responses
+- **Used By:** MCP OAuth discovery
+- **Notes:** The canonical protected resource is `/api/mcp` and the scope is `tilobox:write`.

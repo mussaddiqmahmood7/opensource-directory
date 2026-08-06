@@ -118,6 +118,9 @@ export async function syncGithubMetricsBatch(afterSlug?: string) {
         AS updates(slug, stars_count, last_commit_at)
       WHERE ${listings.slug} = updates.slug
     `);
+    revalidateTag('browse-stats', 'max');
+    revalidatePath('/');
+    revalidatePath('/browse');
   }
 
   return {

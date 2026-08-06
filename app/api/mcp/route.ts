@@ -1,206 +1,200 @@
-/* eslint-disable no-console */
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
-import { validateMcpAuth } from '@/lib/mcp/auth';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import {
-  insertTiloBoxListingTool,
-  updateStarsAndCommitTool,
-  checkUrlsExistTool,
-  searchTiloboxTool,
-  updateTiloBoxListingTool,
-  getPendingSubmissionsTool,
-  updateSubmissionStatusTool,
-} from '@/lib/mcp/handlers';
-
+  canonicalMcpResource,
+  isAllowedMcpOrigin,
+  MCP_SCOPE,
+  mcpCorsHeaders,
+  validateMcpAuth,
+} from '@/lib/mcp/auth';
 import {
-  InsertListingSchema,
-  UpdateStarsSchema,
+  checkUrlsExistTool,
+  getPendingSubmissionsTool,
+  insertTiloBoxListingTool,
+  searchTiloboxTool,
+  updateStarsAndCommitTool,
+  updateSubmissionStatusTool,
+  updateTiloBoxListingTool,
+} from '@/lib/mcp/handlers';
+import {
   CheckUrlsSchema,
+  GetPendingSubmissionsSchema,
+  InsertListingSchema,
   SearchTiloboxSchema,
   UpdateListingSchema,
-  GetPendingSubmissionsSchema,
+  UpdateStarsSchema,
   UpdateSubmissionStatusSchema,
 } from '@/lib/mcp/schemas';
 
-function getMcpServer() {
-  const server = new McpServer({
-    name: 'TiloBox MCP',
-    version: '1.0.0',
-  });
-
-  // Helper to format MCP tool response
-  const formatResponse = (result: unknown) => ({
+function formatResponse(result: unknown) {
+  return {
     content: [{ type: 'text' as const, text: JSON.stringify(result) }],
-  });
+    structuredContent:
+      typeof result === 'object' && result !== null
+        ? (result as Record<string, unknown>)
+        : undefined,
+  };
+}
 
-  // Register tools
-  server.tool(
+function getMcpServer() {
+  const server = new McpServer({ name: 'TiloBox MCP', version: '1.1.0' });
+
+  server.registerTool(
     'insert_tilobox_listing',
-    'Insert a new tool listing into TiloBox. Deduplicates by githubUrl.',
-    InsertListingSchema.shape,
-    async (params) => {
-      const result = await insertTiloBoxListingTool(
-        params as z.infer<typeof InsertListingSchema>
-      );
-      return formatResponse(result);
-    }
+    {
+      title: 'Insert researched TiloBox listing',
+      description:
+        'Create one fact-checked draft listing after checking duplicates and researching the official repository, project website, license, setup instructions, and practical use cases. Shallow or incomplete tutorials are rejected. This tool never publishes directly.',
+      inputSchema: InsertListingSchema,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async (params) => formatResponse(await insertTiloBoxListingTool(params))
   );
 
-  server.tool(
+  server.registerTool(
     'update_stars_and_commit',
-    'Update the stars count and last commit date for an existing listing.',
-    UpdateStarsSchema.shape,
-    async (params) => {
-      const result = await updateStarsAndCommitTool(
-        params as z.infer<typeof UpdateStarsSchema>
-      );
-      return formatResponse(result);
-    }
+    {
+      title: 'Update GitHub metrics',
+      description:
+        'Refresh verified GitHub stars and the latest commit timestamp for one existing listing while preserving the previous star snapshot.',
+      inputSchema: UpdateStarsSchema,
+      annotations: { readOnlyHint: false, idempotentHint: true },
+    },
+    async (params) => formatResponse(await updateStarsAndCommitTool(params))
   );
 
-  server.tool(
+  server.registerTool(
     'check_urls_exist',
-    'Check a bulk array of GitHub URLs to see which already exist in the directory. Returns arrays of existing and missing URLs.',
-    CheckUrlsSchema.shape,
-    async (params) => {
-      const result = await checkUrlsExistTool(
-        params as z.infer<typeof CheckUrlsSchema>
-      );
-      return formatResponse(result);
-    }
+    {
+      title: 'Check listing URLs',
+      description:
+        'Bulk-check canonical GitHub or website URLs before doing content research. Always call this before insert_tilobox_listing.',
+      inputSchema: CheckUrlsSchema,
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    async (params) => formatResponse(await checkUrlsExistTool(params))
   );
 
-  server.tool(
+  server.registerTool(
     'search_tilobox',
-    'Search existing published listings by query, category, or tags to understand what is already available.',
-    SearchTiloboxSchema.shape,
-    async (params) => {
-      const result = await searchTiloboxTool(
-        params as z.infer<typeof SearchTiloboxSchema>
-      );
-      return formatResponse(result);
-    }
+    {
+      title: 'Search TiloBox',
+      description:
+        'Search published listings by text, functional category, or tags to avoid duplication and understand existing directory coverage.',
+      inputSchema: SearchTiloboxSchema,
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    async (params) => formatResponse(await searchTiloboxTool(params))
   );
 
-  server.tool(
+  server.registerTool(
     'update_tilobox_listing',
-    'Update an existing listing by slug (e.g. to add tutorials or change status).',
-    UpdateListingSchema.shape,
-    async (params) => {
-      const result = await updateTiloBoxListingTool(
-        params as z.infer<typeof UpdateListingSchema>
-      );
-      return formatResponse(result);
-    }
+    {
+      title: 'Improve a draft listing',
+      description:
+        'Improve factual summary, tutorial, tags, or alternative metadata for an existing listing. Content must meet the same research and tutorial rubric as insertion; publishing remains an admin action.',
+      inputSchema: UpdateListingSchema,
+      annotations: { readOnlyHint: false, idempotentHint: true },
+    },
+    async (params) => formatResponse(await updateTiloBoxListingTool(params))
   );
 
-  server.tool(
+  server.registerTool(
     'get_pending_submissions',
-    'Fetch user submissions that are pending review.',
-    GetPendingSubmissionsSchema.shape,
-    async (params) => {
-      const result = await getPendingSubmissionsTool(
-        params as z.infer<typeof GetPendingSubmissionsSchema>
-      );
-      return formatResponse(result);
-    }
+    {
+      title: 'Get pending submissions',
+      description: 'Fetch community submissions awaiting research and review.',
+      inputSchema: GetPendingSubmissionsSchema,
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    async (params) => formatResponse(await getPendingSubmissionsTool(params))
   );
 
-  server.tool(
+  server.registerTool(
     'update_submission_status',
-    'Update a user submission status to approved or rejected.',
-    UpdateSubmissionStatusSchema.shape,
-    async (params) => {
-      const result = await updateSubmissionStatusTool(
-        params as z.infer<typeof UpdateSubmissionStatusSchema>
-      );
-      return formatResponse(result);
-    }
+    {
+      title: 'Resolve submission',
+      description:
+        'Mark a processed community submission approved or rejected so it is not processed twice.',
+      inputSchema: UpdateSubmissionStatusSchema,
+      annotations: { readOnlyHint: false, idempotentHint: true },
+    },
+    async (params) => formatResponse(await updateSubmissionStatusTool(params))
   );
 
   return server;
 }
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers':
-    'Content-Type, Authorization, x-api-key, mcp-protocol-version',
-  'Access-Control-Expose-Headers': 'mcp-session-id',
-};
+function forbidden(request: Request) {
+  return NextResponse.json(
+    {
+      jsonrpc: '2.0',
+      error: { code: -32000, message: 'Forbidden origin' },
+      id: null,
+    },
+    { status: 403, headers: mcpCorsHeaders(request) }
+  );
+}
 
-export async function OPTIONS(req: Request) {
-  console.log('[MCP OPTIONS] Received preflight request:', req.url);
+export async function OPTIONS(request: Request) {
+  if (!isAllowedMcpOrigin(request)) return forbidden(request);
   return new NextResponse(null, {
     status: 204,
-    headers: corsHeaders,
+    headers: mcpCorsHeaders(request),
   });
 }
 
-async function handle(req: Request) {
-  console.log(`[MCP ${req.method}] Request received:`, req.url);
-
-  // Step 1: Validate auth
-  const authPassed = validateMcpAuth(req);
-  console.log(`[MCP ${req.method}] Auth validation passed:`, authPassed);
-
-  if (!authPassed) {
-    console.log(`[MCP ${req.method}] Rejecting request - Unauthorized`);
+async function handle(request: Request) {
+  if (!isAllowedMcpOrigin(request)) return forbidden(request);
+  if (!(await validateMcpAuth(request))) {
+    const resourceMetadata = `${new URL(request.url).origin}/.well-known/oauth-protected-resource`;
     return NextResponse.json(
       { success: false, error: 'Unauthorized' },
       {
         status: 401,
-        headers: corsHeaders,
+        headers: {
+          ...mcpCorsHeaders(request),
+          'WWW-Authenticate': `Bearer resource_metadata="${resourceMetadata}", scope="${MCP_SCOPE}"`,
+        },
       }
     );
   }
 
-  // Step 2: Use the official Streamable HTTP Transport for JSON-RPC 2.0
-  console.log(
-    `[MCP ${req.method}] Initializing WebStandardStreamableHTTPServerTransport`
-  );
   const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined, // stateless mode for serverless/API routes
+    sessionIdGenerator: undefined,
   });
-
   try {
     const server = getMcpServer();
     await server.connect(transport);
-    console.log(
-      `[MCP ${req.method}] Server connected to transport, delegating request handling`
+    const response = await transport.handleRequest(request);
+    const headers = new Headers(response.headers);
+    Object.entries(mcpCorsHeaders(request)).forEach(([key, value]) =>
+      headers.set(key, value)
     );
-    const response = await transport.handleRequest(req);
-
-    // Add CORS headers to the transport response
-    const newHeaders = new Headers(response.headers);
-    Object.entries(corsHeaders).forEach(([key, value]) => {
-      newHeaders.set(key, value);
-    });
-
-    console.log(
-      `[MCP ${req.method}] Request processed successfully with status:`,
-      response.status
-    );
+    headers.set('MCP-Resource', canonicalMcpResource(request));
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
-      headers: newHeaders,
+      headers,
     });
   } catch (error) {
-    console.error(`[MCP ${req.method}] Error handling request:`, error);
+    console.error('MCP request failed', error);
     return NextResponse.json(
       { success: false, error: 'Internal Server Error' },
-      { status: 500, headers: corsHeaders }
+      { status: 500, headers: mcpCorsHeaders(request) }
     );
   }
 }
 
-export async function GET(req: Request) {
-  return handle(req);
+export async function GET(request: Request) {
+  return handle(request);
 }
 
-export async function POST(req: Request) {
-  return handle(req);
+export async function POST(request: Request) {
+  return handle(request);
 }

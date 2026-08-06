@@ -1,12 +1,34 @@
-import { eq, sql } from 'drizzle-orm';
+import { desc, eq, isNotNull, sql } from 'drizzle-orm';
 import { unstable_cache } from 'next/cache';
 import { db } from '@/db';
-import { listings, categories, listingCategories } from '@/db/schema';
+import {
+  alternatives,
+  categories,
+  listingAlternatives,
+  listingCategories,
+  listings,
+} from '@/db/schema';
 
 export type BrowseStats = {
   categories: { name: string; count: number }[];
   licenses: { name: string; count: number }[];
   stars: { name: string; count: number }[];
+  highlights: {
+    categories: { name: string; count: number }[];
+    licenses: { name: string; count: number }[];
+    alternatives: { name: string; slug: string; count: number }[];
+    mostStarred: RankedListing[];
+    mostVisited: RankedListing[];
+    trending: RankedListing[];
+    hasVisitData: boolean;
+    hasTrendData: boolean;
+  };
+};
+
+export type RankedListing = {
+  name: string;
+  slug: string;
+  count: number;
 };
 
 async function queryBrowseStats(): Promise<BrowseStats> {
@@ -23,7 +45,8 @@ async function queryBrowseStats(): Promise<BrowseStats> {
     )
     .innerJoin(listings, eq(listingCategories.listingId, listings.id))
     .where(eq(listings.status, 'published'))
-    .groupBy(categories.name);
+    .groupBy(categories.name)
+    .orderBy(desc(sql`count(*)`));
 
   // 2. Licenses
   const licenseCounts = await db
@@ -33,7 +56,8 @@ async function queryBrowseStats(): Promise<BrowseStats> {
     })
     .from(listings)
     .where(eq(listings.status, 'published'))
-    .groupBy(listings.license);
+    .groupBy(listings.license)
+    .orderBy(desc(sql`count(*)`));
 
   // 3. Stars (using case when for ranges)
   const starCountsData = await db
@@ -78,18 +102,99 @@ async function queryBrowseStats(): Promise<BrowseStats> {
     count,
   }));
 
+  const categoryStats = categoryCounts.map((category) => ({
+    name: category.name || 'Unknown',
+    count: category.count,
+  }));
+  const licenseStats = licenseCounts
+    .filter((license) => license.name)
+    .map((license) => ({ name: license.name!, count: license.count }));
+
+  const alternativeStats = await db
+    .select({
+      name: alternatives.name,
+      slug: alternatives.slug,
+      count: sql<number>`count(*)`.mapWith(Number),
+    })
+    .from(alternatives)
+    .innerJoin(
+      listingAlternatives,
+      eq(alternatives.id, listingAlternatives.alternativeId)
+    )
+    .innerJoin(listings, eq(listingAlternatives.listingId, listings.id))
+    .where(eq(listings.status, 'published'))
+    .groupBy(alternatives.id, alternatives.name, alternatives.slug)
+    .orderBy(desc(sql`count(*)`), alternatives.name)
+    .limit(5);
+
+  const [mostStarred, mostVisited, trending] = await Promise.all([
+    db
+      .select({
+        name: listings.name,
+        slug: listings.slug,
+        count: listings.starsCount,
+      })
+      .from(listings)
+      .where(
+        sql`${listings.status} = 'published' and ${isNotNull(listings.githubUrl)}`
+      )
+      .orderBy(desc(listings.starsCount), desc(listings.createdAt))
+      .limit(5),
+    db
+      .select({
+        name: listings.name,
+        slug: listings.slug,
+        count: listings.visitCount,
+      })
+      .from(listings)
+      .where(eq(listings.status, 'published'))
+      .orderBy(desc(listings.visitCount), desc(listings.createdAt))
+      .limit(5),
+    db
+      .select({
+        name: listings.name,
+        slug: listings.slug,
+        count:
+          sql<number>`${listings.starsCount} - ${listings.starsCountPrev}`.mapWith(
+            Number
+          ),
+      })
+      .from(listings)
+      .where(
+        sql`${listings.status} = 'published' and ${isNotNull(listings.githubUrl)}`
+      )
+      .orderBy(
+        desc(sql`${listings.starsCount} - ${listings.starsCountPrev}`),
+        desc(listings.starsCount)
+      )
+      .limit(5),
+  ]);
+
   const stats: BrowseStats = {
-    categories: categoryCounts
-      .map((c) => ({
-        name: c.name || 'Unknown',
-        count: c.count,
-      }))
-      .sort((a, b) => b.count - a.count),
-    licenses: licenseCounts
-      .filter((l) => l.name) // remove null licenses
-      .map((l) => ({ name: l.name!, count: l.count }))
-      .sort((a, b) => b.count - a.count), // sort by highest count
+    categories: categoryStats,
+    licenses: licenseStats,
     stars,
+    highlights: {
+      categories: categoryStats
+        .filter((category) => category.name !== 'Other')
+        .slice(0, 5),
+      licenses: licenseStats.slice(0, 5),
+      alternatives: alternativeStats,
+      mostStarred: mostStarred.map((listing) => ({
+        ...listing,
+        count: listing.count ?? 0,
+      })),
+      mostVisited: mostVisited.map((listing) => ({
+        ...listing,
+        count: listing.count ?? 0,
+      })),
+      trending: trending.map((listing) => ({
+        ...listing,
+        count: listing.count ?? 0,
+      })),
+      hasVisitData: mostVisited.some((listing) => (listing.count ?? 0) > 0),
+      hasTrendData: trending.some((listing) => (listing.count ?? 0) > 0),
+    },
   };
 
   return stats;
@@ -100,7 +205,7 @@ async function queryBrowseStats(): Promise<BrowseStats> {
 // on every search navigation.
 export const getBrowseStats = unstable_cache(
   queryBrowseStats,
-  ['browse-stats-v4'],
+  ['browse-stats-v6'],
   {
     revalidate: 3600,
     tags: ['browse-stats'],

@@ -1,4 +1,4 @@
-import { getListingById } from '@/lib/queries/listings';
+import { getAdminListingById } from '@/lib/queries/admin-listing-detail';
 import { notFound } from 'next/navigation';
 import { EditForm } from './edit-form';
 import Link from 'next/link';
@@ -13,7 +13,7 @@ export default async function AdminEditListingPage({
 }: {
   params: { id: string };
 }) {
-  const listing = await getListingById(params.id);
+  const listing = await getAdminListingById(params.id);
 
   if (!listing) {
     notFound();

@@ -114,7 +114,7 @@ export function DataTable<TData, TValue>({
                           'min-w-29',
                         compact && header.column.id === 'license' && 'min-w-22',
                         compact &&
-                          header.column.id === 'alternativeTo' &&
+                          header.column.id === 'alternatives' &&
                           'min-w-34',
                         compact &&
                           header.column.id === 'starsCount' &&

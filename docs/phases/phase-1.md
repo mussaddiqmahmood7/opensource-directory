@@ -33,6 +33,7 @@ DATABASE_URL=<your-direct-postgres-connection-string>
 ### Database Layer
 
 #### `db/schema.ts`
+
 - Drizzle schema with `listings` and `submissions` tables
 - Exact schema is in `docs/PROJECT-DESCRIPTION.md` §4
 - Use `pgTable` from `drizzle-orm/pg-core`
@@ -40,11 +41,13 @@ DATABASE_URL=<your-direct-postgres-connection-string>
 - `listings.status` defaults to `'draft'`
 
 #### `db/index.ts`
+
 - Create Drizzle client using `postgres` driver
 - Connect via `DATABASE_URL` env var
 - Export `db` instance for use across the app
 
 #### `drizzle.config.ts`
+
 - Point to `db/schema.ts`
 - Use `DATABASE_URL` for connection
 - Dialect: `postgresql`
@@ -52,17 +55,20 @@ DATABASE_URL=<your-direct-postgres-connection-string>
 ### Supabase Clients
 
 #### `lib/supabase/server.ts`
+
 - Server-side Supabase client using `SUPABASE_SERVICE_ROLE_KEY`
 - For admin operations and server components
 - Uses `createClient` from `@supabase/supabase-js`
 
 #### `lib/supabase/client.ts`
+
 - Browser-side Supabase client using `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - For client components that need auth state
 
 ### Theme System
 
 #### `app/globals.css` (REPLACE existing)
+
 - Keep Tailwind v4 imports (`@import "tailwindcss"`, `@import "tw-animate-css"`, `@import "shadcn/tailwind.css"`)
 - Keep the `@theme inline` block and `@custom-variant dark` from current file
 - Add 4 theme variable sets using `[data-theme="..."]` selectors:
@@ -75,6 +81,7 @@ DATABASE_URL=<your-direct-postgres-connection-string>
 - Map theme variables to Shadcn CSS variable names (--background, --foreground, --primary, etc.)
 
 #### `app/layout.tsx` (UPDATE existing)
+
 - Change font from Geist to Inter (via `next/font/google`)
 - Add `data-theme="cyberpunk-slate"` and `data-font-size="default"` to `<html>`
 - Update site metadata: title "TiloBox", description about the platform
@@ -83,6 +90,7 @@ DATABASE_URL=<your-direct-postgres-connection-string>
 ### Core Components
 
 #### `components/accessibility-toolbar.tsx`
+
 - `'use client'` component
 - Two `<select>` inputs: theme picker + font size picker
 - On mount: read `localStorage` → set `data-theme` and `data-font-size` on `<html>`
@@ -91,28 +99,32 @@ DATABASE_URL=<your-direct-postgres-connection-string>
 - Font size options: `small`, `default`, `large`, `xl`
 
 #### `components/tool-logo.tsx`
+
 - Takes `name: string` and `imageUrl: string | null`
 - If `imageUrl` exists → render `<Image>` with `onError` fallback
 - Fallback: styled div with first letter of `name` (monogram)
 - Use `next/image` with proper `width`/`height`
 
 #### `components/layout/header.tsx`
+
 - Site logo "TiloBox" linking to `/`
 - Nav links: Browse, Submit a Tool
 - `AccessibilityToolbar` integrated
 - Responsive (hamburger on mobile)
 
 #### `components/layout/footer.tsx`
+
 - Simple footer with copyright, links to GitHub repo
 - "Built with ❤️" etc.
 
 ### Tool Detail Page
 
 #### `app/tools/[slug]/page.tsx`
+
 - Server component — fetches listing by slug from DB via Drizzle
 - If not found or `status !== 'published'` → `notFound()`
 - Renders all sections from PROJECT-DESCRIPTION §16:
-  1. Header (ToolLogo, name, tagline, category badge, alternativeTo pill)
+  1. Header (ToolLogo, name, tagline, category badge, linked alternative pills)
   2. Action links (GitHub, website) — outbound click tracked
   3. Meta row (license, stars, last commit, tags)
   4. Quick Summary
@@ -125,6 +137,7 @@ DATABASE_URL=<your-direct-postgres-connection-string>
 ### Config Updates
 
 #### `next.config.ts` (UPDATE)
+
 - Add `images.remotePatterns` for:
   - `opengraph.githubassets.com`
   - `www.google.com`

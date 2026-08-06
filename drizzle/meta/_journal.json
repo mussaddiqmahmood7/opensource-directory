@@ -15,6 +15,20 @@
       "when": 1785769811652,
       "tag": "0001_add_contact_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1785999889440,
+      "tag": "0002_relational_taxonomy_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1786001937706,
+      "tag": "0003_normalized-alternatives",
+      "breakpoints": true
     }
   ]
 }

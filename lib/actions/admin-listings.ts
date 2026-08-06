@@ -1,10 +1,23 @@
 'use server';
 
 import { db } from '@/db';
-import { listings, tags, listingTags } from '@/db/schema';
+import {
+  alternatives,
+  categories,
+  listingAlternatives,
+  listingCategories,
+  listings,
+  listingTags,
+  tags,
+} from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { createClient } from '@/lib/supabase/server';
-import { formatTaxonomyName } from '@/lib/taxonomy';
+import {
+  CATEGORY_DISPLAY_NAMES,
+  categoryDisplayName,
+  categorySlug,
+  formatTaxonomyName,
+} from '@/lib/taxonomy';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 async function verifySession() {
@@ -58,14 +71,33 @@ type UpdateListingData = {
   isFeatured?: boolean | null;
   status?: 'draft' | 'published';
   tags?: string[] | null;
-  alternativeTo?: string | null;
+  categories?: string[] | null;
+  alternatives?: string[] | null;
   imageUrl?: string | null;
 };
 
 export async function updateListing(id: string, data: UpdateListingData) {
   await verifySession();
 
-  const { tags: tagNames, ...updateData } = data;
+  const {
+    tags: tagNames,
+    categories: categoryNames,
+    alternatives: alternativeNames,
+    ...updateData
+  } = data;
+
+  if (categoryNames && categoryNames.length === 0) {
+    throw new Error('At least one functional category is required.');
+  }
+  if (
+    categoryNames &&
+    (categoryNames.length > 3 ||
+      categoryNames.some(
+        (name) => !CATEGORY_DISPLAY_NAMES.includes(name.trim())
+      ))
+  ) {
+    throw new Error('Choose one to three categories from the controlled list.');
+  }
 
   await db.transaction(async (tx) => {
     // 1. Update listing core fields
@@ -110,6 +142,76 @@ export async function updateListing(id: string, data: UpdateListingData) {
               tagId: tagRecord.id,
             });
           }
+        }
+      }
+    }
+
+    if (categoryNames !== undefined && categoryNames !== null) {
+      await tx
+        .delete(listingCategories)
+        .where(eq(listingCategories.listingId, id));
+
+      for (const categoryName of [...new Set(categoryNames)]) {
+        const slug = categorySlug(categoryName);
+        let category = await tx.query.categories.findFirst({
+          where: eq(categories.slug, slug),
+        });
+        if (!category) {
+          const [created] = await tx
+            .insert(categories)
+            .values({ name: categoryDisplayName(categoryName), slug })
+            .onConflictDoNothing({ target: categories.slug })
+            .returning();
+          category =
+            created ??
+            (await tx.query.categories.findFirst({
+              where: eq(categories.slug, slug),
+            }));
+        }
+        if (category) {
+          await tx
+            .insert(listingCategories)
+            .values({ listingId: id, categoryId: category.id })
+            .onConflictDoNothing();
+        }
+      }
+    }
+
+    if (alternativeNames !== undefined && alternativeNames !== null) {
+      if (alternativeNames.length > 3) {
+        throw new Error('Choose no more than three alternative targets.');
+      }
+      await tx
+        .delete(listingAlternatives)
+        .where(eq(listingAlternatives.listingId, id));
+
+      for (const alternativeName of [...new Set(alternativeNames)]) {
+        const slug = alternativeName
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/(^-|-$)/g, '');
+        if (!slug) continue;
+        let alternative = await tx.query.alternatives.findFirst({
+          where: eq(alternatives.slug, slug),
+        });
+        if (!alternative) {
+          const [created] = await tx
+            .insert(alternatives)
+            .values({ name: formatTaxonomyName(alternativeName), slug })
+            .onConflictDoNothing({ target: alternatives.slug })
+            .returning();
+          alternative =
+            created ??
+            (await tx.query.alternatives.findFirst({
+              where: eq(alternatives.slug, slug),
+            }));
+        }
+        if (alternative) {
+          await tx
+            .insert(listingAlternatives)
+            .values({ listingId: id, alternativeId: alternative.id })
+            .onConflictDoNothing();
         }
       }
     }

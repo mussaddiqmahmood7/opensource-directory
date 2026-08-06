@@ -4,13 +4,14 @@ TiloBox is an open-source software directory and digital discovery platform. It 
 
 ## Core Features
 
-- **Blazing Fast Performance**: Built on Next.js 14 (App Router) and Tailwind CSS with server-side rendering and static optimization.
-- **MCP Server Capabilities**: TiloBox acts as a Model Context Protocol (MCP) server. External AI agents can connect and autonomously add, edit, and curate directory listings via exposed tools.
+- **Blazing Fast Performance**: Built on Next.js 16 (App Router) and Tailwind CSS with server-side rendering and static optimization.
+- **MCP Server Capabilities**: External AI agents can research and create reviewable draft listings through seven typed tools. Tutorial and use-case quality is validated before a write is accepted.
 - **Standard OAuth 2.0 Integration**: Supports seamless connection with platforms like Google Gemini via standard OAuth 2.0 discovery and token exchange flows.
 - **Custom Admin Dashboard**: Fully featured protected dashboard for human review, curation, and publishing of submitted tools.
 - **Programmatic SEO (pSEO)**: Auto-generated dynamic landing pages, open graph images, canonical URLs, and structured JSON-LD data for every tool.
 - **Zero Upload Architecture**: Completely stateless image handling by constructing URLs dynamically from GitHub OpenGraph endpoints and favicon APIs.
-- **Redis Caching**: Highly optimized click tracking and trending algorithms buffered through Upstash Redis to eliminate database bottlenecking.
+- **Directory Rankings**: Separate top-five groups for functional categories, licenses, alternative targets, repository stars, deduplicated visits, and real star-delta trends.
+- **Redis Caching**: Daily deduplicated visit tracking and OAuth credentials are buffered through Upstash Redis.
 - **Public Submissions**: Built-in public submission flow protected by Cloudflare Turnstile bot protection.
 
 ## Technology Stack
@@ -38,7 +39,7 @@ TiloBox is an open-source software directory and digital discovery platform. It 
 3. Initialize the database schema:
 
    ```bash
-   pnpm dlx drizzle-kit push
+   pnpm db:migrate
    ```
 
 4. Run the development server:
@@ -53,8 +54,8 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 TiloBox is designed to accept tool calls from external AI agents via the MCP protocol.
 
 1. Find the MCP Server endpoint at `/api/mcp`
-2. Authenticate using standard OAuth 2.0 Authorization Code flow.
-3. Call tools such as `insert_tilobox_listing`, `search_tilobox`, and `update_stars_and_commit`.
+2. Authenticate with a bearer service secret or the OAuth Authorization Code flow with S256 PKCE.
+3. Check for duplicates, research official sources, and call `insert_tilobox_listing` with one complete Markdown tutorial. Inserts always remain drafts until admin review.
 
 For detailed architecture constraints and setup, refer to `docs/PROJECT-DESCRIPTION.md`.
 

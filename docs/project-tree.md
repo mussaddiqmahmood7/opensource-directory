@@ -16,8 +16,8 @@ _(Note: AI will add paths to this map as files are created)._
 
 ### 📂 app/api/
 
-- `app/api/mcp/route.ts` — MCP Server endpoint (GET manifest, POST handler)
-- `app/api/v1/track-click/route.ts` — Redis click tracking endpoint
+- `app/api/mcp/route.ts` — Authenticated Streamable HTTP MCP endpoint and tool registry
+- `app/api/v1/track-click/route.ts` — Daily browser-deduplicated Redis visit tracking endpoint
 - `app/api/v1/contact/route.ts` — Validated and rate-limited public contact endpoint
 
 ### 📂 app/admin/
@@ -61,6 +61,7 @@ _(Note: AI will add paths to this map as files are created)._
 - `components/tool-card.tsx` — Reusable premium card for tools
 - `components/tool-detail-content.tsx` — Responsive visual content for tool landing pages
 - `components/tutorial-content.tsx` — Guided markdown learning UI with VS Code-style copyable code blocks and compact media
+- `components/visit-tracker.tsx` — Client trigger for deduplicated tool-detail visits
 - `components/search-bar.tsx` — Search input component
 - `components/search-experience-provider.tsx` — Cross-route search draft and focus handoff state
 - `components/listing-columns.tsx` — Data table column definitions for listings
@@ -78,7 +79,7 @@ _(Note: AI will add paths to this map as files are created)._
 - `components/sections/hero-section.tsx` — Homepage hero with search
 - `components/sections/trending-section.tsx` — Top trending tools
 - `components/sections/most-visited-section.tsx` — Most visited tools
-- `components/sections/categories-section.tsx` — Category tiles
+- `components/sections/categories-section.tsx` — Top-five category, license, alternative, star, visit, and trend directory groups
 - `components/sections/featured-section.tsx` — Featured tools
 - `components/sections/recent-section.tsx` — Recently added tools
 - `components/sections/top-visited-table-section.tsx` — Table view of top visited tools
@@ -98,7 +99,8 @@ _(Note: AI will add paths to this map as files are created)._
 
 ## 📂 db/
 
-- `db/schema.ts` — Drizzle ORM schema (listings, submissions, and contact messages)
+- `db/schema.ts` — Relational Drizzle schema for listings, taxonomy, alternatives, and authors
+- `db/community-schema.ts` — Submission and contact-message Drizzle tables
 - `db/index.ts` — Drizzle client (postgres driver via DATABASE_URL)
 
 ## 📂 drizzle/
@@ -106,20 +108,21 @@ _(Note: AI will add paths to this map as files are created)._
 - `drizzle/0000_lethal_hemingway.sql` — Initial database schema migration
 - `drizzle/0001_add_contact_messages.sql` — Contact messages table, constraints, index, RLS, and privileges
 - `drizzle/meta/0001_snapshot.json` — Drizzle schema snapshot for the contact migration
-
-## 📂 scripts/
-
-- `scripts/sync-github-metrics.mjs` — Rate-limit-aware external GitHub metrics worker
-
-## 📂 .github/workflows/
-
-- `.github/workflows/sync-github-metrics.yml` — Daily and manually triggered metrics synchronization
+- `drizzle/0002_relational_taxonomy_indexes.sql` — Idempotent taxonomy migration, functional remap, indexes, constraints, grants, and RLS
+- `drizzle/meta/0002_snapshot.json` — Relational taxonomy schema snapshot
+- `drizzle/0003_normalized-alternatives.sql` — Alternative target normalization, migration, RLS, and indexes
+- `drizzle/meta/0003_snapshot.json` — Normalized alternatives schema snapshot
 
 ## 📂 lib/
 
 - `lib/utils.ts` — Shadcn utility (cn function)
 - `lib/redis.ts` — Upstash Redis client
 - `lib/taxonomy.ts` — Human-readable category and tag name normalization
+- `lib/queries/listings.ts` — Stable listing-query export surface and core retrieval
+- `lib/queries/listing-query-shared.ts` — Shared relational projections and result formatting
+- `lib/queries/listing-search.ts` — Published directory text search
+- `lib/queries/listing-table.ts` — Browse/admin table filters, sorting, and pagination
+- `lib/queries/listing-taxonomy.ts` — Category and alternative collection queries
 
 ### 📂 lib/actions/
 
@@ -128,15 +131,19 @@ _(Note: AI will add paths to this map as files are created)._
 ### 📂 lib/mcp/
 
 - `lib/mcp/schemas.ts` — Zod schemas for MCP validation
-- `lib/mcp/auth.ts` — MCP Bearer token validation
-- `lib/mcp/handlers.ts` — MCP tool execution logic
-- `lib/mcp/github-metrics.ts` — Paginated GitHub sync targets and atomic bulk metric updates
+- `lib/mcp/auth.ts` — Service/OAuth bearer validation, canonical resources, scopes, origins, and CORS
+- `lib/mcp/handlers.ts` — Stable MCP handler export surface
+- `lib/mcp/listing-read-handlers.ts` — Listing search, URL checks, and single metric updates
+- `lib/mcp/listing-write-handlers.ts` — Transactional researched draft insertion and content updates
+- `lib/mcp/submission-handlers.ts` — Pending-submission reads and status updates
+- `lib/mcp/taxonomy-records.ts` — Transactional MCP author/category/tag relationship helpers
 
 ### 📂 lib/queries/
 
 - `lib/queries/listings.ts` — Drizzle queries for fetching listings
 - `lib/queries/trending.ts` — Drizzle queries for trending and most visited
 - `lib/queries/stats.ts` — Cached category, license, and popularity counts
+- `lib/queries/admin-listing-detail.ts` — Full relational listing detail for admin editing
 
 ### 📂 lib/supabase/
 

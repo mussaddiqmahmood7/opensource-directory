@@ -9,6 +9,7 @@
     "lint": "eslint",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
+    "db:migrate": "drizzle-kit migrate",
     "prepare": "husky"
   },
   "lint-staged": {

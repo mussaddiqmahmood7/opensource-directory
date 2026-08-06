@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation';
 import { updateListing } from '@/lib/actions/admin-listings';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import type { ListingData } from '@/lib/queries/listings';
+import type { AdminListingDetail } from '@/lib/queries/admin-listing-detail';
+import { CATEGORY_DISPLAY_NAMES } from '@/lib/taxonomy';
 
-export function EditForm({ listing }: { listing: ListingData }) {
+export function EditForm({ listing }: { listing: AdminListingDetail }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -17,7 +18,8 @@ export function EditForm({ listing }: { listing: ListingData }) {
     isFeatured: listing.isFeatured || false,
     status: listing.status,
     tags: listing.tags ? listing.tags.map((t) => t.name).join(', ') : '',
-    alternativeTo: listing.alternativeTo || '',
+    categories: listing.categories,
+    alternatives: listing.alternatives.join(', '),
     imageUrl: listing.imageUrl || '',
   });
 
@@ -48,7 +50,13 @@ export function EditForm({ listing }: { listing: ListingData }) {
               .map((t: string) => t.trim())
               .filter(Boolean)
           : [],
-        alternativeTo: formData.alternativeTo || null,
+        categories: formData.categories,
+        alternatives: formData.alternatives
+          ? formData.alternatives
+              .split(',')
+              .map((alternative) => alternative.trim())
+              .filter(Boolean)
+          : [],
         imageUrl: formData.imageUrl || null,
       };
 
@@ -138,6 +146,41 @@ export function EditForm({ listing }: { listing: ListingData }) {
             />
           </div>
 
+          <fieldset>
+            <legend className="mb-2 block text-sm font-medium text-[var(--text-secondary)]">
+              Functional Categories (choose 1–3)
+            </legend>
+            <div className="grid grid-cols-2 gap-2 rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] p-3">
+              {CATEGORY_DISPLAY_NAMES.map((category) => {
+                const checked = formData.categories.includes(category);
+                return (
+                  <label
+                    key={category}
+                    className="flex items-center gap-2 text-sm text-[var(--text-secondary)]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={!checked && formData.categories.length >= 3}
+                      onChange={() =>
+                        setFormData((previous) => ({
+                          ...previous,
+                          categories: checked
+                            ? previous.categories.filter(
+                                (value) => value !== category
+                              )
+                            : [...previous.categories, category],
+                        }))
+                      }
+                      className="h-4 w-4 rounded border-[var(--border-primary)]"
+                    />
+                    {category}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
           <div>
             <label className="mb-2 block text-sm font-medium text-[var(--text-secondary)]">
               Tags (Comma separated)
@@ -166,12 +209,12 @@ export function EditForm({ listing }: { listing: ListingData }) {
 
           <div>
             <label className="mb-2 block text-sm font-medium text-[var(--text-secondary)]">
-              Alternative To
+              Alternatives To (up to 3, comma separated)
             </label>
             <input
               type="text"
-              name="alternativeTo"
-              value={formData.alternativeTo}
+              name="alternatives"
+              value={formData.alternatives}
               onChange={handleChange}
               className="w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] p-2 text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             />

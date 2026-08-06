@@ -5,12 +5,12 @@ import {
   boolean,
   integer,
   uuid,
-  bigint,
   check,
   index,
   primaryKey,
 } from 'drizzle-orm/pg-core';
 import { sql, relations } from 'drizzle-orm';
+export { contactMessages, submissions } from './community-schema';
 
 // ──────────────────────────────────────────────
 // Core listings table
@@ -30,7 +30,6 @@ export const listings = pgTable(
 
     // Categorization
     license: text('license').default('MIT'),
-    alternativeTo: text('alternative_to'), // e.g. 'Figma', 'Notion', 'Slack'
 
     // GitHub signals
     starsCount: integer('stars_count').default(0),
@@ -47,7 +46,7 @@ export const listings = pgTable(
 
     // Content
     quickSummary: text('quick_summary'), // 1–2 sentences — safe field for agent output
-    tutorialMarkdown: text('tutorial_markdown'), // human-curated only, optional
+    tutorialMarkdown: text('tutorial_markdown'), // single Markdown guide: setup, tutorial, and use cases
 
     // Workflow
     isFeatured: boolean('is_featured').default(false),
@@ -86,86 +85,18 @@ export const listings = pgTable(
         'listings_source_check',
         sql`${table.source} in ('admin', 'mcp', 'public')`
       ),
+      authorIdx: index('listings_author_id_idx').on(table.authorId),
+      publishedCreatedIdx: index('listings_published_created_at_idx')
+        .on(table.createdAt)
+        .where(sql`${table.status} = 'published'`),
+      publishedStarsIdx: index('listings_published_stars_idx')
+        .on(table.starsCount)
+        .where(sql`${table.status} = 'published'`),
+      publishedVisitsIdx: index('listings_published_visits_idx')
+        .on(table.visitCount)
+        .where(sql`${table.status} = 'published'`),
     };
   }
-);
-
-// ──────────────────────────────────────────────
-// User-submitted tools
-// ──────────────────────────────────────────────
-export const submissions = pgTable(
-  'submissions',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    name: text('name').notNull(),
-    githubUrl: text('github_url'),
-    sourceUrl: text('source_url').notNull().unique(),
-    logoUrl: text('logo_url'),
-    websiteUrl: text('website_url'),
-    submittedBy: text('submitted_by'), // email, optional
-    note: text('note'),
-    status: text('status', { enum: ['pending', 'approved', 'rejected'] })
-      .default('pending')
-      .notNull(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      statusCheck: check(
-        'submissions_status_check',
-        sql`${table.status} in ('pending', 'approved', 'rejected')`
-      ),
-    };
-  }
-);
-
-// ──────────────────────────────────────────────
-// Public contact messages
-// ──────────────────────────────────────────────
-export const contactMessages = pgTable(
-  'contact_messages',
-  {
-    id: bigint('id', { mode: 'number' })
-      .primaryKey()
-      .generatedAlwaysAsIdentity(),
-    name: text('name').notNull(),
-    email: text('email').notNull(),
-    subject: text('subject', {
-      enum: ['listing-correction', 'product-feedback', 'partnership', 'other'],
-    }).notNull(),
-    message: text('message').notNull(),
-    status: text('status', { enum: ['unread', 'read', 'archived'] })
-      .default('unread')
-      .notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [
-    check(
-      'contact_messages_name_length_check',
-      sql`char_length(${table.name}) between 2 and 80`
-    ),
-    check(
-      'contact_messages_email_length_check',
-      sql`char_length(${table.email}) between 3 and 254`
-    ),
-    check(
-      'contact_messages_message_length_check',
-      sql`char_length(${table.message}) between 10 and 2000`
-    ),
-    check(
-      'contact_messages_subject_check',
-      sql`${table.subject} in ('listing-correction', 'product-feedback', 'partnership', 'other')`
-    ),
-    check(
-      'contact_messages_status_check',
-      sql`${table.status} in ('unread', 'read', 'archived')`
-    ),
-    index('contact_messages_unread_created_at_idx')
-      .on(table.createdAt)
-      .where(sql`${table.status} = 'unread'`),
-  ]
 );
 
 // ──────────────────────────────────────────────
@@ -182,6 +113,13 @@ export const categories = pgTable('categories', {
 // Tags
 // ──────────────────────────────────────────────
 export const tags = pgTable('tags', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull().unique(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const alternatives = pgTable('alternatives', {
   id: uuid('id').defaultRandom().primaryKey(),
   name: text('name').notNull(),
   slug: text('slug').notNull().unique(),
@@ -214,6 +152,9 @@ export const listingCategories = pgTable(
   (table) => {
     return {
       pk: primaryKey({ columns: [table.listingId, table.categoryId] }),
+      categoryIdx: index('listing_categories_category_id_idx').on(
+        table.categoryId
+      ),
     };
   }
 );
@@ -231,8 +172,27 @@ export const listingTags = pgTable(
   (table) => {
     return {
       pk: primaryKey({ columns: [table.listingId, table.tagId] }),
+      tagIdx: index('listing_tags_tag_id_idx').on(table.tagId),
     };
   }
+);
+
+export const listingAlternatives = pgTable(
+  'listing_alternatives',
+  {
+    listingId: uuid('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
+    alternativeId: uuid('alternative_id')
+      .notNull()
+      .references(() => alternatives.id, { onDelete: 'cascade' }),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.listingId, table.alternativeId] }),
+    alternativeIdx: index('listing_alternatives_alternative_id_idx').on(
+      table.alternativeId
+    ),
+  })
 );
 
 // ──────────────────────────────────────────────
@@ -245,6 +205,7 @@ export const listingsRelations = relations(listings, ({ one, many }) => ({
   }),
   listingCategories: many(listingCategories),
   listingTags: many(listingTags),
+  listingAlternatives: many(listingAlternatives),
 }));
 
 export const categoriesRelations = relations(categories, ({ many }) => ({
@@ -253,6 +214,10 @@ export const categoriesRelations = relations(categories, ({ many }) => ({
 
 export const tagsRelations = relations(tags, ({ many }) => ({
   listingTags: many(listingTags),
+}));
+
+export const alternativesRelations = relations(alternatives, ({ many }) => ({
+  listingAlternatives: many(listingAlternatives),
 }));
 
 export const authorsRelations = relations(authors, ({ many }) => ({
@@ -283,3 +248,17 @@ export const listingTagsRelations = relations(listingTags, ({ one }) => ({
     references: [tags.id],
   }),
 }));
+
+export const listingAlternativesRelations = relations(
+  listingAlternatives,
+  ({ one }) => ({
+    listing: one(listings, {
+      fields: [listingAlternatives.listingId],
+      references: [listings.id],
+    }),
+    alternative: one(alternatives, {
+      fields: [listingAlternatives.alternativeId],
+      references: [alternatives.id],
+    }),
+  })
+);

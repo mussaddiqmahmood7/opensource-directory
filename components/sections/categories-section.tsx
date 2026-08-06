@@ -1,133 +1,172 @@
 import Link from 'next/link';
-import { getBrowseStats } from '@/lib/queries/stats';
-import { Container } from '@/components/ui/container';
 import {
-  Code,
-  Cloud,
-  Cpu,
-  Scale,
-  Star,
-  FolderOpen,
+  BarChart3,
   ChevronRight,
+  FolderOpen,
+  Replace,
+  Scale,
+  Sparkles,
+  Star,
 } from 'lucide-react';
+import { getBrowseStats, RankedListing } from '@/lib/queries/stats';
+import { Container } from '@/components/ui/container';
 
-function getCategoryIcon(name: string, className?: string) {
-  const n = name.toLowerCase();
-  if (n.includes('open source')) return <Code className={className} />;
-  if (n.includes('saas')) return <Cloud className={className} />;
-  if (n.includes('ai')) return <Cpu className={className} />;
-  return <FolderOpen className={className} />;
+type DirectoryItem = {
+  href: string;
+  title: string;
+  count: number;
+};
+
+function formatCount(value: number) {
+  return value >= 1000
+    ? `${(value / 1000).toFixed(1).replace(/\.0$/, '')}k`
+    : value.toLocaleString();
+}
+
+function DirectoryGroup({
+  title,
+  icon,
+  items,
+  emptyMessage,
+  note,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  items: DirectoryItem[];
+  emptyMessage?: string;
+  note?: string;
+}) {
+  return (
+    <div className="border-border bg-card rounded-xl border p-4 sm:p-5">
+      <div className="mb-4 flex items-center gap-2.5">
+        <span className="bg-primary/10 text-primary rounded-lg p-2">
+          {icon}
+        </span>
+        <h3 className="text-lg font-bold">{title}</h3>
+      </div>
+      {note && (
+        <p className="bg-muted text-muted-foreground mb-3 rounded-lg px-3 py-2 text-xs leading-5">
+          {note}
+        </p>
+      )}
+      {items.length > 0 ? (
+        <div className="divide-border divide-y">
+          {items.slice(0, 5).map((item) => (
+            <Link
+              key={`${item.href}-${item.title}`}
+              href={item.href}
+              className="group hover:text-primary flex min-h-11 items-center gap-3 py-2 text-sm font-semibold transition-colors"
+            >
+              <span className="min-w-0 flex-1 truncate">{item.title}</span>
+              <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs">
+                {formatCount(item.count)}
+              </span>
+              <ChevronRight className="text-muted-foreground h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <p className="text-muted-foreground py-4 text-sm leading-6">
+          {emptyMessage}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function rankedItems(listings: RankedListing[]): DirectoryItem[] {
+  return listings.map((listing) => ({
+    href: `/tools/${listing.slug}`,
+    title: listing.name,
+    count: listing.count,
+  }));
 }
 
 export async function CategoriesSection() {
-  const stats = await getBrowseStats();
+  const { highlights } = await getBrowseStats();
 
-  const CardWrapper = ({
-    href,
-    icon,
-    title,
-    count,
-  }: {
-    href: string;
-    icon: React.ReactNode;
-    title: string;
-    count: number;
-  }) => (
-    <Link
-      href={href}
-      className="group border-border bg-card hover:border-primary/50 relative flex w-full items-center justify-between overflow-hidden rounded-xl border p-4 transition-all duration-300 hover:shadow-md"
-    >
-      <div className="absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/5 to-transparent transition-transform duration-500 group-hover:translate-x-full dark:via-white/10" />
-      <div className="flex items-center gap-3">
-        <div className="text-muted-foreground group-hover:text-primary transition-colors">
-          {icon}
-        </div>
-        <span className="font-medium">{title}</span>
-      </div>
-      <div className="flex items-center gap-3">
-        <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-xs font-semibold">
-          {count}
-        </span>
-        <ChevronRight className="text-muted-foreground group-hover:text-primary h-4 w-4 transition-transform group-hover:translate-x-1" />
-      </div>
-    </Link>
-  );
+  const categories = highlights.categories.map((category) => ({
+    href: `/browse?categories=${encodeURIComponent(category.name)}`,
+    title: category.name,
+    count: category.count,
+  }));
+  const licenses = highlights.licenses.map((license) => ({
+    href: `/browse?licenses=${encodeURIComponent(license.name)}`,
+    title: license.name,
+    count: license.count,
+  }));
+  const alternatives = highlights.alternatives.map((alternative) => ({
+    href: `/alternative/${alternative.slug}`,
+    title: alternative.name,
+    count: alternative.count,
+  }));
 
   return (
     <section className="section-base border-border border-b">
       <Container className="py-16 sm:py-20">
-        <div className="mb-12 flex flex-col items-center justify-center text-center">
+        <div className="mb-10 text-center">
           <h2 className="text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl">
             Browse Directory
           </h2>
-          <p className="text-muted-foreground mt-4 max-w-2xl text-lg">
-            Discover tools by category, license type, or popularity.
+          <p className="text-muted-foreground mx-auto mt-4 max-w-2xl text-lg">
+            Discover tools by purpose, license, repository popularity, and real
+            community interest.
           </p>
         </div>
 
-        <div className="flex flex-col gap-12">
-          {/* Categories Section */}
-          <div className="flex flex-col gap-6">
-            <div className="flex items-center gap-3">
-              <div className="bg-primary/10 rounded-lg p-2.5">
-                <FolderOpen className="text-primary h-6 w-6" />
-              </div>
-              <h3 className="text-2xl font-bold">Categories</h3>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-              {stats.categories.map((cat) => (
-                <CardWrapper
-                  key={cat.name}
-                  href={`/browse?categories=${encodeURIComponent(cat.name)}`}
-                  icon={getCategoryIcon(cat.name, 'h-5 w-5')}
-                  title={cat.name}
-                  count={cat.count}
-                />
-              ))}
-            </div>
-          </div>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <DirectoryGroup
+            title="Top categories"
+            icon={<FolderOpen className="h-5 w-5" />}
+            items={categories}
+          />
+          <DirectoryGroup
+            title="Top licenses"
+            icon={<Scale className="h-5 w-5" />}
+            items={licenses}
+          />
+          <DirectoryGroup
+            title="Popular alternatives"
+            icon={<Replace className="h-5 w-5" />}
+            items={alternatives}
+            emptyMessage="Alternative collections will appear as listings are classified."
+          />
+          <DirectoryGroup
+            title="Most starred repositories"
+            icon={<Star className="h-5 w-5" />}
+            items={rankedItems(highlights.mostStarred)}
+          />
+          <DirectoryGroup
+            title="Most visited tools"
+            icon={<BarChart3 className="h-5 w-5" />}
+            items={rankedItems(highlights.mostVisited)}
+            note={
+              highlights.hasVisitData
+                ? undefined
+                : 'Visit tracking is active. Values remain at zero until the first verified visit-stat sync.'
+            }
+            emptyMessage="No published tools are available yet."
+          />
+          <DirectoryGroup
+            title="Trending repositories"
+            icon={<Sparkles className="h-5 w-5" />}
+            items={rankedItems(highlights.trending)}
+            note={
+              highlights.hasTrendData
+                ? undefined
+                : 'Showing the current repository set while a second GitHub snapshot establishes real star growth.'
+            }
+            emptyMessage="No GitHub repositories are available yet."
+          />
+        </div>
 
-          {/* Licenses Section */}
-          <div className="flex flex-col gap-6">
-            <div className="flex items-center gap-3">
-              <div className="bg-primary/10 rounded-lg p-2.5">
-                <Scale className="text-primary h-6 w-6" />
-              </div>
-              <h3 className="text-2xl font-bold">Licenses</h3>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-              {stats.licenses.map((lic) => (
-                <CardWrapper
-                  key={lic.name}
-                  href={`/browse?licenses=${encodeURIComponent(lic.name)}`}
-                  icon={<Scale className="h-5 w-5" />}
-                  title={lic.name}
-                  count={lic.count}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* Stars Section */}
-          <div className="flex flex-col gap-6">
-            <div className="flex items-center gap-3">
-              <div className="bg-primary/10 rounded-lg p-2.5">
-                <Star className="text-primary h-6 w-6" />
-              </div>
-              <h3 className="text-2xl font-bold">Popularity</h3>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-              {stats.stars.map((star) => (
-                <CardWrapper
-                  key={star.name}
-                  href={`/browse?stars=${encodeURIComponent(star.name)}`}
-                  icon={<Star className="h-5 w-5" />}
-                  title={star.name}
-                  count={star.count}
-                />
-              ))}
-            </div>
-          </div>
+        <div className="mt-8 text-center">
+          <Link
+            href="/browse"
+            className="text-primary hover:bg-primary/10 inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-bold transition-colors"
+          >
+            View the full directory <ChevronRight className="h-4 w-4" />
+          </Link>
         </div>
       </Container>
     </section>

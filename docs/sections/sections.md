@@ -14,15 +14,15 @@
 - **Purpose:** Displays the most visited listings in the preferred information-dense table format.
 - **Uses:** `lib/queries/listings.ts`, `components/listing-columns.tsx`, `components/ui/container.tsx`
 - **Used By:** `app/page.tsx`
-- **Notes:** Adds a mobile horizontal-scroll hint and keeps table behavior unchanged.
+- **Notes:** Shows at most five tools and remains visible with an honest collection-state message while verified visit totals are zero.
 
 ### CategoriesSection
 
 - **Path:** `components/sections/categories-section.tsx`
-- **Purpose:** Exposes directory filters for categories, licenses, and popularity with live counts.
+- **Purpose:** Shows separate top-five groups for functional categories, licenses, alternative targets, starred repositories, verified visits, and star trends.
 - **Uses:** `lib/queries/stats.ts`, `components/ui/container.tsx`, `next/link`, `lucide-react`
 - **Used By:** `app/page.tsx`
-- **Notes:** Links directly into multi-select browse query parameters.
+- **Notes:** Alternative entries link to collection pages; visit/trend groups retain real listings with zero values and explicit readiness notes until signals mature.
 
 ### FeaturedSection
 

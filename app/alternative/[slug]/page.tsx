@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ToolCard } from '@/components/tool-card';
 import {
   getDistinctAlternatives,
+  getAlternativeBySlug,
   getListingsByAlternative,
 } from '@/lib/queries/listings';
 import { Container } from '@/components/ui/container';
@@ -10,17 +11,10 @@ import { Container } from '@/components/ui/container';
 // Revalidate this page in the background every hour if no tag invalidation hits it
 export const revalidate = 3600;
 
-function formatSlugToName(slug: string) {
-  return slug
-    .split('-')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-}
-
 export async function generateStaticParams() {
   const alternatives = await getDistinctAlternatives();
   return alternatives.map((alt) => ({
-    slug: encodeURIComponent(alt.toLowerCase().replace(/\s+/g, '-')),
+    slug: alt.slug,
   }));
 }
 
@@ -30,7 +24,9 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const originalName = formatSlugToName(slug);
+  const alternative = await getAlternativeBySlug(slug);
+  if (!alternative) return {};
+  const originalName = alternative.name;
 
   const title = `Best Free & Open Source Alternatives to ${originalName}`;
   const description = `Find the best free, self-hosted, and open-source alternatives to ${originalName}. Explore features, pricing, and comparisons on TiloBox.`;
@@ -57,12 +53,13 @@ export default async function AlternativePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const originalName = formatSlugToName(slug);
+  const alternative = await getAlternativeBySlug(slug);
   const listings = await getListingsByAlternative(slug);
 
-  if (!listings || listings.length === 0) {
+  if (!alternative || !listings || listings.length === 0) {
     notFound();
   }
+  const originalName = alternative.name;
 
   const jsonLd = {
     '@context': 'https://schema.org',

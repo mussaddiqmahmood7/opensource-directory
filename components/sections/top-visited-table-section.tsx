@@ -5,9 +5,10 @@ import { ListingsDataTable } from '@/components/listing-columns';
 import { Container } from '@/components/ui/container';
 
 export async function TopVisitedTableSection() {
-  const listings = await getTopVisitedListings();
-
-  if (listings.length === 0) return null;
+  const listings = await getTopVisitedListings(5);
+  const hasVisitData = listings.some(
+    (listing) => (listing.visitCount ?? 0) > 0
+  );
 
   return (
     <section className="section-alt border-border border-b py-14 sm:py-20">
@@ -21,8 +22,9 @@ export async function TopVisitedTableSection() {
               Top visited tools
             </h2>
             <p className="text-muted-foreground mt-3 max-w-2xl leading-7">
-              See what developers are exploring most, with useful context at a
-              glance.
+              {hasVisitData
+                ? 'See what developers are exploring most, with useful context at a glance.'
+                : 'Visit tracking is active. These tools remain visible while the first verified visit totals are collected.'}
             </p>
           </div>
           <Link
@@ -32,12 +34,18 @@ export async function TopVisitedTableSection() {
             View full directory <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
-        <ListingsDataTable
-          data={listings}
-          syncToUrl={false}
-          enableSorting={false}
-          pageSize={10}
-        />
+        {listings.length > 0 ? (
+          <ListingsDataTable
+            data={listings}
+            syncToUrl={false}
+            enableSorting={false}
+            pageSize={5}
+          />
+        ) : (
+          <p className="text-muted-foreground rounded-xl border p-5 text-sm">
+            Published tools will appear here as the directory grows.
+          </p>
+        )}
       </Container>
     </section>
   );

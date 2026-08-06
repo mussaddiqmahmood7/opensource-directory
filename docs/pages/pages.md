@@ -3,10 +3,10 @@
 ### Home Page
 
 - **Path:** `app/page.tsx`
-- **Purpose:** Composes the data-driven homepage in the current product order: hero, top-visited table, directory browse, featured tools, submission CTA, and contact form.
+- **Purpose:** Composes hero, a persistent visit table, top-five directory groups, featured tools, submission CTA, and contact form.
 - **Uses:** `components/sections/hero-section.tsx`, `components/sections/top-visited-table-section.tsx`, `components/sections/categories-section.tsx`, `components/sections/featured-section.tsx`, `components/sections/submit-cta-section.tsx`, `components/sections/contact-section.tsx`
 - **Used By:** Next.js routing (`/`)
-- **Notes:** Explicitly dynamic because homepage sections use live database data and Redis-backed statistics.
+- **Notes:** Uses ISR; zero visit or star-delta values remain visible with explicit collection-state explanations.
 
 ### Browse Page
 
@@ -22,7 +22,7 @@
 - **Purpose:** Presents a premium category landing page and its published tools.
 - **Uses:** `lib/queries/listings.ts`, `components/tool-card.tsx`, `components/ui/container.tsx`
 - **Used By:** Category and directory links
-- **Notes:** Supports Open Source, Free SaaS, and AI Models only.
+- **Notes:** Resolves any published functional category stored in the relational taxonomy.
 
 ### Tool Detail Page
 
@@ -31,6 +31,14 @@
 - **Uses:** Database queries, `components/tool-detail-content.tsx`
 - **Used By:** Tool cards, listing table rows, related-tool links
 - **Notes:** Visual rendering is separated from server data and metadata logic to keep the route file below 300 lines.
+
+### Alternative Collection Page
+
+- **Path:** `app/alternative/[slug]/page.tsx`
+- **Purpose:** Renders a stable pSEO collection of published listings related to one normalized alternative target.
+- **Uses:** `lib/queries/listings.ts`, `components/tool-card.tsx`, `components/ui/container.tsx`
+- **Used By:** Browse Directory alternative links, tool-detail alternative pills, and sitemap
+- **Notes:** Resolves the canonical relational name by slug and returns not found for empty collections.
 
 ### Submit Tool Page
 

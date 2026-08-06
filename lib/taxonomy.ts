@@ -1,10 +1,45 @@
-const CATEGORY_NAMES: Record<string, string> = {
-  'open-source': 'Open Source',
-  'free-saas': 'Free SaaS',
-  'ai-models': 'AI Models',
+export const CATEGORY_SLUGS = [
+  'ai-ml',
+  'analytics',
+  'automation',
+  'communication',
+  'content-cms',
+  'databases',
+  'developer-tools',
+  'devops-infrastructure',
+  'design',
+  'education',
+  'finance',
+  'media',
+  'monitoring',
+  'productivity',
+  'security',
+  'other',
+] as const;
+
+const CATEGORY_NAMES = {
+  'ai-ml': 'AI & Machine Learning',
+  analytics: 'Analytics',
+  automation: 'Automation',
+  communication: 'Communication',
+  'content-cms': 'Content & CMS',
+  databases: 'Databases',
   'developer-tools': 'Developer Tools',
-  frameworks: 'Frameworks',
-};
+  'devops-infrastructure': 'DevOps & Infrastructure',
+  design: 'Design',
+  education: 'Education',
+  finance: 'Finance',
+  media: 'Media',
+  monitoring: 'Monitoring',
+  productivity: 'Productivity',
+  security: 'Security',
+  other: 'Other',
+} satisfies Record<(typeof CATEGORY_SLUGS)[number], string>;
+
+export const CATEGORY_DISPLAY_NAMES = Object.values(CATEGORY_NAMES) as [
+  string,
+  ...string[],
+];
 
 const SPECIAL_WORDS: Record<string, string> = {
   ai: 'AI',
@@ -76,5 +111,17 @@ export function categoryDisplayName(value: string): string {
     .trim()
     .toLowerCase()
     .replace(/[_\s]+/g, '-');
-  return CATEGORY_NAMES[normalized] ?? formatTaxonomyName(value);
+  return (
+    (CATEGORY_NAMES as Record<string, string>)[normalized] ??
+    formatTaxonomyName(value)
+  );
+}
+
+export function categorySlug(value: string): (typeof CATEGORY_SLUGS)[number] {
+  const normalized = value.trim().toLowerCase();
+  const match = CATEGORY_SLUGS.find(
+    (slug) =>
+      slug === normalized || CATEGORY_NAMES[slug].toLowerCase() === normalized
+  );
+  return match ?? 'other';
 }

@@ -1,52 +1,72 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { redis } from '@/lib/redis';
-import crypto from 'crypto';
+import { MCP_SCOPE } from '@/lib/mcp/auth';
+
+function oauthError(error: string, description: string, status = 400) {
+  return NextResponse.json(
+    { error, error_description: description },
+    { status }
+  );
+}
 
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const clientId = url.searchParams.get('client_id');
     const redirectUri = url.searchParams.get('redirect_uri');
+    const responseType = url.searchParams.get('response_type');
+    const codeChallenge = url.searchParams.get('code_challenge');
+    const challengeMethod = url.searchParams.get('code_challenge_method');
+    const resource = url.searchParams.get('resource');
+    const scope = url.searchParams.get('scope') || MCP_SCOPE;
     const state = url.searchParams.get('state');
 
-    // 1. Validate Client ID
-    const expectedClientId = process.env.OAUTH_CLIENT_ID;
-    if (!expectedClientId || clientId !== expectedClientId) {
-      return NextResponse.json({ error: 'invalid_client' }, { status: 400 });
+    if (clientId !== process.env.OAUTH_CLIENT_ID) {
+      return oauthError('invalid_client', 'Unknown OAuth client.');
     }
-
-    // 2. Validate Redirect URI
-    const expectedRedirectUri = process.env.OAUTH_REDIRECT_URI;
-    if (!expectedRedirectUri || redirectUri !== expectedRedirectUri) {
-      return NextResponse.json(
-        { error: 'invalid_request', description: 'Redirect URI mismatch' },
-        { status: 400 }
+    if (!redirectUri || redirectUri !== process.env.OAUTH_REDIRECT_URI) {
+      return oauthError('invalid_request', 'Redirect URI mismatch.');
+    }
+    if (responseType !== 'code') {
+      return oauthError('unsupported_response_type', 'Only code is supported.');
+    }
+    if (
+      challengeMethod !== 'S256' ||
+      !codeChallenge ||
+      !/^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge)
+    ) {
+      return oauthError(
+        'invalid_request',
+        'A valid S256 PKCE challenge is required.'
       );
     }
 
-    // Authentication check removed:
-    // This is a private app, we generate the code immediately without requiring human login.
+    const expectedResource = `${url.origin}/api/mcp`;
+    if (resource !== expectedResource) {
+      return oauthError('invalid_target', 'The MCP resource is invalid.');
+    }
+    if (scope !== MCP_SCOPE) {
+      return oauthError('invalid_scope', `Required scope: ${MCP_SCOPE}`);
+    }
 
-    // 4. Generate Authorization Code
     const code = crypto.randomUUID();
-
-    // Store in Upstash Redis (valid for 5 minutes)
     await redis.set(
       `oauth:code:${code}`,
-      { clientId, redirectUri },
+      { clientId, redirectUri, codeChallenge, resource, scope },
       { ex: 300 }
     );
 
-    // 5. Redirect back to client with code and state
-    const redirectUrl = new URL(redirectUri);
-    redirectUrl.searchParams.set('code', code);
-    if (state) {
-      redirectUrl.searchParams.set('state', state);
-    }
-
-    return NextResponse.redirect(redirectUrl);
+    const destination = new URL(redirectUri);
+    destination.searchParams.set('code', code);
+    if (state) destination.searchParams.set('state', state);
+    return NextResponse.redirect(destination);
   } catch (error) {
-    console.error('OAuth Authorize Error:', error);
-    return NextResponse.json({ error: 'server_error' }, { status: 500 });
+    console.error('OAuth authorization failed', error);
+    return oauthError(
+      'server_error',
+      'Authorization could not be completed.',
+      500
+    );
   }
 }

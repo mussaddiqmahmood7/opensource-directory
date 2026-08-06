@@ -11,6 +11,7 @@ import {
 } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { createClient } from '@/lib/supabase/server';
+import { categoryDisplayName } from '@/lib/taxonomy';
 
 function normalizeGithubUrl(url: string): string {
   let normalized = url.toLowerCase().trim();
@@ -26,9 +27,9 @@ function normalizeGithubUrl(url: string): string {
 export async function approveSubmission(id: string) {
   const supabase = await createClient();
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session) {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
     throw new Error('Unauthorized');
   }
 
@@ -90,8 +91,8 @@ export async function approveSubmission(id: string) {
       .returning();
   }
 
-  // 2. Ensure 'open-source' category exists
-  const catSlug = 'open-source';
+  // 2. Use the controlled functional fallback until an admin classifies it.
+  const catSlug = 'other';
   let [catRecord] = await db
     .select()
     .from(categories)
@@ -100,7 +101,7 @@ export async function approveSubmission(id: string) {
   if (!catRecord) {
     [catRecord] = await db
       .insert(categories)
-      .values({ slug: catSlug, name: 'Open Source' })
+      .values({ slug: catSlug, name: categoryDisplayName(catSlug) })
       .returning();
   }
 
@@ -149,9 +150,9 @@ export async function approveSubmission(id: string) {
 export async function rejectSubmission(id: string) {
   const supabase = await createClient();
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session) {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
     throw new Error('Unauthorized');
   }
 
