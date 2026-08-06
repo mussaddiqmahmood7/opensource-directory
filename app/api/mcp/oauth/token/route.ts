@@ -65,16 +65,10 @@ export async function POST(request: Request) {
         'Only authorization_code is supported.'
       );
     }
-    if (
-      !body.code ||
-      !clientId ||
-      !body.code_verifier ||
-      !body.resource ||
-      !body.redirect_uri
-    ) {
+    if (!body.code || !clientId || !body.code_verifier || !body.redirect_uri) {
       return oauthError(
         'invalid_request',
-        'code, client_id, code_verifier, redirect_uri, and resource are required.'
+        'code, client_id, code_verifier, and redirect_uri are required.'
       );
     }
     if (clientId !== process.env.OAUTH_CLIENT_ID) {
@@ -100,7 +94,7 @@ export async function POST(request: Request) {
     if (
       codeData.clientId !== clientId ||
       codeData.redirectUri !== body.redirect_uri ||
-      codeData.resource !== body.resource ||
+      (body.resource && codeData.resource !== body.resource) ||
       codeData.codeChallenge !== pkceChallenge(body.code_verifier)
     ) {
       return oauthError(

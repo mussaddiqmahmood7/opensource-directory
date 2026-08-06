@@ -67,7 +67,7 @@ export async function GET(request: Request) {
     }
 
     const expectedResource = `${url.origin}/api/mcp`;
-    if (resource !== expectedResource) {
+    if (resource && resource !== expectedResource) {
       return oauthError('invalid_target', 'The MCP resource is invalid.');
     }
     if (scope !== MCP_SCOPE) {
@@ -77,7 +77,13 @@ export async function GET(request: Request) {
     const code = crypto.randomUUID();
     await redis.set(
       `oauth:code:${code}`,
-      { clientId, redirectUri, codeChallenge, resource, scope },
+      {
+        clientId,
+        redirectUri,
+        codeChallenge,
+        resource: resource || expectedResource,
+        scope,
+      },
       { ex: 300 }
     );
 

@@ -199,7 +199,11 @@ async function handle(request: Request) {
 
     const resourceMetadata = `${new URL(request.url).origin}/.well-known/oauth-protected-resource`;
     return NextResponse.json(
-      { success: false, error: 'Unauthorized' },
+      {
+        jsonrpc: '2.0',
+        error: { code: -32000, message: 'Unauthorized' },
+        id: null,
+      },
       {
         status: 401,
         headers: {
