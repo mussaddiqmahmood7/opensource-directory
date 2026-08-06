@@ -128,7 +128,7 @@ function unauthorized(request: Request) {
   const metadataUrl = protectedResourceMetadataUrl(request);
   headers.set(
     'WWW-Authenticate',
-    `Bearer realm="tilobox-mcp", resource_metadata="${metadataUrl}", scope="${MCP_SCOPE_READ}"`
+    `Bearer realm="tilobox", resource_metadata="${metadataUrl}"`
   );
   headers.set('Cache-Control', 'no-store');
   console.info('MCP OAuth challenge issued', {
@@ -148,16 +148,29 @@ export async function options(request: Request) {
 }
 
 export async function handleMcpRequest(request: Request) {
+  const origin = request.headers.get('origin');
+  console.info('MCP Route Hit', {
+    method: request.method,
+    url: request.url,
+    origin,
+    headers: Object.fromEntries(request.headers.entries()),
+  });
+
   if (!isAllowedOrigin(request)) {
     console.warn('MCP request rejected for disallowed browser origin', {
       method: request.method,
-      origin: request.headers.get('origin'),
+      origin,
     });
     return NextResponse.json({ error: 'origin_forbidden' }, { status: 403 });
   }
 
   const principal = await validateMcpAuth(request);
   if (!principal) return unauthorized(request);
+
+  console.info('MCP Auth Succeeded', {
+    principalKind: principal.kind,
+    scopes: principal.scopes,
+  });
 
   try {
     const transport = new WebStandardStreamableHTTPServerTransport({

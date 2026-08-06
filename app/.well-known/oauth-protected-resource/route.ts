@@ -10,6 +10,13 @@ const corsHeaders = {
 
 export async function GET(request: Request) {
   const origin = new URL(request.url).origin;
+  console.info('OAuth Discovery: protected-resource metadata requested', {
+    url: request.url,
+    method: request.method,
+    headers: Object.fromEntries(request.headers.entries()),
+    returnedResource: `${origin}${MCP_PATH}`,
+  });
+
   return NextResponse.json(
     {
       resource: `${origin}${MCP_PATH}`,

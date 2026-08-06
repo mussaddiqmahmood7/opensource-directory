@@ -9,12 +9,20 @@ const corsHeaders = {
 
 export async function GET(request: Request) {
   const origin = new URL(request.url).origin;
+  console.info('OAuth Discovery: authorization-server metadata requested', {
+    url: request.url,
+    method: request.method,
+    headers: Object.fromEntries(request.headers.entries()),
+    returnedIssuer: origin,
+  });
+
   return NextResponse.json(
     {
       issuer: origin,
       authorization_endpoint: `${origin}/api/mcp/oauth/authorize`,
       token_endpoint: `${origin}/api/mcp/oauth/token`,
       response_types_supported: ['code'],
+      response_modes_supported: ['query'],
       grant_types_supported: ['authorization_code', 'refresh_token'],
       code_challenge_methods_supported: ['S256'],
       token_endpoint_auth_methods_supported: [
