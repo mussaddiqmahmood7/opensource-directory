@@ -25,6 +25,23 @@ export async function GET(request: Request) {
   const responseType = url.searchParams.get('response_type');
   const codeChallenge = url.searchParams.get('code_challenge');
   const challengeMethod = url.searchParams.get('code_challenge_method');
+  const canonicalResource = mcpResource(request);
+
+  console.info('MCP OAuth authorization request', {
+    hasClientId: Boolean(clientId),
+    redirectUriRegistered: Boolean(
+      redirectUri && configuredRedirectUris().includes(redirectUri)
+    ),
+    resource:
+      resource === canonicalResource
+        ? 'canonical'
+        : resource
+          ? 'other'
+          : 'omitted',
+    responseType,
+    pkceMethod: challengeMethod,
+    hasCodeChallenge: Boolean(codeChallenge),
+  });
 
   if (
     !process.env.OAUTH_CLIENT_ID ||
@@ -44,7 +61,6 @@ export async function GET(request: Request) {
   if (!codeChallenge || challengeMethod !== 'S256') {
     return oauthError('invalid_request', 'S256 PKCE is required.');
   }
-  const canonicalResource = mcpResource(request);
   if (resource && resource !== canonicalResource) {
     return oauthError(
       'invalid_target',

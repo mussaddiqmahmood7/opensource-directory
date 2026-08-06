@@ -66,6 +66,16 @@ export async function POST(request: Request) {
   try {
     const body = await bodyOf(request);
     const clientId = validateClient(body, request);
+    console.info('MCP OAuth token request', {
+      grantType: body.grant_type ?? null,
+      hasClientId: Boolean(
+        body.client_id || request.headers.get('authorization')
+      ),
+      hasClientAuthentication: Boolean(
+        request.headers.get('authorization') || body.client_secret
+      ),
+      hasResource: Boolean(body.resource),
+    });
     if (!clientId)
       return oauthError('invalid_client', 'Client authentication failed.', 401);
 
