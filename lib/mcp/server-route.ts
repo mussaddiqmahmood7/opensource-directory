@@ -149,11 +149,21 @@ export async function options(request: Request) {
 
 export async function handleMcpRequest(request: Request) {
   const origin = request.headers.get('origin');
+  let bodyText = '';
+  if (request.method === 'POST') {
+    try {
+      bodyText = await request.clone().text();
+    } catch {
+      bodyText = '<failed to read body>';
+    }
+  }
+
   console.info('MCP Route Hit', {
     method: request.method,
     url: request.url,
     origin,
     headers: Object.fromEntries(request.headers.entries()),
+    body: bodyText,
   });
 
   if (!isAllowedOrigin(request)) {
