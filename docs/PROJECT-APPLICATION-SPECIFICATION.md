@@ -13,7 +13,7 @@
 /admin                       → Protected admin dashboard (Supabase Auth gate)
 /admin/listings              → List all drafts + published, edit, publish/unpublish
 /admin/listings/[id]         → Edit single listing
-/api/mcp                     → MCP server endpoint (external agent entry point)
+/api/mcp/tilobox-connect-v1  → MCP server endpoint (external agent entry point)
 /api/v1/track-click          → POST endpoint — writes to Redis only, never Postgres directly
 /api/v1/submit               → Validated and rate-limited public tool submission endpoint
 /api/v1/contact              → Validated and rate-limited public contact endpoint
@@ -233,7 +233,7 @@ Rendered homepage sections alternate between opaque base and raised surfaces by 
 
 ### Phase 3 — MCP Server
 
-- `/api/mcp` route with `Authorization: Bearer` check
+- `/api/mcp/tilobox-connect-v1` route with `Authorization: Bearer` check
 - `insert_tilobox_listing` tool handler with Zod validation + `onConflictDoNothing`
 - `update_stars_and_commit` tool handler
 - MCP tool discovery/manifest response so external agents can introspect available tools
@@ -263,7 +263,7 @@ UPSTASH_REDIS_REST_TOKEN=
 # GitHub token — used by external agent, also needed if any server-side GitHub fetch exists
 GITHUB_TOKEN=
 
-# MCP auth — external agent sends this as Bearer token on every /api/mcp call
+# MCP auth — trusted external worker sends this as Bearer token to the unique MCP endpoint
 MCP_SECRET=
 
 # MCP OAuth 2.0 configuration for Gemini/external apps
@@ -289,4 +289,4 @@ TURNSTILE_SECRET_KEY=
 - Admin routes must validate Supabase session server-side on every request.
 - All images are constructed URL strings — no file uploads, no Supabase Storage buckets for images.
 - `starsCountPrev` is always set inside the `update_stars_and_commit` handler before overwriting `starsCount`. The external agent never sends `starsCountPrev` — TiloBox manages that field internally.
-- `/api/mcp` returns `401` for any request missing a valid `Authorization: Bearer <MCP_SECRET>` header.
+- `/api/mcp/tilobox-connect-v1` returns `401` with protected-resource metadata for any request missing a valid bearer token.

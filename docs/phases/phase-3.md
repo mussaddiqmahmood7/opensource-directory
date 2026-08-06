@@ -5,7 +5,7 @@
 
 ## Current architecture
 
-TiloBox exposes stateless Streamable HTTP at `/api/mcp`. External agents perform research and call typed tools; the application contains no AI SDK or internal agent scheduler.
+TiloBox exposes stateless Streamable HTTP at `/api/mcp/tilobox-connect-v1`. External agents perform research and call typed tools; the application contains no AI SDK or internal agent scheduler.
 
 Authentication supports a direct service bearer secret and standards-oriented OAuth discovery with a pre-registered client, exact redirect/resource validation, S256 PKCE, single-use five-minute codes, and one-hour opaque Redis access tokens. URL query tokens are not accepted.
 
@@ -18,7 +18,7 @@ Authentication supports a direct service bearer secret and standards-oriented OA
 - `lib/mcp/taxonomy-records.ts` — author/category/tag relationship helpers.
 - `lib/mcp/submission-handlers.ts` — community queue operations.
 - `lib/mcp/handlers.ts` — stable export surface.
-- `app/api/mcp/route.ts` — tool registration and Streamable HTTP transport.
+- `app/api/mcp/tilobox-connect-v1/route.ts` — unique Streamable HTTP transport entry point.
 - `app/api/mcp/oauth/*` and `app/.well-known/*` — OAuth flow and discovery.
 
 ## Listing contract

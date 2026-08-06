@@ -1,18 +1,21 @@
 import { NextResponse } from 'next/server';
+import { MCP_PATH, MCP_SCOPE_READ, MCP_SCOPE_WRITE } from '@/lib/mcp/auth';
 
-export async function GET(req: Request) {
-  console.log('[WELL-KNOWN] /oauth-protected-resource GET accessed:', req.url);
-  const origin = new URL(req.url).origin;
+export const dynamic = 'force-dynamic';
 
-  return NextResponse.json({
-    resource: origin,
-    authorization_servers: [origin],
-    bearer_methods_supported: ['header'],
-    scopes_supported: ['write'],
-  });
+export async function GET(request: Request) {
+  const origin = new URL(request.url).origin;
+  return NextResponse.json(
+    {
+      resource: `${origin}${MCP_PATH}`,
+      authorization_servers: [origin],
+      bearer_methods_supported: ['header'],
+      scopes_supported: [MCP_SCOPE_READ, MCP_SCOPE_WRITE],
+    },
+    { headers: { 'Cache-Control': 'public, max-age=300' } }
+  );
 }
 
-export async function HEAD(req: Request) {
-  console.log('[WELL-KNOWN] /oauth-protected-resource HEAD accessed:', req.url);
+export function HEAD() {
   return new NextResponse(null, { status: 200 });
 }

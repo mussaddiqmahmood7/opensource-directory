@@ -4,7 +4,7 @@
 
 ## Endpoint and transport
 
-The MCP endpoint is `https://www.tilobox.com/api/mcp` and uses stateless Streamable HTTP. Clients initialize and discover tools through standard JSON-RPC `initialize` and `tools/list` requests. `GET /api/mcp` is transport traffic, not a custom JSON manifest.
+The MCP endpoint is `https://www.tilobox.com/api/mcp/tilobox-connect-v1` and uses stateless Streamable HTTP. Clients initialize and discover tools through standard JSON-RPC `initialize` and `tools/list` requests. The old generic `/api/mcp` URL is retired and returns `404`.
 
 Requests with an invalid browser `Origin` receive `403`. Requests without a valid bearer credential receive `401` with a `WWW-Authenticate` link to protected-resource metadata.
 
@@ -12,13 +12,13 @@ Requests with an invalid browser `Origin` receive `403`. Requests without a vali
 
 Discovery endpoints:
 
-- `/.well-known/oauth-protected-resource`
+- `/.well-known/oauth-protected-resource/api/mcp/tilobox-connect-v1`
 - `/.well-known/oauth-authorization-server`
-- `/.well-known/openid-configuration`
+- `/.well-known/openid-configuration` (compatibility discovery)
 
-OAuth uses a pre-registered client, the canonical resource `https://www.tilobox.com/api/mcp`, scope `tilobox:write`, S256 PKCE, five-minute single-use authorization codes, and one-hour opaque access tokens stored in Redis. When `OAUTH_REDIRECT_URI` is set, redirect URIs must match one of its comma-separated exact values. When it is empty, HTTPS redirect URIs supplied by the OAuth client are accepted and bound to the authorization code.
+OAuth uses a pre-registered client, the canonical resource `https://www.tilobox.com/api/mcp/tilobox-connect-v1`, S256 PKCE, five-minute single-use authorization codes, one-hour opaque access tokens, and rotated 30-day refresh tokens stored as hashes in Redis. Redirect URIs must match the comma-separated exact `OAUTH_REDIRECT_URI` allowlist. The authorization endpoint requires an active TiloBox Supabase session; it redirects unauthenticated owners through `/login` before issuing a code.
 
-The configured `MCP_SECRET` remains valid only as a direct service bearer token. Tokens in URL query strings are never accepted.
+OAuth supports `tilobox:read` and `tilobox:write`. Only Supabase user IDs in `MCP_OAUTH_WRITE_USER_IDS` can receive write scope; other signed-in users receive read scope. The configured `MCP_SECRET` remains a direct service bearer token for trusted server-to-server automation and has both scopes. Tokens in URL query strings are never accepted or logged.
 
 ## Agent research workflow
 
@@ -79,29 +79,29 @@ Read-only bulk source-URL deduplication. Call before research-heavy generation.
 
 Read-only published directory search by text, functional category, and tags.
 
-### `insert_tilobox_listing`
+### `insert_tilobox_listing` (`tilobox:write`)
 
 Validates the full object schema, tutorial rubric, URL-status consistency, categories, and tags. The handler deduplicates by canonical `sourceUrl` and slug, writes core content plus taxonomy in one transaction, initializes optional GitHub metrics without a false trend spike, and always sets `status = draft` and `source = mcp`.
 
-### `update_tilobox_listing`
+### `update_tilobox_listing` (`tilobox:write`)
 
 Improves summary, tutorial, tags, or relational alternatives on a draft. Tutorial updates use the same quality rubric. Published listings are rejected so changes return to the human review workflow.
 
-### `update_stars_and_commit`
+### `update_stars_and_commit` (`tilobox:write`)
 
 Copies the current star count to the previous snapshot before writing verified stars and last-commit time.
 
-### `get_pending_submissions`
+### `get_pending_submissions` (`tilobox:write`)
 
 Returns community submissions awaiting review.
 
-### `update_submission_status`
+### `update_submission_status` (`tilobox:write`)
 
 Marks a processed submission approved or rejected.
 
 ## Error behavior
 
-- `401` — missing or invalid bearer credential.
+- `401` — missing or invalid bearer credential. Includes an RFC 9728 `resource_metadata` challenge.
 - `403` — disallowed browser origin.
 - JSON-RPC invalid-params error — payload fails the complete Zod schema or tutorial rubric.
 - Tool result with `created: false` — canonical source or slug already exists.

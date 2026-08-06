@@ -16,7 +16,14 @@ _(Note: AI will add paths to this map as files are created)._
 
 ### 📂 app/api/
 
-- `app/api/mcp/route.ts` — Authenticated Streamable HTTP MCP endpoint and tool registry
+- `app/api/mcp/route.ts` — Retired generic MCP endpoint (returns 404)
+- `app/api/mcp/tilobox-connect-v1/route.ts` — Unique authenticated Streamable HTTP MCP endpoint
+- `app/api/mcp/oauth/authorize/route.ts` — OAuth authorization-code endpoint with signed-in owner approval
+- `app/api/mcp/oauth/token/route.ts` — OAuth PKCE token and refresh-token endpoint
+- `app/.well-known/oauth-protected-resource/route.ts` — Public OAuth protected-resource metadata
+- `app/.well-known/oauth-protected-resource/api/mcp/tilobox-connect-v1/route.ts` — Path-specific protected-resource metadata alias
+- `app/.well-known/oauth-authorization-server/route.ts` — Public OAuth authorization-server metadata
+- `app/.well-known/openid-configuration/route.ts` — OAuth compatibility discovery metadata
 - `app/api/v1/track-click/route.ts` — Daily browser-deduplicated Redis visit tracking endpoint
 - `app/api/v1/contact/route.ts` — Validated and rate-limited public contact endpoint
 
@@ -132,6 +139,7 @@ _(Note: AI will add paths to this map as files are created)._
 
 - `lib/mcp/schemas.ts` — Zod schemas for MCP validation
 - `lib/mcp/auth.ts` — Service/OAuth bearer validation, canonical resources, scopes, origins, and CORS
+- `lib/mcp/server-route.ts` — Scope-aware Streamable HTTP MCP transport and tool registration
 - `lib/mcp/handlers.ts` — Stable MCP handler export surface
 - `lib/mcp/listing-read-handlers.ts` — Listing search, URL checks, and single metric updates
 - `lib/mcp/listing-write-handlers.ts` — Transactional researched draft insertion and content updates

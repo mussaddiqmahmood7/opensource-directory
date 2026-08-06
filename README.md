@@ -53,7 +53,7 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 TiloBox is designed to accept tool calls from external AI agents via the MCP protocol.
 
-1. Find the MCP Server endpoint at `/api/mcp`
+1. Connect to the MCP Server endpoint at `/api/mcp/tilobox-connect-v1`
 2. Authenticate with a bearer service secret or the OAuth Authorization Code flow with S256 PKCE.
 3. Check for duplicates, research official sources, and call `insert_tilobox_listing` with one complete Markdown tutorial. Inserts always remain drafts until admin review.
 

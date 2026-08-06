@@ -18,7 +18,7 @@ The core value is contextual discovery: visitors receive verified setup guidance
 ## 2. Architecture
 
 ```text
-[External AI Agent] -- MCP Streamable HTTP --> [TiloBox /api/mcp]
+[External AI Agent] -- MCP Streamable HTTP --> [TiloBox /api/mcp/tilobox-connect-v1]
                                                     |
                                                     v
                                       [Supabase PostgreSQL + Redis]

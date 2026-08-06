@@ -1,56 +1,91 @@
-import { NextResponse } from 'next/server';
-import { redis } from '@/lib/redis';
 import crypto from 'crypto';
+import { NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import {
+  configuredRedirectUris,
+  createAuthorizationCode,
+  mcpResource,
+  parseRequestedScopes,
+  scopesForSubject,
+} from '@/lib/mcp/auth';
+
+function oauthError(error: string, description: string) {
+  return NextResponse.json(
+    { error, error_description: description },
+    { status: 400, headers: { 'Cache-Control': 'no-store' } }
+  );
+}
 
 export async function GET(request: Request) {
-  try {
-    const url = new URL(request.url);
-    console.log('[OAUTH AUTHORIZE] GET accessed:', url.toString());
+  const url = new URL(request.url);
+  const clientId = url.searchParams.get('client_id');
+  const redirectUri = url.searchParams.get('redirect_uri');
+  const state = url.searchParams.get('state');
+  const resource = url.searchParams.get('resource');
+  const responseType = url.searchParams.get('response_type');
+  const codeChallenge = url.searchParams.get('code_challenge');
+  const challengeMethod = url.searchParams.get('code_challenge_method');
 
-    const clientId = url.searchParams.get('client_id');
-    const redirectUri = url.searchParams.get('redirect_uri');
-    const state = url.searchParams.get('state');
-
-    console.log('[OAUTH AUTHORIZE] Params:', { clientId, redirectUri, state });
-
-    // 1. Validate Client ID
-    const expectedClientId = process.env.OAUTH_CLIENT_ID;
-    if (!expectedClientId || clientId !== expectedClientId) {
-      return NextResponse.json({ error: 'invalid_client' }, { status: 400 });
-    }
-
-    // 2. Validate Redirect URI
-    const expectedRedirectUri = process.env.OAUTH_REDIRECT_URI;
-    if (!expectedRedirectUri || redirectUri !== expectedRedirectUri) {
-      return NextResponse.json(
-        { error: 'invalid_request', description: 'Redirect URI mismatch' },
-        { status: 400 }
-      );
-    }
-
-    // Authentication check removed:
-    // This is a private app, we generate the code immediately without requiring human login.
-
-    // 4. Generate Authorization Code
-    const code = crypto.randomUUID();
-
-    // Store in Upstash Redis (valid for 5 minutes)
-    await redis.set(
-      `oauth:code:${code}`,
-      { clientId, redirectUri },
-      { ex: 300 }
-    );
-
-    // 5. Redirect back to client with code and state
-    const redirectUrl = new URL(redirectUri);
-    redirectUrl.searchParams.set('code', code);
-    if (state) {
-      redirectUrl.searchParams.set('state', state);
-    }
-
-    return NextResponse.redirect(redirectUrl);
-  } catch (error) {
-    console.error('OAuth Authorize Error:', error);
-    return NextResponse.json({ error: 'server_error' }, { status: 500 });
+  if (
+    !process.env.OAUTH_CLIENT_ID ||
+    clientId !== process.env.OAUTH_CLIENT_ID
+  ) {
+    return oauthError('invalid_client', 'Unknown OAuth client.');
   }
+  if (!redirectUri || !configuredRedirectUris().includes(redirectUri)) {
+    return oauthError('invalid_request', 'Redirect URI is not registered.');
+  }
+  if (responseType !== 'code') {
+    return oauthError(
+      'unsupported_response_type',
+      'Only authorization code flow is supported.'
+    );
+  }
+  if (!codeChallenge || challengeMethod !== 'S256') {
+    return oauthError('invalid_request', 'S256 PKCE is required.');
+  }
+  if (resource !== mcpResource(request)) {
+    return oauthError(
+      'invalid_target',
+      'The resource must be the canonical MCP endpoint.'
+    );
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    const loginUrl = new URL('/login', url.origin);
+    loginUrl.searchParams.set('next', `${url.pathname}${url.search}`);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  const scopes = parseRequestedScopes(
+    url.searchParams.get('scope'),
+    scopesForSubject(user.id)
+  );
+  if (!scopes) {
+    return oauthError(
+      'invalid_scope',
+      'The requested scope is not approved for this account.'
+    );
+  }
+
+  const code = crypto.randomBytes(32).toString('base64url');
+  await createAuthorizationCode(code, {
+    clientId,
+    redirectUri,
+    codeChallenge,
+    resource,
+    scopes,
+    subject: user.id,
+  });
+
+  const redirect = new URL(redirectUri);
+  redirect.searchParams.set('code', code);
+  if (state) redirect.searchParams.set('state', state);
+  return NextResponse.redirect(redirect, {
+    headers: { 'Cache-Control': 'no-store' },
+  });
 }
