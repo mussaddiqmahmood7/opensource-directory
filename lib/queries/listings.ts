@@ -52,6 +52,36 @@ export const defaultWith = {
   listingTags: { with: { tag: true } },
 } as const;
 
+export const listingPreviewColumns = {
+  id: true,
+  slug: true,
+  name: true,
+  tagline: true,
+  imageUrl: true,
+  license: true,
+  alternativeTo: true,
+  starsCount: true,
+  visitCount: true,
+  isFeatured: true,
+  status: true,
+  createdAt: true,
+} as const;
+
+export const listingPreviewWith = {
+  listingCategories: {
+    columns: { listingId: true },
+    with: { category: { columns: { name: true } } },
+  },
+  listingTags: {
+    columns: { listingId: true },
+    with: { tag: { columns: { name: true, slug: true } } },
+  },
+} as const;
+
+function getSearchTerms(query: string) {
+  return query.trim().slice(0, 100).split(/\s+/).filter(Boolean).slice(0, 5);
+}
+
 export type ListingData = NonNullable<
   Awaited<ReturnType<typeof getListingBySlug>>
 >;
@@ -67,11 +97,13 @@ export async function getPublishedListings(limit = 20, offset = 0) {
   return results.map(formatListing);
 }
 
-export async function getFeaturedListings() {
+export async function getFeaturedListings(limit = 6) {
   const results = await db.query.listings.findMany({
     where: and(eq(listings.status, 'published'), eq(listings.isFeatured, true)),
     orderBy: [desc(listings.createdAt)],
-    with: defaultWith,
+    limit,
+    columns: listingPreviewColumns,
+    with: listingPreviewWith,
   });
   return results.map(formatListing);
 }
@@ -81,7 +113,8 @@ export async function getRecentListings(limit = 6) {
     where: eq(listings.status, 'published'),
     orderBy: [desc(listings.createdAt)],
     limit,
-    with: defaultWith,
+    columns: listingPreviewColumns,
+    with: listingPreviewWith,
   });
   return results.map(formatListing);
 }
@@ -119,7 +152,7 @@ export async function getListingsByCategory(
 }
 
 export async function searchListings(query: string, limit = 20, offset = 0) {
-  const terms = query.split(/\s+/).filter(Boolean);
+  const terms = getSearchTerms(query);
   if (terms.length === 0) return [];
 
   const conditions = terms.map((term) => {
@@ -201,7 +234,8 @@ export async function getTopVisitedListings(limit = 10) {
     where: eq(listings.status, 'published'),
     orderBy: [desc(listings.visitCount), desc(listings.createdAt)],
     limit,
-    with: defaultWith,
+    columns: listingPreviewColumns,
+    with: listingPreviewWith,
   });
   return results.map(formatListing);
 }
@@ -275,7 +309,7 @@ export async function getListingsTableData({
   }
 
   if (q) {
-    const terms = q.split(/\s+/).filter(Boolean);
+    const terms = getSearchTerms(q);
     terms.forEach((term) => {
       const escapedTerm = term.replace(/[%_]/g, '\\\\$&');
       const searchQuery = `%${escapedTerm}%`;
@@ -367,17 +401,30 @@ export async function getListingsTableData({
     orderBy: [orderFn, desc(listings.id)],
     limit,
     offset,
-    with: defaultWith,
+    columns: listingPreviewColumns,
+    with: listingPreviewWith,
+    extras: {
+      totalCount: sql<number>`count(*) over()`.as('total_count'),
+    },
   });
 
-  const countResult = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(listings)
-    .where(whereCondition);
+  // A window count removes the second cross-region query for every normal
+  // result page. Only an out-of-range page needs the fallback count.
+  let total = Number(results[0]?.totalCount ?? 0);
+  if (results.length === 0 && offset > 0) {
+    const countResult = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(listings)
+      .where(whereCondition);
+    total = Number(countResult[0]?.count ?? 0);
+  }
 
   return {
-    data: results.map(formatListing),
-    total: Number(countResult[0]?.count || 0),
+    data: results.map(({ totalCount, ...result }) => {
+      void totalCount;
+      return formatListing(result);
+    }),
+    total,
   };
 }
 

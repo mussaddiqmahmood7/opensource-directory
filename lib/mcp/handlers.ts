@@ -10,6 +10,7 @@ import {
 } from '@/db/schema';
 import { eq, inArray, and, or, ilike, exists } from 'drizzle-orm';
 import { z } from 'zod';
+import { categoryDisplayName, formatTaxonomyName } from '@/lib/taxonomy';
 import {
   InsertListingSchema,
   UpdateStarsSchema,
@@ -124,15 +125,23 @@ export async function insertTiloBoxListingTool(
   if (category && category.length > 0) {
     for (const catName of category) {
       const catSlug = slugify(catName);
+      const displayName = categoryDisplayName(catName);
       let catRecord = await db.query.categories.findFirst({
         where: eq(categories.slug, catSlug),
       });
       if (!catRecord) {
         const insertedCats = await db
           .insert(categories)
-          .values({ name: catName, slug: catSlug })
+          .values({ name: displayName, slug: catSlug })
           .returning();
         catRecord = insertedCats[0];
+      } else if (catRecord.name === catRecord.slug) {
+        const [updatedCategory] = await db
+          .update(categories)
+          .set({ name: displayName })
+          .where(eq(categories.id, catRecord.id))
+          .returning();
+        catRecord = updatedCategory;
       }
       await db
         .insert(listingCategories)
@@ -148,15 +157,23 @@ export async function insertTiloBoxListingTool(
   if (inputTags && inputTags.length > 0) {
     for (const tagName of inputTags) {
       const tagSlug = slugify(tagName);
+      const displayName = formatTaxonomyName(tagName);
       let tagRecord = await db.query.tags.findFirst({
         where: eq(tags.slug, tagSlug),
       });
       if (!tagRecord) {
         const insertedTags = await db
           .insert(tags)
-          .values({ name: tagName, slug: tagSlug })
+          .values({ name: displayName, slug: tagSlug })
           .returning();
         tagRecord = insertedTags[0];
+      } else if (tagRecord.name === tagRecord.slug) {
+        const [updatedTag] = await db
+          .update(tags)
+          .set({ name: displayName })
+          .where(eq(tags.id, tagRecord.id))
+          .returning();
+        tagRecord = updatedTag;
       }
       await db
         .insert(listingTags)
@@ -354,15 +371,23 @@ export async function updateTiloBoxListingTool(
     if (input.tags.length > 0) {
       for (const tagName of input.tags) {
         const tagSlug = slugify(tagName);
+        const displayName = formatTaxonomyName(tagName);
         let tagRecord = await db.query.tags.findFirst({
           where: eq(tags.slug, tagSlug),
         });
         if (!tagRecord) {
           const inserted = await db
             .insert(tags)
-            .values({ name: tagName, slug: tagSlug })
+            .values({ name: displayName, slug: tagSlug })
             .returning();
           tagRecord = inserted[0];
+        } else if (tagRecord.name === tagRecord.slug) {
+          const [updatedTag] = await db
+            .update(tags)
+            .set({ name: displayName })
+            .where(eq(tags.id, tagRecord.id))
+            .returning();
+          tagRecord = updatedTag;
         }
         await db
           .insert(listingTags)

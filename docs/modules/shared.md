@@ -11,18 +11,34 @@
 ### components/layout/header.tsx
 
 - **Path:** `components/layout/header.tsx`
-- **Purpose:** Renders the sticky responsive public navigation, brand, contact path, mobile menu, and display preferences.
-- **Uses:** `components/accessibility-toolbar.tsx`, `components/ui/container.tsx`, `next/link`, React state/effect, `lucide-react`
+- **Purpose:** Renders the sticky responsive public navigation, theme-aware brand, About/contact paths, mobile menu, and display preferences.
+- **Uses:** `components/brand-mark.tsx`, `components/accessibility-toolbar.tsx`, `components/ui/container.tsx`, `next/link`, React state/effect, `lucide-react`
 - **Used By:** `app/layout.tsx`
 - **Notes:** The inert closed state prevents hidden focus targets; smooth reduced-motion-aware transitions and an `lg` desktop breakpoint protect tablet layouts at large font scales.
 
 ### components/layout/footer.tsx
 
 - **Path:** `components/layout/footer.tsx`
-- **Purpose:** Renders product positioning, directory/submission/contact links, GitHub link, and current-year attribution.
-- **Uses:** `components/ui/container.tsx`, `next/link`, `lucide-react`
+- **Purpose:** Renders product positioning, directory/submission/About/contact links, founder GitHub link, and current-year attribution.
+- **Uses:** `components/brand-mark.tsx`, `components/ui/container.tsx`, `next/link`, `lucide-react`
 - **Used By:** `app/layout.tsx`
 - **Notes:** Responsive two-column layout with theme-derived surfaces and colors.
+
+### components/brand-mark.tsx
+
+- **Path:** `components/brand-mark.tsx`
+- **Purpose:** Reuses the favicon geometry as the visible TiloBox logo.
+- **Uses:** `lib/utils.ts`, theme CSS variables
+- **Used By:** `components/layout/header.tsx`, `components/layout/footer.tsx`
+- **Notes:** Background, border, and T colors adapt independently across all five themes.
+
+### app/about/page.tsx
+
+- **Path:** `app/about/page.tsx`
+- **Purpose:** Introduces the founder, the directory's motivation, and personal contact links.
+- **Uses:** `next/image`, `lucide-react`, `components/ui/container.tsx`
+- **Used By:** Next.js routing (`/about`), public header/footer navigation
+- **Notes:** Uses the founder's public GitHub profile image and links to GitHub and LinkedIn.
 
 ### components/ui/container.tsx
 
@@ -88,6 +104,14 @@
 - **Used By:** `app/layout.tsx` and theme-aware component class names
 - **Notes:** Soft Slate uses the light neutral `#f3f4f6` canvas with white surfaces, standard component geometry, no decorative gradients, and restrained shadows; every theme retains a literal 320px minimum and opaque alternating sections.
 
+### next.config.ts
+
+- **Path:** `next.config.ts`
+- **Purpose:** Configures remote images and bounds database-backed static-generation concurrency.
+- **Uses:** Next.js configuration API
+- **Used By:** Next.js development, build, and deployment commands
+- **Notes:** Uses two build CPUs and two concurrent static-generation tasks to stay within free Supabase pool limits.
+
 ### lib/supabase/server.ts
 
 - **Path:** `lib/supabase/server.ts`
@@ -127,3 +151,11 @@
 - **Uses:** `clsx`, `tailwind-merge`
 - **Used By:** Shared UI components and feature components
 - **Notes:** Exports the standard `cn()` helper.
+
+### lib/taxonomy.ts
+
+- **Path:** `lib/taxonomy.ts`
+- **Purpose:** Converts MCP-friendly category and tag slugs into readable display labels.
+- **Uses:** Static canonical category and acronym maps
+- **Used By:** `lib/mcp/handlers.ts`, `lib/actions/admin-listings.ts`
+- **Notes:** Canonicalizes known categories and preserves common technical acronym casing.

@@ -132,7 +132,7 @@ Themes are CSS variable sets on `<html>` via `data-theme` attribute. Font size u
 `/api/v1/track-click` accepts `POST { slug: string }`.
 
 1. Increment Redis key `clicks:{slug}` by 1.
-2. An API endpoint (`/api/v1/flush-clicks/route.ts`) secured by a `CRON_SECRET` flushes counts to `listings.visit_count` via Drizzle `UPDATE` and deletes the keys. This serverless endpoint is designed to be triggered by an external cron job (e.g., Vercel Cron) every 5 minutes.
+2. An authenticated Server Action, triggered by the **Sync Visit Statistics** button in `/admin`, applies all pending counts to `listings.visit_count` in one Drizzle SQL update. A Redis lock prevents overlapping runs, and an atomic drain preserves clicks that arrive during synchronization.
 
 This prevents per-click Postgres writes under load. Direct DB writes from this endpoint are not allowed.
 
@@ -227,7 +227,7 @@ Rendered homepage sections alternate between opaque base and raised surfaces by 
 - `/browse` page with search + category/tag filters
 - `/category/[slug]` pSEO page
 - `/api/v1/track-click` → Redis increment
-- Flush endpoint for `visitCount` (`/api/v1/flush-clicks/route.ts`)
+- Manual admin action for flushing buffered `visitCount` values
 
 ### Phase 3 — MCP Server
 
@@ -282,7 +282,7 @@ TURNSTILE_SECRET_KEY=
 - `githubUrl` is the unique dedup key — always use `onConflictDoNothing` on insert.
 - `tutorialMarkdown` can be written by the AI agent to provide full tutorials and use cases.
 - `quickSummary` should be max 300 chars, no install commands, no version numbers.
-- Click tracking must never write directly to Postgres — always Redis → BullMQ flush.
+- Public click tracking must never write directly to Postgres; it always buffers in Redis for a manual authenticated admin flush.
 - No `userSettings` table. Theme and font are `localStorage` only, never persisted to DB.
 - Admin routes must validate Supabase session server-side on every request.
 - All images are constructed URL strings — no file uploads, no Supabase Storage buckets for images.

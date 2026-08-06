@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
+import { unstable_cache } from 'next/cache';
 import { db } from '@/db';
 import { listings, categories, listingCategories } from '@/db/schema';
-import { redis } from '@/lib/redis';
 
 export type BrowseStats = {
   categories: { name: string; count: number }[];
@@ -9,18 +9,7 @@ export type BrowseStats = {
   stars: { name: string; count: number }[];
 };
 
-export async function getBrowseStats(): Promise<BrowseStats> {
-  const cacheKey = 'browse_stats:v3'; // Busted cache version for relational changes
-
-  try {
-    const cached = await redis.get<BrowseStats>(cacheKey);
-    if (cached) {
-      return typeof cached === 'string' ? JSON.parse(cached) : cached;
-    }
-  } catch (err) {
-    console.error('Redis cache get error for browse_stats:', err);
-  }
-
+async function queryBrowseStats(): Promise<BrowseStats> {
   // 1. Categories (using relational tables)
   const categoryCounts = await db
     .select({
@@ -103,11 +92,17 @@ export async function getBrowseStats(): Promise<BrowseStats> {
     stars,
   };
 
-  try {
-    await redis.set(cacheKey, JSON.stringify(stats), { ex: 300 });
-  } catch (err) {
-    console.error('Redis cache set error for browse_stats:', err);
-  }
-
   return stats;
 }
+
+// Browse facets change only when listings are curated. Persist them in the
+// shared Next/Vercel data cache instead of paying for an Upstash HTTP request
+// on every search navigation.
+export const getBrowseStats = unstable_cache(
+  queryBrowseStats,
+  ['browse-stats-v4'],
+  {
+    revalidate: 3600,
+    tags: ['browse-stats'],
+  }
+);

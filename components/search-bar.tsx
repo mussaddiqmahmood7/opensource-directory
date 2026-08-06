@@ -26,7 +26,7 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
   const transferValue = transfer.value;
   const query = isBrowse && transferActive ? transferValue : localQuery;
 
-  const navigateToSearch = (value: string) => {
+  const navigateToSearch = (value: string, replace = false) => {
     if (!isBrowse) beginTransfer(value);
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
@@ -37,14 +37,21 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
         params.delete('q');
       }
       const queryString = params.toString();
-      router.push(queryString ? `/browse?${queryString}` : '/browse');
+      const href = queryString ? `/browse?${queryString}` : '/browse';
+      if (replace) {
+        router.replace(href);
+      } else {
+        router.push(href);
+      }
     });
   };
 
   const handleLiveSearch = useDebouncedCallback((value: string) => {
-    if (!isBrowse && !value.trim()) return;
-    navigateToSearch(value);
-  }, 300);
+    const normalizedValue = value.trim();
+    if (!isBrowse && !normalizedValue) return;
+    if (normalizedValue.length > 0 && normalizedValue.length < 2) return;
+    navigateToSearch(value, true);
+  }, 500);
 
   useEffect(() => {
     if (!isBrowse || !transferActive) return;
@@ -126,6 +133,7 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
         placeholder="Search tools, templates, AI models..."
         aria-label="Search the TiloBox directory"
         autoComplete="off"
+        maxLength={100}
         enterKeyHint="search"
         onFocus={() => {
           if (!isBrowse) {

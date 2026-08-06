@@ -20,7 +20,7 @@ export async function generateMetadata({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }): Promise<Metadata> {
   const params = await searchParams;
-  const q = typeof params.q === 'string' ? params.q : '';
+  const q = typeof params.q === 'string' ? params.q.trim().slice(0, 100) : '';
   const categories = ensureArray(params.categories);
 
   let title = 'Browse Tools';
@@ -49,7 +49,7 @@ export default async function BrowsePage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const q = typeof params.q === 'string' ? params.q : '';
+  const q = typeof params.q === 'string' ? params.q.trim().slice(0, 100) : '';
   const categories = ensureArray(params.categories);
   const licenses = ensureArray(params.licenses);
   const stars = ensureArray(params.stars);

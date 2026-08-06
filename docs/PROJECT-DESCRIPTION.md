@@ -57,15 +57,17 @@ TiloBox is responsible for:
 | ORM              | Drizzle ORM + Drizzle Kit | Type-safe, shared schema across app and MCP server     |
 | Styling          | Tailwind CSS + Shadcn/UI  | CSS variable-driven theming                            |
 | Search           | Postgres ILIKE            | Simple full-text matching, no Algolia at v1            |
-| Caching / Queues | Redis                     | Buffered click-count writes via scheduled endpoint     |
+| Caching / Queues | Redis                     | Buffered clicks, manually flushed from the admin UI    |
 | MCP Server       | Custom Next.js API route  | Receives external agent calls, validates, writes to DB |
 | Hosting          | Vercel                    | Standard deployment, no cron needed                    |
+
+Production static generation is deliberately limited to two concurrent workers so database-backed SEO pages do not exhaust the free Supabase connection pool during deployment.
 
 **No Payload CMS.** Admin is a custom `/admin` route in Next.js protected by Supabase Auth, using Server Actions for all mutations.
 
 **No internal AI SDK.** No Gemini, no OpenAI, no LangChain inside this codebase.
 
-**No cron jobs.** The external agent handles scheduling. TiloBox has no `vercel.json` cron config.
+**No internal cron jobs.** External agents handle their own scheduling, while an administrator manually flushes buffered visit counts from the dashboard.
 
 ---
 
@@ -105,7 +107,7 @@ export const listings = pgTable('listings', {
   lastCommitAt: timestamp('last_commit_at'), // repo health signal
 
   // Engagement
-  visitCount: integer('visit_count').default(0), // flushed from Redis in batches, never written directly
+  visitCount: integer('visit_count').default(0), // manually flushed from Redis in batches
 
   // SEO
   metaTitle: text('meta_title').notNull(),

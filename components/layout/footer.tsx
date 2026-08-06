@@ -1,10 +1,12 @@
 import Link from 'next/link';
-import { Box, GitFork, Heart } from 'lucide-react';
+import { GitFork, Heart } from 'lucide-react';
 import { Container } from '@/components/ui/container';
+import { BrandMark } from '@/components/brand-mark';
 
 const FOOTER_LINKS = [
   { href: '/browse', label: 'Browse directory' },
   { href: '/submit', label: 'Submit a tool' },
+  { href: '/about', label: 'About' },
   { href: '/#contact', label: 'Contact us' },
 ];
 
@@ -20,9 +22,7 @@ export function Footer() {
               href="/"
               className="text-foreground inline-flex items-center gap-2.5 text-lg font-black tracking-tight"
             >
-              <span className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-lg">
-                <Box className="h-4 w-4" />
-              </span>
+              <BrandMark className="h-8 w-8 rounded-lg" />
               TiloBox
             </Link>
             <p className="text-muted-foreground mt-4 text-sm leading-6">
@@ -45,7 +45,7 @@ export function Footer() {
               </Link>
             ))}
             <a
-              href="https://github.com/tilobox"
+              href="https://github.com/mussaddiqmahmood7"
               target="_blank"
               rel="noopener noreferrer"
               className="text-muted-foreground hover:text-primary inline-flex items-center gap-2 text-sm font-medium transition-colors"

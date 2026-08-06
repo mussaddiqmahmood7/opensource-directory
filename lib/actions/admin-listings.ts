@@ -4,7 +4,8 @@ import { db } from '@/db';
 import { listings, tags, listingTags } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { createClient } from '@/lib/supabase/server';
-import { revalidatePath } from 'next/cache';
+import { formatTaxonomyName } from '@/lib/taxonomy';
+import { revalidatePath, revalidateTag } from 'next/cache';
 
 async function verifySession() {
   const supabase = await createClient();
@@ -16,6 +17,14 @@ async function verifySession() {
   }
 }
 
+function revalidateDirectory() {
+  revalidateTag('browse-stats', 'max');
+  revalidatePath('/');
+  revalidatePath('/browse');
+  revalidatePath('/category/[category]', 'page');
+  revalidatePath('/alternative/[slug]', 'page');
+}
+
 export async function publishListing(id: string) {
   await verifySession();
   await db
@@ -23,9 +32,7 @@ export async function publishListing(id: string) {
     .set({ status: 'published', updatedAt: new Date() })
     .where(eq(listings.id, id));
   revalidatePath('/admin/listings');
-  revalidatePath('/browse');
-  revalidatePath('/category/[category]', 'page');
-  revalidatePath('/alternative/[slug]', 'page');
+  revalidateDirectory();
 }
 
 export async function unpublishListing(id: string) {
@@ -35,18 +42,14 @@ export async function unpublishListing(id: string) {
     .set({ status: 'draft', updatedAt: new Date() })
     .where(eq(listings.id, id));
   revalidatePath('/admin/listings');
-  revalidatePath('/browse');
-  revalidatePath('/category/[category]', 'page');
-  revalidatePath('/alternative/[slug]', 'page');
+  revalidateDirectory();
 }
 
 export async function deleteListing(id: string) {
   await verifySession();
   await db.delete(listings).where(eq(listings.id, id));
   revalidatePath('/admin/listings');
-  revalidatePath('/browse');
-  revalidatePath('/category/[category]', 'page');
-  revalidatePath('/alternative/[slug]', 'page');
+  revalidateDirectory();
 }
 
 type UpdateListingData = {
@@ -95,7 +98,7 @@ export async function updateListing(id: string, data: UpdateListingData) {
           if (!tagRecord) {
             const [newTag] = await tx
               .insert(tags)
-              .values({ name: tagName, slug })
+              .values({ name: formatTaxonomyName(tagName), slug })
               .returning();
             tagRecord = newTag;
           }
@@ -113,7 +116,5 @@ export async function updateListing(id: string, data: UpdateListingData) {
   });
 
   revalidatePath('/admin/listings');
-  revalidatePath('/browse');
-  revalidatePath('/category/[category]', 'page');
-  revalidatePath('/alternative/[slug]', 'page');
+  revalidateDirectory();
 }

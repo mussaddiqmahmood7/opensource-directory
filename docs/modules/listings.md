@@ -1,5 +1,21 @@
 # Module: Listings
 
+### app/admin/actions.ts
+
+- **Path:** `app/admin/actions.ts`
+- **Purpose:** Runs authenticated, batched GitHub metric and Redis visit-stat synchronization.
+- **Uses:** `db/index.ts`, `db/schema.ts`, `lib/redis.ts`, `lib/supabase/server.ts`, `next/cache`
+- **Used By:** Admin dashboard quick-action components
+- **Notes:** Visit synchronization uses SCAN, one SQL update, an overlap lock, and atomic Redis drains that preserve newly arriving clicks.
+
+### app/admin/components/flush-visit-stats-button.tsx
+
+- **Path:** `app/admin/components/flush-visit-stats-button.tsx`
+- **Purpose:** Lets an administrator manually move buffered Redis visits into Postgres.
+- **Uses:** `app/admin/actions.ts`, React state, `lucide-react`
+- **Used By:** `app/admin/page.tsx`
+- **Notes:** Reports synced visit and listing totals and disables itself while a request is active.
+
 ### app/tools/[slug]/page.tsx
 
 - **Path:** `app/tools/[slug]/page.tsx`

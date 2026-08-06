@@ -12,12 +12,12 @@ _(Note: AI will add paths to this map as files are created)._
 - `app/globals.css` — Global styles (Tailwind v4 + 5 themes + font size and alternating section surfaces)
 - `app/favicon.ico` — Favicon
 - `app/sitemap.ts` — Auto-generated sitemap
+- `app/about/page.tsx` — Short founder story with GitHub avatar and profile links
 
 ### 📂 app/api/
 
 - `app/api/mcp/route.ts` — MCP Server endpoint (GET manifest, POST handler)
 - `app/api/v1/track-click/route.ts` — Redis click tracking endpoint
-- `app/api/v1/flush-clicks/route.ts` — Redis to Postgres flush endpoint
 - `app/api/v1/contact/route.ts` — Validated and rate-limited public contact endpoint
 
 ### 📂 app/admin/
@@ -26,6 +26,8 @@ _(Note: AI will add paths to this map as files are created)._
 - `app/admin/page.tsx` — Admin dashboard overview
 - `app/admin/logout-button.tsx` — Logout button client component
 - `app/admin/messages/page.tsx` — Admin contact messages UI
+- `app/admin/actions.ts` — Authenticated GitHub and visit-stat synchronization actions
+- `app/admin/components/flush-visit-stats-button.tsx` — Manual Redis visit-stat sync control
 
 ### 📂 app/admin/listings/
 
@@ -54,6 +56,7 @@ _(Note: AI will add paths to this map as files are created)._
 ## 📂 components/
 
 - `components/accessibility-toolbar.tsx` — Theme + font size picker (client component)
+- `components/brand-mark.tsx` — Theme-aware SVG mark derived from the favicon
 - `components/tool-logo.tsx` — Square tool logo and landscape project preview with resilient monogram fallback
 - `components/tool-card.tsx` — Reusable premium card for tools
 - `components/tool-detail-content.tsx` — Responsive visual content for tool landing pages
@@ -116,6 +119,7 @@ _(Note: AI will add paths to this map as files are created)._
 
 - `lib/utils.ts` — Shadcn utility (cn function)
 - `lib/redis.ts` — Upstash Redis client
+- `lib/taxonomy.ts` — Human-readable category and tag name normalization
 
 ### 📂 lib/actions/
 

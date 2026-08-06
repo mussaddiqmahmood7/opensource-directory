@@ -32,6 +32,14 @@ The MCP module is a passive receiver that exposes a Model Context Protocol endpo
 
 - `app/api/mcp/route.ts` (MCP endpoint logic)
 
+### MCP Listing Handlers
+
+- **Path:** `lib/mcp/handlers.ts`
+- **Purpose:** Validates and executes listing insert, update, search, and submission operations.
+- **Uses:** `db/index.ts`, `db/schema.ts`, `lib/mcp/schemas.ts`, `lib/taxonomy.ts`, `drizzle-orm`
+- **Used By:** `app/api/mcp/route.ts`
+- **Notes:** New category and tag slugs are saved with readable labels, and legacy slug labels self-heal when touched.
+
 ### GitHub Metrics Handlers
 
 - **Path:** `lib/mcp/github-metrics.ts`

@@ -2,7 +2,19 @@
 
 import { db } from '@/db';
 import { listings } from '@/db/schema';
-import { and, asc, gt, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, gt, inArray, isNotNull, sql } from 'drizzle-orm';
+import { createClient } from '@/lib/supabase/server';
+import { redis } from '@/lib/redis';
+import { revalidatePath, revalidateTag } from 'next/cache';
+
+async function verifySession() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) throw new Error('Unauthorized');
+}
 
 function repositoryName(githubUrl: string) {
   const url = new URL(githubUrl);
@@ -15,6 +27,7 @@ function repositoryName(githubUrl: string) {
 }
 
 export async function syncGithubMetricsBatch(afterSlug?: string) {
+  await verifySession();
   const limit = 10; // Process 10 items at a time to prevent server timeouts
 
   const conditions = [isNotNull(listings.githubUrl)];
@@ -113,4 +126,118 @@ export async function syncGithubMetricsBatch(afterSlug?: string) {
     failures,
     nextCursor,
   };
+}
+
+const RELEASE_LOCK_SCRIPT = `
+  if redis.call('GET', KEYS[1]) == ARGV[1] then
+    return redis.call('DEL', KEYS[1])
+  end
+  return 0
+`;
+
+const DRAIN_CLICK_SCRIPT = `
+  local current = tonumber(redis.call('GET', KEYS[1]) or '0')
+  local amount = tonumber(ARGV[1])
+  if current <= amount then
+    return redis.call('DEL', KEYS[1])
+  end
+  return redis.call('DECRBY', KEYS[1], amount)
+`;
+
+export async function flushVisitStats() {
+  await verifySession();
+
+  const lockKey = 'admin:visit-stats-flush-lock';
+  const lockToken = crypto.randomUUID();
+  const acquired = await redis.set(lockKey, lockToken, { nx: true, ex: 300 });
+
+  if (!acquired) {
+    return {
+      success: false as const,
+      error: 'A visit-stat sync is already running. Please try again shortly.',
+    };
+  }
+
+  try {
+    let cursor = '0';
+    const keys: string[] = [];
+
+    do {
+      const [nextCursor, batch] = await redis.scan(cursor, {
+        match: 'clicks:*',
+        count: 500,
+      });
+      cursor = nextCursor;
+      keys.push(...batch);
+    } while (cursor !== '0');
+
+    if (keys.length === 0) {
+      return { success: true as const, processed: 0, clicks: 0, ignored: 0 };
+    }
+
+    const values = await redis.mget<(number | string | null)[]>(...keys);
+    const pending = keys.flatMap((key, index) => {
+      const count = Number(values[index]);
+      const slug = key.slice('clicks:'.length);
+      return slug && Number.isSafeInteger(count) && count > 0
+        ? [{ key, slug, count }]
+        : [];
+    });
+
+    if (pending.length === 0) {
+      return {
+        success: true as const,
+        processed: 0,
+        clicks: 0,
+        ignored: keys.length,
+      };
+    }
+
+    const existing = await db
+      .select({ slug: listings.slug })
+      .from(listings)
+      .where(
+        inArray(
+          listings.slug,
+          pending.map((item) => item.slug)
+        )
+      );
+    const existingSlugs = new Set(existing.map((item) => item.slug));
+    const updates = pending.filter((item) => existingSlugs.has(item.slug));
+
+    if (updates.length > 0) {
+      const valueRows = updates.map(
+        (item) => sql`(${item.slug}, ${item.count})`
+      );
+
+      await db.execute(sql`
+        UPDATE ${listings}
+        SET
+          visit_count = COALESCE(${listings.visitCount}, 0) + updates.click_count,
+          updated_at = NOW()
+        FROM (VALUES ${sql.join(valueRows, sql`, `)})
+          AS updates(slug, click_count)
+        WHERE ${listings.slug} = updates.slug
+      `);
+    }
+
+    const pipeline = redis.pipeline();
+    for (const item of pending) {
+      pipeline.eval(DRAIN_CLICK_SCRIPT, [item.key], [item.count]);
+    }
+    await pipeline.exec();
+
+    revalidateTag('browse-stats', 'max');
+    revalidatePath('/');
+    revalidatePath('/browse');
+
+    return {
+      success: true as const,
+      processed: updates.length,
+      clicks: updates.reduce((total, item) => total + item.count, 0),
+      ignored: keys.length - updates.length,
+    };
+  } finally {
+    await redis.eval(RELEASE_LOCK_SCRIPT, [lockKey], [lockToken]);
+  }
 }

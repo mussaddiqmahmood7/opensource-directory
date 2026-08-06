@@ -4,6 +4,7 @@ import { count, eq } from 'drizzle-orm';
 import { getAllListingsAdmin } from '@/lib/queries/listings';
 import Link from 'next/link';
 import { SyncMetricsButton } from './components/sync-metrics-button';
+import { FlushVisitStatsButton } from './components/flush-visit-stats-button';
 
 export const metadata = {
   title: 'Admin Dashboard — TiloBox',
@@ -62,7 +63,20 @@ export default async function AdminDashboardPage() {
         <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
           Quick Actions
         </h2>
-        <SyncMetricsButton />
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
+            <SyncMetricsButton />
+            <p className="mt-2 text-xs text-[var(--text-secondary)]">
+              Refresh GitHub stars and recent activity.
+            </p>
+          </div>
+          <div>
+            <FlushVisitStatsButton />
+            <p className="mt-2 text-xs text-[var(--text-secondary)]">
+              Move pending Redis visit counts into the directory database.
+            </p>
+          </div>
+        </div>
       </div>
 
       <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-6">

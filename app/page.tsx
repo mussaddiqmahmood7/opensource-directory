@@ -7,7 +7,9 @@ import { SectionSkeleton } from '@/components/ui/tool-card-skeleton';
 import { TopVisitedTableSection } from '@/components/sections/top-visited-table-section';
 import { ContactSection } from '@/components/sections/contact-section';
 
-export const dynamic = 'force-dynamic';
+// The directory homepage is shared by every visitor and changes only when
+// listings are curated, so serve it through ISR instead of querying on every hit.
+export const revalidate = 900;
 
 export default function HomePage() {
   return (

@@ -72,14 +72,14 @@
 
 - `lib/redis.ts` — Upstash Redis client
 - `app/api/v1/track-click/route.ts` — Redis click tracking API
-- `app/api/v1/flush-clicks/route.ts` — Redis batch flush API
+- `app/admin/actions.ts` — Manual authenticated Redis visit-stat flush (supersedes the original flush API)
 - `lib/queries/listings.ts` — Queries for listings
 - `lib/queries/trending.ts` — Queries for trending
 - `components/tool-card.tsx` — Shared tool card component
 - `components/search-bar.tsx` — Shared search bar
 - `components/sections/*.tsx` — 7 homepage sections
 - `app/browse/page.tsx` — Browse and search page
-- `app/category/[slug]/page.tsx` — Dynamic category page
+- `app/category/[category]/page.tsx` — Dynamic category page
 
 **Files Modified:**
 

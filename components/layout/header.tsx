@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Box, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { AccessibilityToolbar } from '@/components/accessibility-toolbar';
 import { Container } from '@/components/ui/container';
+import { BrandMark } from '@/components/brand-mark';
 
 const NAV_LINKS = [
   { href: '/browse', label: 'Browse' },
   { href: '/submit', label: 'Submit a tool' },
+  { href: '/about', label: 'About' },
   { href: '/#contact', label: 'Contact' },
 ];
 
@@ -32,9 +34,7 @@ export function Header() {
           className="text-foreground flex min-w-0 items-center gap-3 font-black tracking-tight transition-opacity hover:opacity-80"
           aria-label="TiloBox home"
         >
-          <span className="bg-primary text-primary-foreground premium-shadow flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
-            <Box className="h-5 w-5" />
-          </span>
+          <BrandMark className="premium-shadow h-9 w-9 rounded-xl" />
           <span className="text-xl">TiloBox</span>
           <span className="border-border text-muted-foreground hidden border-l pl-3 text-xs font-medium tracking-normal xl:inline">
             Open tools, clearly.
