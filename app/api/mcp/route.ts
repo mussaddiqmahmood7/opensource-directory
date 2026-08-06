@@ -148,11 +148,16 @@ async function handle(req: Request) {
 
   if (!authPassed) {
     console.log(`[MCP ${req.method}] Rejecting request - Unauthorized`);
+
+    // Add WWW-Authenticate so Gemini knows to trigger the OAuth flow
+    const authHeaders = new Headers(corsHeaders);
+    authHeaders.set('WWW-Authenticate', `Bearer realm="mcp", scope="write"`);
+
     return NextResponse.json(
       { success: false, error: 'Unauthorized' },
       {
         status: 401,
-        headers: corsHeaders,
+        headers: authHeaders,
       }
     );
   }
