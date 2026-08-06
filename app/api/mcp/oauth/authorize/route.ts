@@ -5,9 +5,13 @@ import crypto from 'crypto';
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
+    console.log('[OAUTH AUTHORIZE] GET accessed:', url.toString());
+
     const clientId = url.searchParams.get('client_id');
     const redirectUri = url.searchParams.get('redirect_uri');
     const state = url.searchParams.get('state');
+
+    console.log('[OAUTH AUTHORIZE] Params:', { clientId, redirectUri, state });
 
     // 1. Validate Client ID
     const expectedClientId = process.env.OAUTH_CLIENT_ID;

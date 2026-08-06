@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 export async function GET(req: Request) {
+  console.log('[WELL-KNOWN] /openid-configuration accessed:', req.url);
   const origin = new URL(req.url).origin;
 
   return NextResponse.json({

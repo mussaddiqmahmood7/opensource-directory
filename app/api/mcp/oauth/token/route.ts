@@ -3,6 +3,8 @@ import { redis } from '@/lib/redis';
 
 export async function POST(request: Request) {
   try {
+    console.log('[OAUTH TOKEN] POST accessed:', request.url);
+
     // OAuth token requests can be application/x-www-form-urlencoded or application/json
     const contentType = request.headers.get('content-type') || '';
     let body: Record<string, string> = {};
@@ -14,6 +16,8 @@ export async function POST(request: Request) {
       const params = new URLSearchParams(text);
       body = Object.fromEntries(params.entries());
     }
+
+    console.log('[OAUTH TOKEN] Request body keys:', Object.keys(body));
 
     const authHeader = request.headers.get('authorization');
     if (authHeader && authHeader.startsWith('Basic ')) {

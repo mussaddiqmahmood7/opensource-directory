@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 export async function GET(req: Request) {
+  console.log('[WELL-KNOWN] /oauth-protected-resource GET accessed:', req.url);
   const origin = new URL(req.url).origin;
 
   return NextResponse.json({
@@ -11,6 +12,7 @@ export async function GET(req: Request) {
   });
 }
 
-export async function HEAD() {
+export async function HEAD(req: Request) {
+  console.log('[WELL-KNOWN] /oauth-protected-resource HEAD accessed:', req.url);
   return new NextResponse(null, { status: 200 });
 }
