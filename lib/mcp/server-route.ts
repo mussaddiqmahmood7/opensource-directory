@@ -175,13 +175,18 @@ export async function handleMcpRequest(request: Request) {
   }
 
   let isUnauthenticatedAllowed = false;
+  let requestedMethod = '';
   if (request.method === 'POST' && bodyText) {
     try {
       const json = JSON.parse(bodyText);
+      requestedMethod = json.method;
       if (
         json.method === 'initialize' ||
         json.method === 'ping' ||
-        json.method === 'notifications/initialized'
+        json.method === 'notifications/initialized' ||
+        json.method === 'tools/list' ||
+        json.method === 'prompts/list' ||
+        json.method === 'resources/list'
       ) {
         isUnauthenticatedAllowed = true;
       }
@@ -190,19 +195,27 @@ export async function handleMcpRequest(request: Request) {
 
   const principal = await validateMcpAuth(request);
   if (!principal && !isUnauthenticatedAllowed) {
+    console.warn(
+      `Blocking unauthenticated MCP request for method: ${requestedMethod}`
+    );
     return unauthorized(request);
   }
 
   console.info('MCP Auth Succeeded or Bypassed', {
     principalKind: principal?.kind ?? 'unauthenticated',
     scopes: principal?.scopes ?? [],
+    methodAllowed: requestedMethod,
   });
 
   try {
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
     });
-    const server = getMcpServer(principal?.scopes ?? []);
+    // If unauthenticated but allowed (like tools/list), we MUST provide read scope
+    // so the server populates the tools to return in the list.
+    // Execution (tools/call) is strictly protected above by the 401 block!
+    const effectiveScopes = principal?.scopes ?? [MCP_SCOPE_READ];
+    const server = getMcpServer(effectiveScopes);
     await server.connect(transport);
     const response = await transport.handleRequest(request);
     const headers = new Headers(response.headers);
