@@ -198,12 +198,22 @@ async function handle(request: Request) {
     if (request.method === 'GET' || request.method === 'HEAD')
       return publicMcpInfo(request);
 
+    let reqId = null;
+    if (request.method === 'POST') {
+      try {
+        const body = await request.clone().json();
+        if (body && typeof body === 'object' && 'id' in body) reqId = body.id;
+      } catch {
+        // ignore errors
+      }
+    }
+
     const resourceMetadata = `${new URL(request.url).origin}/.well-known/oauth-protected-resource`;
     return NextResponse.json(
       {
         jsonrpc: '2.0',
         error: { code: -32000, message: 'Unauthorized' },
-        id: null,
+        id: reqId,
       },
       {
         status: 401,
