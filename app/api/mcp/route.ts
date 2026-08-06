@@ -195,7 +195,8 @@ async function handle(request: Request) {
   }
 
   if (!authenticated) {
-    if (request.method === 'GET') return publicMcpInfo(request);
+    if (request.method === 'GET' || request.method === 'HEAD')
+      return publicMcpInfo(request);
 
     const resourceMetadata = `${new URL(request.url).origin}/.well-known/oauth-protected-resource`;
     return NextResponse.json(
@@ -208,8 +209,9 @@ async function handle(request: Request) {
         status: 401,
         headers: {
           ...mcpCorsHeaders(request),
+          'mcp-protocol-version': '1.1.0',
           'MCP-Resource': canonicalMcpResource(request),
-          'WWW-Authenticate': `Bearer resource_metadata="${resourceMetadata}", scope="${MCP_SCOPE}"`,
+          'WWW-Authenticate': `Bearer realm="TiloBox", resource_metadata="${resourceMetadata}", scope="${MCP_SCOPE}"`,
         },
       }
     );
