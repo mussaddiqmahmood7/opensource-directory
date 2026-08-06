@@ -139,6 +139,39 @@ export async function OPTIONS(req: Request) {
   });
 }
 
+function publicMcpInfo(request: Request) {
+  const origin = new URL(request.url).origin;
+  // Resource MUST match the exact URI in .well-known/oauth-protected-resource
+  const resource = origin;
+
+  return NextResponse.json(
+    {
+      name: 'TiloBox MCP',
+      version: '1.1.0',
+      transport: 'streamable-http',
+      resource,
+      authorization: {
+        type: 'bearer-or-oauth',
+        serviceToken: 'Send Authorization: Bearer <MCP_SECRET>.',
+        oauthProtectedResource: `${origin}/.well-known/oauth-protected-resource`,
+        oauthAuthorizationServer: `${origin}/.well-known/oauth-authorization-server`,
+        scope: 'write',
+      },
+      tools: [
+        'check_urls_exist',
+        'insert_tilobox_listing',
+        'search_tilobox',
+        'update_tilobox_listing',
+        'update_stars_and_commit',
+        'get_pending_submissions',
+        'update_submission_status',
+      ],
+      note: 'Tool discovery and tool calls require an authenticated MCP request. This public response is only connection metadata.',
+    },
+    { headers: corsHeaders }
+  );
+}
+
 async function handle(req: Request) {
   console.log(`[MCP ${req.method}] Request received:`, req.url);
 
@@ -149,7 +182,13 @@ async function handle(req: Request) {
   if (!authPassed) {
     console.log(`[MCP ${req.method}] Rejecting request - Unauthorized`);
 
-    // Add WWW-Authenticate so Gemini knows to trigger the OAuth flow
+    // Gemini Custom App MCP discovery explicitly uses GET and HEAD requests.
+    // It expects a 200 OK JSON response containing the OAuth endpoints.
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      return publicMcpInfo(req);
+    }
+
+    // Add WWW-Authenticate so standard OAuth clients know to trigger the OAuth flow
     const authHeaders = new Headers(corsHeaders);
     authHeaders.set('WWW-Authenticate', `Bearer realm="mcp", scope="write"`);
 
