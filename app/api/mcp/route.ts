@@ -219,9 +219,8 @@ async function handle(request: Request) {
         status: 401,
         headers: {
           ...mcpCorsHeaders(request),
-          'mcp-protocol-version': '1.1.0',
           'MCP-Resource': canonicalMcpResource(request),
-          'WWW-Authenticate': `Bearer realm="TiloBox", resource_metadata="${resourceMetadata}", scope="${MCP_SCOPE}"`,
+          'WWW-Authenticate': `Bearer resource_metadata="${resourceMetadata}", scope="${MCP_SCOPE}"`,
         },
       }
     );

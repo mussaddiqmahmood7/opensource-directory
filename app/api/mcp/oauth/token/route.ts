@@ -115,6 +115,7 @@ export async function POST(request: Request) {
         access_token: accessToken,
         token_type: 'Bearer',
         expires_in: 3600,
+        refresh_token: crypto.randomBytes(32).toString('base64url'),
         scope: codeData.scope,
       },
       { headers: { 'Cache-Control': 'no-store', Pragma: 'no-cache' } }
