@@ -174,19 +174,35 @@ export async function handleMcpRequest(request: Request) {
     return NextResponse.json({ error: 'origin_forbidden' }, { status: 403 });
   }
 
-  const principal = await validateMcpAuth(request);
-  if (!principal) return unauthorized(request);
+  let isUnauthenticatedAllowed = false;
+  if (request.method === 'POST' && bodyText) {
+    try {
+      const json = JSON.parse(bodyText);
+      if (
+        json.method === 'initialize' ||
+        json.method === 'ping' ||
+        json.method === 'notifications/initialized'
+      ) {
+        isUnauthenticatedAllowed = true;
+      }
+    } catch {}
+  }
 
-  console.info('MCP Auth Succeeded', {
-    principalKind: principal.kind,
-    scopes: principal.scopes,
+  const principal = await validateMcpAuth(request);
+  if (!principal && !isUnauthenticatedAllowed) {
+    return unauthorized(request);
+  }
+
+  console.info('MCP Auth Succeeded or Bypassed', {
+    principalKind: principal?.kind ?? 'unauthenticated',
+    scopes: principal?.scopes ?? [],
   });
 
   try {
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
     });
-    const server = getMcpServer(principal.scopes);
+    const server = getMcpServer(principal?.scopes ?? []);
     await server.connect(transport);
     const response = await transport.handleRequest(request);
     const headers = new Headers(response.headers);
