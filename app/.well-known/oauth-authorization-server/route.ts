@@ -2,6 +2,11 @@ import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+};
+
 export async function GET(request: Request) {
   const origin = new URL(request.url).origin;
   return NextResponse.json(
@@ -18,10 +23,14 @@ export async function GET(request: Request) {
       ],
       scopes_supported: ['tilobox:read', 'tilobox:write'],
     },
-    { headers: { 'Cache-Control': 'public, max-age=300' } }
+    { headers: { 'Cache-Control': 'public, max-age=300', ...corsHeaders } }
   );
 }
 
 export function HEAD() {
-  return new NextResponse(null, { status: 200 });
+  return new NextResponse(null, { status: 200, headers: corsHeaders });
+}
+
+export function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: corsHeaders });
 }
