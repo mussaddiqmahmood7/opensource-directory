@@ -4,7 +4,6 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import {
   canonicalMcpResource,
   isAllowedMcpOrigin,
-  MCP_SCOPE,
   mcpCorsHeaders,
   validateMcpAuth,
 } from '@/lib/mcp/auth';
@@ -35,38 +34,6 @@ function formatResponse(result: unknown) {
         ? (result as Record<string, unknown>)
         : undefined,
   };
-}
-
-function publicMcpInfo(request: Request) {
-  const origin = new URL(request.url).origin;
-  const resource = `${origin}/api/mcp`;
-
-  return NextResponse.json(
-    {
-      name: 'TiloBox MCP',
-      version: '1.1.0',
-      transport: 'streamable-http',
-      resource,
-      authorization: {
-        type: 'bearer-or-oauth',
-        serviceToken: 'Send Authorization: Bearer <MCP_SECRET>.',
-        oauthProtectedResource: `${origin}/.well-known/oauth-protected-resource`,
-        oauthAuthorizationServer: `${origin}/.well-known/oauth-authorization-server`,
-        scope: MCP_SCOPE,
-      },
-      tools: [
-        'check_urls_exist',
-        'insert_tilobox_listing',
-        'search_tilobox',
-        'update_tilobox_listing',
-        'update_stars_and_commit',
-        'get_pending_submissions',
-        'update_submission_status',
-      ],
-      note: 'Tool discovery and tool calls require an authenticated MCP request. This public response is only connection metadata.',
-    },
-    { headers: mcpCorsHeaders(request) }
-  );
 }
 
 function getMcpServer() {
@@ -195,33 +162,11 @@ async function handle(request: Request) {
   }
 
   if (!authenticated) {
-    if (request.method === 'GET' || request.method === 'HEAD')
-      return publicMcpInfo(request);
-
-    let reqId = null;
-    if (request.method === 'POST') {
-      try {
-        const body = await request.clone().json();
-        if (body && typeof body === 'object' && 'id' in body) reqId = body.id;
-      } catch {
-        // ignore errors
-      }
-    }
-
-    const resourceMetadata = `${new URL(request.url).origin}/.well-known/oauth-protected-resource`;
     return NextResponse.json(
-      {
-        jsonrpc: '2.0',
-        error: { code: -32000, message: 'Unauthorized' },
-        id: reqId,
-      },
+      { success: false, error: 'Unauthorized' },
       {
         status: 401,
-        headers: {
-          ...mcpCorsHeaders(request),
-          'MCP-Resource': canonicalMcpResource(request),
-          'WWW-Authenticate': `Bearer resource_metadata="${resourceMetadata}", scope="${MCP_SCOPE}"`,
-        },
+        headers: mcpCorsHeaders(request),
       }
     );
   }
