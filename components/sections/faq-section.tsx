@@ -1,4 +1,6 @@
+'use client';
 import * as React from 'react';
+import { useState } from 'react';
 import { Container } from '@/components/ui/container';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -28,15 +30,31 @@ type FAQ = {
 interface FAQSectionProps {
   faqs: FAQ[];
   title?: string;
+  limit?: number;
 }
 
 export function FAQSection({
   faqs,
   title = 'Frequently Asked Questions',
+  limit,
 }: FAQSectionProps) {
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+
+  const toggleOpen = (id: string) => {
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
   if (!faqs || faqs.length === 0) return null;
 
-  const visibleFaqs = faqs.slice(0, 8);
+  const visibleFaqs = limit ? faqs.slice(0, limit) : faqs;
 
   // Generate JSON-LD Schema
   const jsonLd = {
@@ -63,54 +81,72 @@ export function FAQSection({
         <div className="mx-auto max-w-3xl">
           <h2 className="mb-8 text-center text-2xl font-bold">{title}</h2>
           <div className="space-y-4">
-            {visibleFaqs.map((faq) => (
-              <details
-                key={faq.id}
-                className="group border-border bg-card rounded-lg border p-4 [&_summary::-webkit-details-marker]:hidden"
-              >
-                <summary className="text-foreground flex cursor-pointer items-center justify-between font-semibold">
-                  <span className="pr-4">{faq.question}</span>
-                  <span className="shrink-0 transition duration-300 group-open:-rotate-180">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="text-muted-foreground h-5 w-5"
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  </span>
-                </summary>
-                <div className="text-muted-foreground prose prose-sm prose-a:text-primary hover:prose-a:text-primary/80 dark:prose-invert mt-4 max-w-none leading-relaxed whitespace-pre-wrap">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                    components={{
-                      a: ({ href, children, ...props }) => {
-                        const isInternalLink = href?.startsWith('/');
-                        return (
-                          <a
-                            href={href}
-                            {...(!isInternalLink && {
-                              target: '_blank',
-                              rel: 'noopener noreferrer',
-                            })}
-                            {...props}
-                          >
-                            {children}
-                          </a>
-                        );
-                      },
-                    }}
+            {visibleFaqs.map((faq) => {
+              const isOpen = openIds.has(faq.id);
+              return (
+                <div
+                  key={faq.id}
+                  className="border-border bg-card rounded-lg border"
+                >
+                  <button
+                    onClick={() => toggleOpen(faq.id)}
+                    className="text-foreground flex w-full cursor-pointer items-center justify-between p-4 text-left font-semibold"
                   >
-                    {faq.answer}
-                  </ReactMarkdown>
+                    <span className="pr-4">{faq.question}</span>
+                    <span
+                      className={`shrink-0 transition-transform duration-500 ease-in-out ${
+                        isOpen ? '-rotate-180' : 'rotate-0'
+                      }`}
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="text-muted-foreground h-5 w-5"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    </span>
+                  </button>
+                  <div
+                    className={`overflow-hidden transition-[max-height,opacity] duration-500 ease-in-out ${
+                      isOpen
+                        ? 'max-h-[1000px] opacity-100'
+                        : 'max-h-0 opacity-0'
+                    }`}
+                  >
+                    <div className="text-muted-foreground prose prose-sm prose-a:text-primary hover:prose-a:text-primary/80 dark:prose-invert max-w-none p-4 pt-0 leading-relaxed">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          a: ({ href, children, ...props }) => {
+                            const isInternalLink = href?.startsWith('/');
+                            return (
+                              <a
+                                href={href}
+                                {...(!isInternalLink && {
+                                  target: '_blank',
+                                  rel: 'noopener noreferrer',
+                                })}
+                                {...props}
+                              >
+                                {children}
+                              </a>
+                            );
+                          },
+                        }}
+                      >
+                        {faq.answer}
+                      </ReactMarkdown>
+                    </div>
+                  </div>
                 </div>
-              </details>
-            ))}
+              );
+            })}
           </div>
         </div>
       </Container>

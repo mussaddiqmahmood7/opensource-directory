@@ -12,7 +12,7 @@ const groups: Record<string, Array<[string, string]>> = {
   home: [
     [
       'What is TiloBox?',
-      'TiloBox is a curated directory for discovering **open-source**, *self-hostable*, and free-to-start software. Use [Browse](/browse) to explore tools by category, license, popularity, and alternatives.',
+      'TiloBox is a curated directory created to simplify discovering **open-source**, *self-hostable*, and free-to-start software. Instead of searching through scattered repositories and articles, you can use our [Browse directory](/browse) to explore everything in one organized place.',
     ],
     [
       'How do I find the right open-source tool?',
@@ -28,7 +28,7 @@ const groups: Record<string, Array<[string, string]>> = {
     ],
     [
       'Does TiloBox review every project for security?',
-      'TiloBox is a discovery platform, not a security auditor. Evaluate a project’s maintenance, release history, documentation, security practices, and compatibility with your requirements before production use.',
+      'TiloBox is a discovery platform, not a security auditor. Evaluate a project’s maintenance, release history, documentation, security practices, and compatibility with your requirements before production use. Have a question? [Contact us](mailto:hello@tilobox.com) anytime.',
     ],
   ],
   browse: [
@@ -38,7 +38,7 @@ const groups: Record<string, Array<[string, string]>> = {
     ],
     [
       'What should I compare before choosing a tool?',
-      'Compare:\n\n1. The core use case and features\n2. License and deployment model\n3. Documentation, maintenance, and integrations\n\nA small *proof of concept* is the best final check.',
+      'Compare:\n\n*   The core use case and features\n*   License and deployment model\n*   Documentation, maintenance, and integrations\n\nA small *proof of concept* is the best final check.',
     ],
     [
       'What do GitHub stars tell me about a project?',
@@ -46,7 +46,7 @@ const groups: Record<string, Array<[string, string]>> = {
     ],
     [
       'Can I filter tools by open-source license?',
-      'Yes. Use the **license filter** to find projects under a specific license, then read the complete license text for the terms that apply to your intended use.',
+      'Yes. Use the **license filter** on the [Browse page](/browse) to find projects under a specific license, then read the complete license text for the terms that apply to your intended use.',
     ],
     [
       'How do I find self-hosted software?',
@@ -56,7 +56,7 @@ const groups: Record<string, Array<[string, string]>> = {
   submit: [
     [
       'What can I submit to TiloBox?',
-      'Submit a credible **open-source project**, *self-hostable application*, or genuinely useful free tool that solves a real problem. [Submit a tool](/submit) with the official project link.',
+      'Submit a credible **open-source project**, *self-hostable application*, or genuinely useful free tool that solves a real problem. Ready? [Submit a tool here](/submit) with the official project link.',
     ],
     [
       'Do I need to be the creator to submit a tool?',
@@ -64,7 +64,7 @@ const groups: Record<string, Array<[string, string]>> = {
     ],
     [
       'What makes a strong submission?',
-      'A strong submission includes:\n\n- The **official URL**\n- A clear description and primary use case\n- Reliable details a visitor can verify\n\nWell-documented, maintained projects are easiest to review.',
+      'A strong submission includes:\n\n*   The **official URL**\n*   A clear description and primary use case\n*   Reliable details a visitor can verify\n\nWell-documented, maintained projects are easiest to review.',
     ],
     [
       'Will every submission be published?',
@@ -72,7 +72,7 @@ const groups: Record<string, Array<[string, string]>> = {
     ],
     [
       'How can I correct an existing listing?',
-      'Use the submission or contact route to share the correction with a link to the official source. Include the exact detail that needs changing so it can be checked efficiently.',
+      'Use the [Submit a tool](/submit) page or [reach out to us](mailto:hello@tilobox.com) to share the correction with a link to the official source. Include the exact detail that needs changing so it can be checked efficiently.',
     ],
   ],
   category: [
@@ -138,13 +138,13 @@ const groups: Record<string, Array<[string, string]>> = {
     ],
     [
       'What else should I compare besides a license?',
-      'Consider features, compatibility, documentation, maintenance, hosting model, integrations, support needs, and the operational work your team can take on.',
+      'Consider features, compatibility, documentation, maintenance, hosting model, integrations, support needs, and the operational work your team can take on. For help, [contact us](mailto:hello@tilobox.com).',
     ],
   ],
   popularity: [
     [
       'What do GitHub stars indicate?',
-      'Stars measure interest and awareness—not guaranteed quality, security, or fit. Use them alongside:\n\n- Documentation\n- Release activity\n- Issue response\n- Hands-on evaluation',
+      'Stars measure interest and awareness—not guaranteed quality, security, or fit. Use them alongside:\n\n*   Documentation\n*   Release activity\n*   Issue response\n*   Hands-on evaluation',
     ],
     [
       'Are popular tools always the best choice?',
@@ -161,6 +161,68 @@ const groups: Record<string, Array<[string, string]>> = {
     [
       'Can a popular project be used in production?',
       'Possibly, but popularity alone is not enough. Validate security, performance, licensing, support expectations, backups, and operational ownership in a test environment first.',
+    ],
+  ],
+  faq: [
+    [
+      'Who built TiloBox?',
+      "Hi, I'm **Mussaddiq Mahmood**, a Full Stack Web Developer. Whenever I look for free and open-source projects, I usually have to search through many repositories, websites, and articles to collect useful resources. I created this platform to simplify that process by gathering everything in one place.",
+    ],
+    [
+      'How are new tools added to TiloBox?',
+      'The community contributes by sharing useful resources, and I regularly add new tools and projects that I discover. My automated agents also help collect and organize new resources over time to keep the directory fresh.',
+    ],
+    [
+      'How can I contact the founder?',
+      "If you'd like to connect, suggest a collaboration, or just have a coffee chat, feel free to reach me directly on [GitHub](https://github.com/mussaddiqmahmood7) or [LinkedIn](https://www.linkedin.com/in/mussaddiq-mahmood).",
+    ],
+    [
+      'How frequently is the directory updated?',
+      'TiloBox is updated constantly. Between community submissions, personal curation, and automated discovery agents, new open-source software and tools are added every week.',
+    ],
+    [
+      "What if I can't find a specific tool?",
+      "If you know of a great tool that isn't listed, please [submit it here](/submit). If you're looking for a specific solution and can't find it, try browsing our [Categories](/browse) or checking the Alternatives tab for a similar product.",
+    ],
+    [
+      'How do I find big software alternatives on TiloBox?',
+      'If you are looking to move away from expensive, proprietary software (like Slack, Notion, or Shopify), you can use our [Alternatives directory](/alternatives) or simply use the search bar. We catalog hundreds of open-source projects designed as direct replacements for "big tech" products, giving you full control over your data.',
+    ],
+    [
+      'Why should my company choose open-source over proprietary software?',
+      'Open-source software offers significant advantages: **No vendor lock-in**, complete ownership of your data, transparent security audits (the code is public), and the ability to customize the software to your exact needs. Furthermore, self-hosting often reduces long-term operational costs drastically.',
+    ],
+    [
+      'Is all the software listed here completely free?',
+      'TiloBox prioritizes open-source and free-to-start software. While the core code is usually free, some projects may charge for managed cloud hosting, premium support, or enterprise plugins. Always check the official license and pricing page of a tool before adopting it into your workflow.',
+    ],
+    [
+      'What does "Self-Hostable" mean?',
+      'Self-hostable means you can download the software and run it on your own servers, your own cloud infrastructure (like AWS, DigitalOcean, or a Raspberry Pi), or your own local network. This guarantees maximum privacy and control, as your data never leaves your environment.',
+    ],
+    [
+      'How do you decide which tools get featured?',
+      'We curate tools based on several factors: **Utility** (does it solve a real problem well?), **Activity** (is the project actively maintained on GitHub?), **Transparency** (is the license clear?), and **Documentation** (can a user figure out how to deploy it?). We also heavily rely on community submissions!',
+    ],
+    [
+      'Can I submit my own open-source project?',
+      'Absolutely! We love supporting indie hackers and open-source contributors. You can [submit a tool](/submit) directly through our portal. We review submissions manually to ensure they meet our quality standards before publishing them to the directory.',
+    ],
+    [
+      'I found outdated information. How can I fix it?',
+      'Open-source moves fast, and sometimes a tool changes its license or deployment method. If you spot an error, please [contact us](mailto:hello@tilobox.com) with the correct information and a link to the official source, and we will update the listing immediately.',
+    ],
+    [
+      'Do I need to be a developer to use these tools?',
+      'Not necessarily! While some tools require command-line knowledge to self-host (using Docker, for example), many open-source projects offer one-click deployments through platforms like Render, Railway, or fully managed cloud versions that are just as easy to use as proprietary software.',
+    ],
+    [
+      'How does TiloBox make money?',
+      'Our primary goal is to support the open-source ecosystem. In the future, we may offer verified developer badges, sponsored (but clearly marked) placements, or premium insights for enterprise users, but the core directory will always remain free and unbiased.',
+    ],
+    [
+      'Are open-source tools safe to use?',
+      'Open-source tools are uniquely transparent because anyone can inspect the code for vulnerabilities. However, "open" does not automatically mean "secure." Always review a project\'s issue tracker, recent commit history, and community health before deploying it in a production environment.',
     ],
   ],
 };

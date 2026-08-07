@@ -6,6 +6,7 @@ import { BrandMark } from '@/components/brand-mark';
 const FOOTER_LINKS = [
   { href: '/browse', label: 'Browse directory' },
   { href: '/submit', label: 'Submit a tool' },
+  { href: '/faq', label: 'FAQ & Help' },
   { href: '/about', label: 'About' },
   { href: '/#contact', label: 'Contact us' },
 ];

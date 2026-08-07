@@ -13,11 +13,40 @@ type FAQ = {
 export function FaqPageClient({ faqs }: { faqs: FAQ[] }) {
   const [query, setQuery] = useState('');
 
-  const filteredFaqs = faqs.filter(
-    (faq) =>
-      faq.question.toLowerCase().includes(query.toLowerCase()) ||
-      faq.answer.toLowerCase().includes(query.toLowerCase())
-  );
+  const searchTerms = query
+    .toLowerCase()
+    .split(/\\s+/)
+    .filter((term) => term.length > 2); // Ignore 1-2 letter words like 'is', 'a'
+
+  let filteredFaqs = faqs;
+
+  if (searchTerms.length > 0) {
+    const scoredFaqs = faqs
+      .map((faq) => {
+        const textToSearch = (faq.question + ' ' + faq.answer).toLowerCase();
+        let score = 0;
+
+        // Score based on how many individual words match
+        searchTerms.forEach((term) => {
+          if (textToSearch.includes(term)) {
+            score += 1;
+          }
+        });
+
+        // Massive bonus score for exact phrase match
+        if (textToSearch.includes(query.toLowerCase().trim())) {
+          score += 10;
+        }
+
+        return { faq, score };
+      })
+      .filter((item) => item.score > 0); // Only keep if at least 1 word matches
+
+    // Sort by highest score first
+    scoredFaqs.sort((a, b) => b.score - a.score);
+
+    filteredFaqs = scoredFaqs.map((item) => item.faq);
+  }
 
   return (
     <Container className="py-12 md:py-20">
