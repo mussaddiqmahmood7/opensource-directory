@@ -181,6 +181,18 @@ const groups: Record<string, Array<[string, string]>> = {
       "If you'd like to connect, suggest a collaboration, or have a tool suggestion for TiloBox, feel free to reach out to **Mussaddiq Mahmood** directly on [GitHub](https://github.com/mussaddiqmahmood7) or [LinkedIn](https://www.linkedin.com/in/mussaddiq-mahmood).",
     ],
     [
+      'Is TiloBox a solo project?',
+      'Yes, TiloBox is founded and actively maintained by **Mussaddiq Mahmood**. While he manages the platform and curates the directory, the project benefits greatly from the broader community’s tool submissions and feedback.',
+    ],
+    [
+      'What inspired Mussaddiq to build this platform?',
+      'As a Full Stack Web Developer, Mussaddiq noticed that discovering credible open-source and self-hostable tools required digging through scattered repositories and outdated articles. He built TiloBox to solve this discovery problem and create a single, organized hub for developers.',
+    ],
+    [
+      'Does the founder personally review all submissions?',
+      'Yes. Mussaddiq personally reviews every tool submitted to the directory. This hands-on curation ensures that all listings meet the platform’s standards for quality, utility, and relevance.',
+    ],
+    [
       'How frequently is the directory updated?',
       'There is no published update schedule. The directory changes as listings are researched, reviewed, and maintained.',
     ],
