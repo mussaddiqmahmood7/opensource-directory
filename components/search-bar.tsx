@@ -21,7 +21,10 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
     beginTransfer,
     finishTransfer,
   } = useSearchExperience();
-  const isBrowse = pathname === '/browse';
+  const isBrowse =
+    pathname === '/browse' ||
+    pathname.startsWith('/alternative/') ||
+    pathname.startsWith('/category/');
   const transferActive = transfer.active;
   const transferValue = transfer.value;
   const query = isBrowse && transferActive ? transferValue : localQuery;
@@ -37,7 +40,8 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
         params.delete('q');
       }
       const queryString = params.toString();
-      const href = queryString ? `/browse?${queryString}` : '/browse';
+      const baseHref = isBrowse ? pathname : '/browse';
+      const href = queryString ? `${baseHref}?${queryString}` : baseHref;
       if (replace) {
         router.replace(href);
       } else {
@@ -74,7 +78,12 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
   useEffect(() => {
     if (!isBrowse) return;
     return () => {
-      if (window.location.pathname !== '/browse') finishTransfer();
+      if (
+        window.location.pathname !== '/browse' &&
+        !window.location.pathname.startsWith('/alternative/')
+      ) {
+        finishTransfer();
+      }
     };
   }, [finishTransfer, isBrowse]);
 

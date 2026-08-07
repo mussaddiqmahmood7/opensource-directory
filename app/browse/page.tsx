@@ -53,6 +53,7 @@ export default async function BrowsePage({
   const categories = ensureArray(params.categories);
   const licenses = ensureArray(params.licenses);
   const stars = ensureArray(params.stars);
+  const alternatives = ensureArray(params.alternatives);
 
   const view = params.view === 'grid' ? 'grid' : 'table';
   const requestedPage =
@@ -72,6 +73,7 @@ export default async function BrowsePage({
       categories,
       licenses,
       stars,
+      alternatives,
       sortBy,
       sortOrder,
       limit,

@@ -12,7 +12,9 @@ import {
 } from 'drizzle-orm';
 import { db } from '@/db';
 import {
+  alternatives,
   categories,
+  listingAlternatives,
   listingCategories,
   listings,
   listingTags,
@@ -36,6 +38,8 @@ type TableQuery = {
   limit?: number;
   offset?: number;
   status?: string;
+  alternativeSlug?: string;
+  alternatives?: string[];
 };
 
 export async function getListingsTableData({
@@ -48,6 +52,8 @@ export async function getListingsTableData({
   limit = 10,
   offset = 0,
   status = 'published',
+  alternativeSlug,
+  alternatives: filterAlternatives = [],
 }: TableQuery) {
   const conditions = [];
   if (status !== 'all') {
@@ -68,6 +74,44 @@ export async function getListingsTableData({
             and(
               eq(listingCategories.listingId, listings.id),
               inArray(categories.name, filterCategories)
+            )
+          )
+      )
+    );
+  }
+  if (alternativeSlug) {
+    conditions.push(
+      exists(
+        db
+          .select()
+          .from(listingAlternatives)
+          .innerJoin(
+            alternatives,
+            eq(listingAlternatives.alternativeId, alternatives.id)
+          )
+          .where(
+            and(
+              eq(listingAlternatives.listingId, listings.id),
+              eq(alternatives.slug, alternativeSlug)
+            )
+          )
+      )
+    );
+  }
+  if (filterAlternatives.length > 0) {
+    conditions.push(
+      exists(
+        db
+          .select()
+          .from(listingAlternatives)
+          .innerJoin(
+            alternatives,
+            eq(listingAlternatives.alternativeId, alternatives.id)
+          )
+          .where(
+            and(
+              eq(listingAlternatives.listingId, listings.id),
+              inArray(alternatives.slug, filterAlternatives)
             )
           )
       )
@@ -194,7 +238,7 @@ export async function getListingsTableData({
   return {
     data: results.map(({ totalCount, ...result }) => {
       void totalCount;
-      return formatListing(result);
+      return formatListing(result, filterCategories);
     }),
     total,
   };

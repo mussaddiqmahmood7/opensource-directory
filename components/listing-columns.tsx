@@ -13,6 +13,7 @@ export type ListingTableItem = {
   slug: string;
   tagline: string;
   category: string;
+  additionalCategoriesCount: number;
   license?: string | null;
   alternatives: { name: string; slug: string }[];
   visitCount: number | null;
@@ -67,13 +68,21 @@ export const listingColumns: ColumnDef<ListingTableItem>[] = [
   {
     accessorKey: 'category',
     header: () => <div className="font-semibold">Category</div>,
-    cell: ({ row }) => (
-      <div className="min-w-0 text-xs">
-        <span className="bg-primary/10 text-primary inline-flex max-w-full items-center truncate rounded-sm px-2 py-0.5 text-[0.625rem] leading-4 font-semibold whitespace-nowrap">
-          {row.getValue('category')}
-        </span>
-      </div>
-    ),
+    cell: ({ row }) => {
+      const additionalCount = row.original.additionalCategoriesCount;
+      return (
+        <div className="flex min-w-0 items-center gap-1.5 text-xs">
+          <span className="bg-primary/10 text-primary inline-flex max-w-full items-center truncate rounded-sm px-2 py-0.5 text-[0.625rem] leading-4 font-semibold whitespace-nowrap">
+            {row.getValue('category')}
+          </span>
+          {additionalCount > 0 && (
+            <span className="text-muted-foreground text-[0.65rem] font-bold tracking-wider uppercase">
+              +{additionalCount}
+            </span>
+          )}
+        </div>
+      );
+    },
   },
   {
     accessorKey: 'license',

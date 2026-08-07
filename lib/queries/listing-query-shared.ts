@@ -11,7 +11,14 @@ type RelationalFields = {
   }[];
 };
 
-export function formatListing<T extends RelationalFields>(record: T) {
+export function formatListing<T extends RelationalFields>(
+  record: T,
+  activeCategoriesOrIndex?: string[] | number
+) {
+  const activeCategories = Array.isArray(activeCategoriesOrIndex)
+    ? activeCategoriesOrIndex
+    : [];
+
   const {
     listingCategories,
     listingTags,
@@ -26,10 +33,24 @@ export function formatListing<T extends RelationalFields>(record: T) {
         Boolean(item)
       ) ?? [];
 
+  const allCategories =
+    listingCategories
+      ?.map((item) => item.category?.name)
+      .filter((name): name is string => Boolean(name)) ?? [];
+
+  const primaryCategory =
+    allCategories.find((c) => activeCategories.includes(c)) ||
+    allCategories[0] ||
+    '';
+
+  const additionalCategoriesCount =
+    allCategories.length > 1 ? allCategories.length - 1 : 0;
+
   return {
     ...rest,
     author: author?.name || 'Admin',
-    category: listingCategories?.[0]?.category?.name || '',
+    category: primaryCategory,
+    additionalCategoriesCount,
     tags:
       listingTags
         ?.map((item) => item.tag ?? null)
@@ -43,6 +64,7 @@ export function formatListing<T extends RelationalFields>(record: T) {
   > & {
     author: string;
     category: string;
+    additionalCategoriesCount: number;
     tags: { name: string; slug: string }[];
     alternatives: { name: string; slug: string }[];
   };

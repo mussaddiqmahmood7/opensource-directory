@@ -86,7 +86,7 @@ export async function CategoriesSection() {
   const { highlights } = await getBrowseStats();
 
   const categories = highlights.categories.map((category) => ({
-    href: `/browse?categories=${encodeURIComponent(category.name)}`,
+    href: `/category/${category.slug}`,
     title: category.name,
     count: category.count,
   }));

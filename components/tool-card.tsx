@@ -7,6 +7,7 @@ export type ToolCardProps = {
   name: string;
   tagline: string;
   category: string;
+  additionalCategoriesCount?: number;
   imageUrl: string | null;
   starsCount: number | null;
   tags: { name: string; slug: string }[] | null;
@@ -24,6 +25,7 @@ export function ToolCard({
   name,
   tagline,
   category,
+  additionalCategoriesCount,
   imageUrl,
   starsCount,
   tags,
@@ -48,9 +50,16 @@ export function ToolCard({
               {formatStars(starsCount)}
             </span>
           </div>
-          <span className="text-primary bg-primary/10 mt-1.5 inline-flex max-w-full truncate rounded-md px-2 py-0.5 text-[0.625rem] font-bold tracking-wider whitespace-nowrap uppercase sm:px-2.5 sm:py-1 sm:text-[0.65rem]">
-            {category}
-          </span>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span className="text-primary bg-primary/10 inline-flex max-w-full truncate rounded-md px-2 py-0.5 text-[0.625rem] font-bold tracking-wider whitespace-nowrap uppercase sm:px-2.5 sm:py-1 sm:text-[0.65rem]">
+              {category}
+            </span>
+            {additionalCategoriesCount && additionalCategoriesCount > 0 ? (
+              <span className="text-muted-foreground text-[0.65rem] font-bold tracking-wider uppercase">
+                +{additionalCategoriesCount}
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
 

@@ -10,11 +10,12 @@ import {
 } from '@/db/schema';
 
 export type BrowseStats = {
-  categories: { name: string; count: number }[];
+  categories: { name: string; slug: string; count: number }[];
   licenses: { name: string; count: number }[];
   stars: { name: string; count: number }[];
+  alternatives: { name: string; slug: string; count: number }[];
   highlights: {
-    categories: { name: string; count: number }[];
+    categories: { name: string; slug: string; count: number }[];
     licenses: { name: string; count: number }[];
     alternatives: { name: string; slug: string; count: number }[];
     mostStarred: RankedListing[];
@@ -36,6 +37,7 @@ async function queryBrowseStats(): Promise<BrowseStats> {
   const categoryCounts = await db
     .select({
       name: categories.name,
+      slug: categories.slug,
       count: sql<number>`count(*)`.mapWith(Number),
     })
     .from(categories)
@@ -45,7 +47,7 @@ async function queryBrowseStats(): Promise<BrowseStats> {
     )
     .innerJoin(listings, eq(listingCategories.listingId, listings.id))
     .where(eq(listings.status, 'published'))
-    .groupBy(categories.name)
+    .groupBy(categories.name, categories.slug)
     .orderBy(desc(sql`count(*)`));
 
   // 2. Licenses
@@ -104,6 +106,7 @@ async function queryBrowseStats(): Promise<BrowseStats> {
 
   const categoryStats = categoryCounts.map((category) => ({
     name: category.name || 'Unknown',
+    slug: category.slug || 'unknown',
     count: category.count,
   }));
   const licenseStats = licenseCounts
@@ -124,8 +127,7 @@ async function queryBrowseStats(): Promise<BrowseStats> {
     .innerJoin(listings, eq(listingAlternatives.listingId, listings.id))
     .where(eq(listings.status, 'published'))
     .groupBy(alternatives.id, alternatives.name, alternatives.slug)
-    .orderBy(desc(sql`count(*)`), alternatives.name)
-    .limit(5);
+    .orderBy(desc(sql`count(*)`), alternatives.name);
 
   const [mostStarred, mostVisited, trending] = await Promise.all([
     db
@@ -174,12 +176,13 @@ async function queryBrowseStats(): Promise<BrowseStats> {
     categories: categoryStats,
     licenses: licenseStats,
     stars,
+    alternatives: alternativeStats,
     highlights: {
       categories: categoryStats
         .filter((category) => category.name !== 'Other')
         .slice(0, 5),
       licenses: licenseStats.slice(0, 5),
-      alternatives: alternativeStats,
+      alternatives: alternativeStats.slice(0, 5),
       mostStarred: mostStarred.map((listing) => ({
         ...listing,
         count: listing.count ?? 0,
