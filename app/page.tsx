@@ -6,12 +6,16 @@ import { Suspense } from 'react';
 import { SectionSkeleton } from '@/components/ui/tool-card-skeleton';
 import { TopVisitedTableSection } from '@/components/sections/top-visited-table-section';
 import { ContactSection } from '@/components/sections/contact-section';
+import { FAQSection } from '@/components/sections/faq-section';
+import { getFaqsByPlacement } from '@/lib/queries/faqs';
 
 // The directory homepage is shared by every visitor and changes only when
 // listings are curated, so serve it through ISR instead of querying on every hit.
 export const revalidate = 900;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const homeFaqs = await getFaqsByPlacement('home');
+
   return (
     <div className="home-sections flex flex-col">
       <HeroSection />
@@ -29,6 +33,7 @@ export default function HomePage() {
       </Suspense>
 
       <SubmitCtaSection />
+      <FAQSection faqs={homeFaqs} title="Frequently Asked Questions" />
       <ContactSection />
     </div>
   );

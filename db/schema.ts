@@ -262,3 +262,19 @@ export const listingAlternativesRelations = relations(
     }),
   })
 );
+
+// ──────────────────────────────────────────────
+// FAQs
+// ──────────────────────────────────────────────
+export const faqs = pgTable('faqs', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  question: text('question').notNull(),
+  answer: text('answer').notNull(),
+  placements: text('placements').array().notNull(), // e.g. ['home', 'category', 'submit']
+  orderIndex: integer('order_index').default(0).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at')
+    .defaultNow()
+    .notNull()
+    .$onUpdate(() => new Date()),
+});

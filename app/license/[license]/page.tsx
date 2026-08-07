@@ -8,6 +8,8 @@ import { PaginationControls } from '@/components/pagination-controls';
 import { Container } from '@/components/ui/container';
 import { getBrowseStats } from '@/lib/queries/stats';
 import { BrowseFilters } from '@/components/browse-filters';
+import { FAQSection } from '@/components/sections/faq-section';
+import { getLicenseFaqs } from '@/lib/content/page-faqs';
 
 // Revalidate this page in the background every hour if no tag invalidation hits it
 export const revalidate = 3600;
@@ -89,6 +91,8 @@ export default async function LicensePage({
   if (page > totalPages && total > 0) {
     notFound();
   }
+
+  const pageFaqs = getLicenseFaqs(licenseName);
 
   const subtitle: React.ReactNode = `Explore the best free and open-source tools released under the ${licenseName} license.`;
 
@@ -180,6 +184,9 @@ export default async function LicensePage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <div className="mt-12 md:mt-20">
+        <FAQSection faqs={pageFaqs} title={`${licenseName} License FAQs`} />
+      </div>
     </Container>
   );
 }

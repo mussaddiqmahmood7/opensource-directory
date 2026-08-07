@@ -12,6 +12,8 @@ import { PaginationControls } from '@/components/pagination-controls';
 import { Container } from '@/components/ui/container';
 import { getBrowseStats } from '@/lib/queries/stats';
 import { BrowseFilters } from '@/components/browse-filters';
+import { FAQSection } from '@/components/sections/faq-section';
+import { getAlternativeFaqs } from '@/lib/content/page-faqs';
 
 // Revalidate this page in the background every hour if no tag invalidation hits it
 export const revalidate = 3600;
@@ -89,21 +91,24 @@ export default async function AlternativePage({
   const limit = 12;
   const offset = (Math.max(1, page) - 1) * limit;
 
-  const [stats, { data: listings, total }] = await Promise.all([
-    getBrowseStats(),
-    getListingsTableData({
-      q,
-      categories,
-      licenses,
-      stars,
-      alternatives,
-      sortBy,
-      sortOrder,
-      limit,
-      offset,
-      alternativeSlug: slug,
-    }),
-  ]);
+  const [stats, { data: listings, total }, alternativeFaqs] = await Promise.all(
+    [
+      getBrowseStats(),
+      getListingsTableData({
+        q,
+        categories,
+        licenses,
+        stars,
+        alternatives,
+        sortBy,
+        sortOrder,
+        limit,
+        offset,
+        alternativeSlug: slug,
+      }),
+      Promise.resolve(getAlternativeFaqs(originalName)),
+    ]
+  );
 
   const totalPages = Math.ceil(total / limit);
   if (page > totalPages && total > 0) {
@@ -221,6 +226,12 @@ export default async function AlternativePage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <div className="mt-12 md:mt-20">
+        <FAQSection
+          faqs={alternativeFaqs}
+          title={`Alternatives to ${originalName} FAQs`}
+        />
+      </div>
     </Container>
   );
 }

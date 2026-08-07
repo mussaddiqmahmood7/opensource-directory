@@ -12,6 +12,8 @@ import { PaginationControls } from '@/components/pagination-controls';
 import { Container } from '@/components/ui/container';
 import { getBrowseStats } from '@/lib/queries/stats';
 import { BrowseFilters } from '@/components/browse-filters';
+import { FAQSection } from '@/components/sections/faq-section';
+import { getCategoryFaqs } from '@/lib/content/page-faqs';
 
 // Revalidate this page in the background every hour if no tag invalidation hits it
 export const revalidate = 3600;
@@ -92,7 +94,7 @@ export default async function CategoryPage({
   const limit = 12;
   const offset = (Math.max(1, page) - 1) * limit;
 
-  const [stats, { data: listings, total }] = await Promise.all([
+  const [stats, { data: listings, total }, categoryFaqs] = await Promise.all([
     getBrowseStats(),
     getListingsTableData({
       q,
@@ -105,6 +107,7 @@ export default async function CategoryPage({
       limit,
       offset,
     }),
+    Promise.resolve(getCategoryFaqs(category.name)),
   ]);
 
   const totalPages = Math.ceil(total / limit);
@@ -222,6 +225,9 @@ export default async function CategoryPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <div className="mt-12 md:mt-20">
+        <FAQSection faqs={categoryFaqs} title={`${category.name} FAQs`} />
+      </div>
     </Container>
   );
 }

@@ -8,6 +8,8 @@ import { PaginationControls } from '@/components/pagination-controls';
 import { Container } from '@/components/ui/container';
 import { getBrowseStats } from '@/lib/queries/stats';
 import { BrowseFilters } from '@/components/browse-filters';
+import { BrowseFaqSection } from '@/components/sections/browse-faq-section';
+import { getFaqsByPlacements } from '@/lib/queries/faqs';
 
 const ensureArray = (val: string | string[] | undefined): string[] => {
   if (!val) return [];
@@ -66,7 +68,7 @@ export default async function BrowsePage({
   const limit = 12;
   const offset = (Math.max(1, page) - 1) * limit;
 
-  const [stats, { data: listings, total }] = await Promise.all([
+  const [stats, { data: listings, total }, preloadedFaqs] = await Promise.all([
     getBrowseStats(),
     getListingsTableData({
       q,
@@ -79,6 +81,13 @@ export default async function BrowsePage({
       limit,
       offset,
     }),
+    getFaqsByPlacements([
+      'browse',
+      'category',
+      'alternative',
+      'license',
+      'popularity',
+    ]),
   ]);
 
   const totalPages = Math.ceil(total / limit);
@@ -200,6 +209,10 @@ export default async function BrowsePage({
           <PaginationControls totalItems={total} pageSize={limit} />
         </>
       )}
+
+      <div className="mt-12 md:mt-20">
+        <BrowseFaqSection preloadedFaqs={preloadedFaqs} />
+      </div>
     </Container>
   );
 }

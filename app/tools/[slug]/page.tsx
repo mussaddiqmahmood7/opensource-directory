@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { ToolDetailContent } from '@/components/tool-detail-content';
+import { FAQSection } from '@/components/sections/faq-section';
+import { getToolFaqs } from '@/lib/content/page-faqs';
 import { VisitTracker } from '@/components/visit-tracker';
 import { getListingBySlug, getRelatedListings } from '@/lib/queries/listings';
 
@@ -56,6 +58,7 @@ export default async function ToolDetailPage({
   if (!tool) notFound();
 
   const relatedTools = await getRelatedListings(slug, 4);
+  const toolFaqs = getToolFaqs(tool);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -77,6 +80,7 @@ export default async function ToolDetailPage({
     <>
       <VisitTracker slug={tool.slug} />
       <ToolDetailContent tool={tool} relatedTools={relatedTools} />
+      <FAQSection faqs={toolFaqs} title={`${tool.name} FAQs`} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

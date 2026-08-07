@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import type { AdminListingDetail } from '@/lib/queries/admin-listing-detail';
 import { CATEGORY_DISPLAY_NAMES } from '@/lib/taxonomy';
+import { MarkdownEditor } from '@/components/ui/markdown-editor';
 
 export function EditForm({ listing }: { listing: AdminListingDetail }) {
   const router = useRouter();
@@ -224,12 +225,15 @@ export function EditForm({ listing }: { listing: AdminListingDetail }) {
             <label className="mb-2 block text-sm font-medium text-[var(--text-secondary)]">
               Tutorial Markdown
             </label>
-            <textarea
-              name="tutorialMarkdown"
+            <MarkdownEditor
               value={formData.tutorialMarkdown}
-              onChange={handleChange}
-              rows={10}
-              className="w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-primary)] p-2 font-mono text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+              onChange={(val) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  tutorialMarkdown: val || '',
+                }))
+              }
+              minHeight={400}
             />
           </div>
         </div>
