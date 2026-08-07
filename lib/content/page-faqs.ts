@@ -130,7 +130,7 @@ export function getPopularityFaqs(stars: string): PageFaq[] {
   return [
     faq(
       'signal',
-      `What does ${stars} GitHub stars indicate?`,
+      `What do ${stars} GitHub stars indicate?`,
       `GitHub stars are a useful signal of interest, not a guarantee of quality, security, or fit. Use them alongside maintenance activity, documentation, issue response, and your own evaluation.`
     ),
     faq(
@@ -146,7 +146,7 @@ export function getPopularityFaqs(stars: string): PageFaq[] {
     faq(
       'free',
       `Are these popular tools free to use?`,
-      `TiloBox prioritizes open-source, self-hostable, and free-to-start projects. A project's license and optional hosted plans determine the exact cost and rights, so verify them on the listing and official website.`
+      `A project’s license and optional hosted plans determine its cost and usage rights. Verify both in the project’s official sources.`
     ),
     faq(
       'production',

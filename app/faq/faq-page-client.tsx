@@ -10,42 +10,85 @@ type FAQ = {
   answer: string;
 };
 
+function getEditDistance(a: string, b: string): number {
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+  const matrix = Array.from({ length: a.length + 1 }, () =>
+    new Array(b.length + 1).fill(0)
+  );
+  for (let i = 0; i <= a.length; i++) matrix[i][0] = i;
+  for (let j = 0; j <= b.length; j++) matrix[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      matrix[i][j] = Math.min(
+        matrix[i - 1][j] + 1,
+        matrix[i][j - 1] + 1,
+        matrix[i - 1][j - 1] + cost
+      );
+    }
+  }
+  return matrix[a.length][b.length];
+}
+
 export function FaqPageClient({ faqs }: { faqs: FAQ[] }) {
   const [query, setQuery] = useState('');
 
   const searchTerms = query
     .toLowerCase()
-    .split(/\\s+/)
+    .split(/\s+/)
     .filter((term) => term.length > 2); // Ignore 1-2 letter words like 'is', 'a'
 
   let filteredFaqs = faqs;
 
   if (searchTerms.length > 0) {
-    const scoredFaqs = faqs
-      .map((faq) => {
-        const textToSearch = (faq.question + ' ' + faq.answer).toLowerCase();
-        let score = 0;
+    const scoredFaqs = faqs.map((faq) => {
+      const textToSearch = (faq.question + ' ' + faq.answer).toLowerCase();
+      const words = textToSearch.split(/\W+/).filter((w) => w.length > 2);
+      let score = 0;
 
-        // Score based on how many individual words match
-        searchTerms.forEach((term) => {
-          if (textToSearch.includes(term)) {
-            score += 1;
+      // Score based on how many individual words match
+      searchTerms.forEach((term) => {
+        if (textToSearch.includes(term)) {
+          score += 2; // Exact substring match is worth more
+        } else {
+          // Fuzzy match against individual words
+          for (const word of words) {
+            if (Math.abs(word.length - term.length) <= 2) {
+              const distance = getEditDistance(word, term);
+              // Allow 1 typo for short words, 2 typos for longer words
+              if (distance === 1 || (term.length > 5 && distance === 2)) {
+                score += 1;
+                break; // Only score once per term
+              }
+            }
           }
-        });
-
-        // Massive bonus score for exact phrase match
-        if (textToSearch.includes(query.toLowerCase().trim())) {
-          score += 10;
         }
+      });
 
-        return { faq, score };
-      })
-      .filter((item) => item.score > 0); // Only keep if at least 1 word matches
+      // Massive bonus score for exact phrase match
+      if (textToSearch.includes(query.toLowerCase().trim())) {
+        score += 10;
+      }
 
+      return { faq, score };
+    });
     // Sort by highest score first
     scoredFaqs.sort((a, b) => b.score - a.score);
 
-    filteredFaqs = scoredFaqs.map((item) => item.faq);
+    if (scoredFaqs.length > 0 && scoredFaqs[0].score > 0) {
+      filteredFaqs = scoredFaqs
+        .filter((item, index) => {
+          // Always show at least 3 items if there's at least one match (pads with other FAQs to keep UI full)
+          if (index < 3) return true;
+          // Show up to 6 items total, but only if they actually matched the search
+          if (index < 6 && item.score > 0) return true;
+          return false;
+        })
+        .map((item) => item.faq);
+    } else {
+      filteredFaqs = [];
+    }
   }
 
   return (
