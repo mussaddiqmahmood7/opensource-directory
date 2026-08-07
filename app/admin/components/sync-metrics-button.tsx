@@ -8,15 +8,20 @@ export function SyncMetricsButton() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [progress, setProgress] = useState({ updated: 0, failures: 0 });
   const [statusText, setStatusText] = useState('');
+  const [failureDetails, setFailureDetails] = useState<
+    { slug: string; reason: string }[]
+  >([]);
 
   async function handleSync() {
     setIsSyncing(true);
     setProgress({ updated: 0, failures: 0 });
     setStatusText('Syncing...');
+    setFailureDetails([]);
 
     let afterSlug: string | undefined = undefined;
     let totalUpdated = 0;
     let totalFailures = 0;
+    let currentFailureDetails: { slug: string; reason: string }[] = [];
 
     try {
       while (true) {
@@ -29,6 +34,14 @@ export function SyncMetricsButton() {
 
         totalUpdated += result.updated || 0;
         totalFailures += result.failures?.length || 0;
+
+        if (result.failures?.length) {
+          currentFailureDetails = [
+            ...currentFailureDetails,
+            ...result.failures,
+          ];
+          setFailureDetails(currentFailureDetails);
+        }
 
         setProgress({ updated: totalUpdated, failures: totalFailures });
 
@@ -64,6 +77,15 @@ export function SyncMetricsButton() {
           <p>
             Updated: {progress.updated} | Failures: {progress.failures}
           </p>
+          {failureDetails.length > 0 && (
+            <ul className="mt-2 list-inside list-disc text-xs text-red-500">
+              {failureDetails.map((f, i) => (
+                <li key={i}>
+                  <span className="font-semibold">{f.slug}</span>: {f.reason}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </div>

@@ -104,7 +104,7 @@ export async function syncGithubMetricsBatch(afterSlug?: string) {
   if (metrics.length > 0) {
     const valueRows = metrics.map(
       (item) =>
-        sql`(${item.slug}, ${item.starsCount}, ${new Date(item.lastCommitAt)})`
+        sql`(${item.slug}::text, ${item.starsCount}::integer, ${new Date(item.lastCommitAt).toISOString()}::timestamp)`
     );
 
     await db.execute(sql`
@@ -162,17 +162,17 @@ export async function flushVisitStats() {
   }
 
   try {
-    let cursor = '0';
+    let cursor: string | number = '0';
     const keys: string[] = [];
 
     do {
-      const [nextCursor, batch] = await redis.scan(cursor, {
+      const [nextCursor, batch] = (await redis.scan(cursor, {
         match: 'clicks:*',
         count: 500,
-      });
+      })) as [string | number, string[]];
       cursor = nextCursor;
       keys.push(...batch);
-    } while (cursor !== '0');
+    } while (String(cursor) !== '0');
 
     if (keys.length === 0) {
       return { success: true as const, processed: 0, clicks: 0, ignored: 0 };
@@ -210,7 +210,7 @@ export async function flushVisitStats() {
 
     if (updates.length > 0) {
       const valueRows = updates.map(
-        (item) => sql`(${item.slug}, ${item.count})`
+        (item) => sql`(${item.slug}::text, ${item.count}::integer)`
       );
 
       await db.execute(sql`
