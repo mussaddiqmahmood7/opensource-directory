@@ -96,7 +96,7 @@ export default async function BrowsePage({
       </>
     );
   } else {
-    const allFilters = [...alternatives, ...categories];
+    const allFilters = [...alternatives, ...categories, ...licenses, ...stars];
     if (allFilters.length > 0) {
       if (allFilters.length <= 3) {
         subtitle = (
@@ -104,7 +104,11 @@ export default async function BrowsePage({
             Showing{' '}
             {allFilters.map((f, i) => (
               <span key={f}>
-                {i > 0 && ', '}
+                {i > 0 && i === allFilters.length - 1
+                  ? ' and '
+                  : i > 0
+                    ? ', '
+                    : ''}
                 <span className="text-primary font-semibold">{f}</span>
               </span>
             ))}{' '}

@@ -67,8 +67,21 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
     ])
   );
 
-  const selectedLicenses = getArrayParam('licenses');
-  const selectedStars = getArrayParam('stars');
+  const pathLicense = pathname.startsWith('/license/')
+    ? decodeURIComponent(pathname.replace('/license/', ''))
+    : null;
+  const selectedLicensesUrl = getArrayParam('licenses');
+  const selectedLicenses = Array.from(
+    new Set([...selectedLicensesUrl, ...(pathLicense ? [pathLicense] : [])])
+  );
+
+  const pathPopularity = pathname.startsWith('/popularity/')
+    ? decodeURIComponent(pathname.replace('/popularity/', ''))
+    : null;
+  const selectedStarsUrl = getArrayParam('stars');
+  const selectedStars = Array.from(
+    new Set([...selectedStarsUrl, ...(pathPopularity ? [pathPopularity] : [])])
+  );
 
   const handleNavigation = (
     cats: string[],
@@ -79,15 +92,27 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
     let basePath = '/browse';
     let queryCats = [...cats];
     let queryAlts = [...alts];
+    let queryLics = [...lics];
+    let queryStrs = [...strs];
 
-    if (alts.length === 1 && cats.length === 0) {
-      basePath = `/alternative/${alts[0]}`;
-      queryAlts = [];
-    } else if (cats.length === 1 && alts.length === 0) {
-      const catSlug = stats.categories.find((c) => c.name === cats[0])?.slug;
-      if (catSlug) {
-        basePath = `/category/${catSlug}`;
-        queryCats = [];
+    const totalFilters = cats.length + alts.length + lics.length + strs.length;
+
+    if (totalFilters === 1) {
+      if (alts.length === 1) {
+        basePath = `/alternative/${alts[0]}`;
+        queryAlts = [];
+      } else if (cats.length === 1) {
+        const catSlug = stats.categories.find((c) => c.name === cats[0])?.slug;
+        if (catSlug) {
+          basePath = `/category/${catSlug}`;
+          queryCats = [];
+        }
+      } else if (lics.length === 1) {
+        basePath = `/license/${encodeURIComponent(lics[0])}`;
+        queryLics = [];
+      } else if (strs.length === 1) {
+        basePath = `/popularity/${encodeURIComponent(strs[0])}`;
+        queryStrs = [];
       }
     }
 
@@ -100,8 +125,8 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
 
     queryCats.forEach((c) => params.append('categories', c));
     queryAlts.forEach((a) => params.append('alternatives', a));
-    lics.forEach((l) => params.append('licenses', l));
-    strs.forEach((s) => params.append('stars', s));
+    queryLics.forEach((l) => params.append('licenses', l));
+    queryStrs.forEach((s) => params.append('stars', s));
 
     const query = params.toString();
     router.push(query ? `${basePath}?${query}` : basePath, { scroll: false });

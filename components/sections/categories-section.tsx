@@ -83,7 +83,8 @@ function rankedItems(listings: RankedListing[]): DirectoryItem[] {
 }
 
 export async function CategoriesSection() {
-  const { highlights } = await getBrowseStats();
+  const stats = await getBrowseStats();
+  const { highlights } = stats;
 
   const categories = highlights.categories.map((category) => ({
     href: `/category/${category.slug}`,
@@ -91,7 +92,7 @@ export async function CategoriesSection() {
     count: category.count,
   }));
   const licenses = highlights.licenses.map((license) => ({
-    href: `/browse?licenses=${encodeURIComponent(license.name)}`,
+    href: `/license/${encodeURIComponent(license.name)}`,
     title: license.name,
     count: license.count,
   }));
@@ -99,6 +100,11 @@ export async function CategoriesSection() {
     href: `/alternative/${alternative.slug}`,
     title: alternative.name,
     count: alternative.count,
+  }));
+  const popularity = stats.stars.map((starGroup) => ({
+    href: `/popularity/${encodeURIComponent(starGroup.name)}`,
+    title: starGroup.name,
+    count: starGroup.count,
   }));
 
   return (
@@ -132,9 +138,9 @@ export async function CategoriesSection() {
             emptyMessage="Alternative collections will appear as listings are classified."
           />
           <DirectoryGroup
-            title="Most starred repositories"
+            title="Popularity"
             icon={<Star className="h-5 w-5" />}
-            items={rankedItems(highlights.mostStarred)}
+            items={popularity}
           />
           <DirectoryGroup
             title="Most visited tools"

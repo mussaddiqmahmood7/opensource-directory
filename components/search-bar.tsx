@@ -24,7 +24,9 @@ export function SearchBar({ defaultValue = '' }: { defaultValue?: string }) {
   const isBrowse =
     pathname === '/browse' ||
     pathname.startsWith('/alternative/') ||
-    pathname.startsWith('/category/');
+    pathname.startsWith('/category/') ||
+    pathname.startsWith('/license/') ||
+    pathname.startsWith('/popularity/');
   const transferActive = transfer.active;
   const transferValue = transfer.value;
   const query = isBrowse && transferActive ? transferValue : localQuery;
