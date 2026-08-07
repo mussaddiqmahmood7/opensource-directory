@@ -55,7 +55,7 @@ export function ToolCard({
               {category}
             </span>
             {additionalCategoriesCount && additionalCategoriesCount > 0 ? (
-              <span className="text-muted-foreground text-[0.65rem] font-bold tracking-wider uppercase">
+              <span className="text-primary text-[0.65rem] font-bold tracking-wider uppercase">
                 +{additionalCategoriesCount}
               </span>
             ) : null}

@@ -86,11 +86,49 @@ export default async function BrowsePage({
     notFound();
   }
 
-  let subtitle = 'Explore all free and open-source alternatives.';
+  let subtitle: React.ReactNode =
+    'Explore all free and open-source alternatives.';
   if (q) {
-    subtitle = `Showing results for "${q}"`;
-  } else if (categories.length > 0) {
-    subtitle = `Showing ${categories.join(', ')} tools`;
+    subtitle = (
+      <>
+        Showing results for{' '}
+        <span className="text-primary font-semibold">&quot;{q}&quot;</span>
+      </>
+    );
+  } else {
+    const allFilters = [...alternatives, ...categories];
+    if (allFilters.length > 0) {
+      if (allFilters.length <= 3) {
+        subtitle = (
+          <>
+            Showing{' '}
+            {allFilters.map((f, i) => (
+              <span key={f}>
+                {i > 0 && ', '}
+                <span className="text-primary font-semibold">{f}</span>
+              </span>
+            ))}{' '}
+            tools
+          </>
+        );
+      } else {
+        subtitle = (
+          <>
+            Showing{' '}
+            {allFilters.slice(0, 3).map((f, i) => (
+              <span key={f}>
+                {i > 0 && ', '}
+                <span className="text-primary font-semibold">{f}</span>
+              </span>
+            ))}{' '}
+            and{' '}
+            <span className="text-foreground font-semibold">
+              {allFilters.length - 3} more
+            </span>
+          </>
+        );
+      }
+    }
   }
 
   return (

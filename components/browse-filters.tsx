@@ -80,14 +80,14 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
     let queryCats = [...cats];
     let queryAlts = [...alts];
 
-    if (alts.length > 0) {
+    if (alts.length === 1 && cats.length === 0) {
       basePath = `/alternative/${alts[0]}`;
-      queryAlts = alts.slice(1);
-    } else if (cats.length > 0) {
+      queryAlts = [];
+    } else if (cats.length === 1 && alts.length === 0) {
       const catSlug = stats.categories.find((c) => c.name === cats[0])?.slug;
       if (catSlug) {
         basePath = `/category/${catSlug}`;
-        queryCats = cats.slice(1);
+        queryCats = [];
       }
     }
 

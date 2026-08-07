@@ -112,11 +112,27 @@ export default async function CategoryPage({
     notFound();
   }
 
-  let subtitle = `Explore the best free and open-source ${category.name} tools and alternatives.`;
+  let subtitle: React.ReactNode = `Explore the best free and open-source ${category.name} tools and alternatives.`;
   if (q) {
-    subtitle = `Showing results for "${q}"`;
+    subtitle = (
+      <>
+        Showing results for{' '}
+        <span className="text-primary font-semibold">&quot;{q}&quot;</span>
+      </>
+    );
   } else if (categories.length > 1) {
-    subtitle = `Showing ${categories.join(', ')} tools`;
+    subtitle = (
+      <>
+        Showing{' '}
+        {categories.map((c, i) => (
+          <span key={c}>
+            {i > 0 && ', '}
+            <span className="text-primary font-semibold">{c}</span>
+          </span>
+        ))}{' '}
+        tools
+      </>
+    );
   }
 
   const jsonLd = {

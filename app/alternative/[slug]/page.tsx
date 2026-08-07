@@ -110,11 +110,27 @@ export default async function AlternativePage({
     notFound();
   }
 
-  let subtitle = `Tired of paying for ${originalName}? Explore these free, open-source, and self-hosted replacements.`;
+  let subtitle: React.ReactNode = `Tired of paying for ${originalName}? Explore these free, open-source, and self-hosted replacements.`;
   if (q) {
-    subtitle = `Showing results for "${q}"`;
+    subtitle = (
+      <>
+        Showing results for{' '}
+        <span className="text-primary font-semibold">&quot;{q}&quot;</span>
+      </>
+    );
   } else if (categories.length > 0) {
-    subtitle = `Showing ${categories.join(', ')} tools`;
+    subtitle = (
+      <>
+        Showing{' '}
+        {categories.map((c, i) => (
+          <span key={c}>
+            {i > 0 && ', '}
+            <span className="text-primary font-semibold">{c}</span>
+          </span>
+        ))}{' '}
+        tools
+      </>
+    );
   }
 
   const jsonLd = {

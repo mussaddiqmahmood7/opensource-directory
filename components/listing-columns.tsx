@@ -76,7 +76,7 @@ export const listingColumns: ColumnDef<ListingTableItem>[] = [
             {row.getValue('category')}
           </span>
           {additionalCount > 0 && (
-            <span className="text-muted-foreground text-[0.65rem] font-bold tracking-wider uppercase">
+            <span className="text-primary text-[0.65rem] font-bold tracking-wider uppercase">
               +{additionalCount}
             </span>
           )}
