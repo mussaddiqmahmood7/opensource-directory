@@ -44,6 +44,11 @@ export function configuredRedirectUris() {
     .filter(Boolean);
 }
 
+export function isSameResource(a: string, b: string) {
+  const normalize = (r: string) => r.replace(/^https?:\/\/(www\.)?/, '');
+  return normalize(a) === normalize(b);
+}
+
 export function configuredWriteSubjects() {
   return new Set(
     (process.env.MCP_OAUTH_WRITE_USER_IDS ?? '')

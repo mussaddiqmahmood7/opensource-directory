@@ -4,6 +4,7 @@ import {
   consumeAuthorizationCode,
   consumeRefreshToken,
   issueOAuthTokens,
+  isSameResource,
   mcpResource,
 } from '@/lib/mcp/auth';
 
@@ -100,8 +101,8 @@ export async function POST(request: Request) {
       if (
         code.clientId !== clientId ||
         code.redirectUri !== body.redirect_uri ||
-        code.resource !== resource ||
-        resource !== mcpResource(request) ||
+        !isSameResource(code.resource, resource) ||
+        !isSameResource(resource, mcpResource(request)) ||
         !secureEqual(code.codeChallenge, verifierChallenge)
       ) {
         return oauthError(
@@ -124,7 +125,10 @@ export async function POST(request: Request) {
 
     if (body.grant_type === 'refresh_token') {
       const resource = body.resource || mcpResource(request);
-      if (!body.refresh_token || resource !== mcpResource(request)) {
+      if (
+        !body.refresh_token ||
+        !isSameResource(resource, mcpResource(request))
+      ) {
         return oauthError(
           'invalid_request',
           'refresh_token is required and resource must be canonical when supplied.'
@@ -134,7 +138,7 @@ export async function POST(request: Request) {
       if (
         !current ||
         current.clientId !== clientId ||
-        current.resource !== resource
+        !isSameResource(current.resource, resource)
       ) {
         return oauthError(
           'invalid_grant',

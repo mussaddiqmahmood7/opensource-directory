@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import {
   configuredRedirectUris,
   createAuthorizationCode,
+  isSameResource,
   mcpResource,
   parseRequestedScopes,
   scopesForSubject,
@@ -61,7 +62,7 @@ export async function GET(request: Request) {
   if (!codeChallenge || challengeMethod !== 'S256') {
     return oauthError('invalid_request', 'S256 PKCE is required.');
   }
-  if (resource && resource !== canonicalResource) {
+  if (resource && !isSameResource(resource, canonicalResource)) {
     return oauthError(
       'invalid_target',
       'The resource must be the canonical MCP endpoint.'
