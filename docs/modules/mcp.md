@@ -1,5 +1,29 @@
 # MCP Module
 
+### TiloBox SEO Curator Skill
+
+- **Path:** `.agents/skills/tilobox-seo-curator/SKILL.md`
+- **Purpose:** Gives Codex and Gemini one evidence-first workflow for researching, validating, inserting, auditing, and revising TiloBox listings.
+- **Uses:** `references/quality-policy.md`, `references/evidence-template.md`, `references/mcp-contract.md`, `scripts/validate_article.py`, TiloBox MCP tools
+- **Used By:** Project agents handling TiloBox listing content through MCP
+- **Notes:** Plagiarism and factuality are hard gates; AI-detector and ranking scores are advisory and never promised.
+
+### TiloBox Curator Validation Script
+
+- **Path:** `.agents/skills/tilobox-seo-curator/scripts/validate_article.py`
+- **Purpose:** Checks Markdown against the current MCP tutorial shape and flags repeated prose, generic phrases, unverifiable guarantees, and first-hand claims.
+- **Uses:** Python standard library, TiloBox curator quality policy
+- **Used By:** `.agents/skills/tilobox-seo-curator/SKILL.md`
+- **Notes:** Does not verify sources, compare a corpus, predict detector scores, or predict search rankings.
+
+### TiloBox Curator Compatibility Prompt
+
+- **Path:** `docs/prompts/NEW-INSERT.md`
+- **Purpose:** Redirects legacy curator invocations to the canonical project skill instead of retaining a conflicting fixed article template.
+- **Uses:** `.agents/skills/tilobox-seo-curator/SKILL.md`
+- **Used By:** Agents or workflows that still open the former curator prompt path
+- **Notes:** Explicitly retires AI-detector pass requirements and relies on evidence-based quality gates.
+
 ### MCP API Route
 
 - **Path:** `app/api/mcp/route.ts`

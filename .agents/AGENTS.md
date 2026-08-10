@@ -32,5 +32,12 @@ No single file (code or markdown) should exceed **300 lines**. If a file grows b
 - Always use **Tailwind CSS**.
 - The theme of the whole website must be standardized (consistent heading sizes, weights, body text, sub-headings). Avoid complex, unnecessary Tailwind logic. Keep styling simple, robust, and completely consistent.
 
+## 6. TiloBox Listing Workflow
+
+For every task that discovers, researches, inserts, audits, revises, or prepares
+publication of a TiloBox listing through MCP, you MUST activate and read
+`.agents/skills/tilobox-seo-curator/SKILL.md` before research or writes. Its linked
+quality policy and MCP contract are authoritative for agent-created listings.
+
 > [!TIP]
 > If you are tasked with creating a new file or updating an existing one, use the `documentation_manager` skill to handle the documentation updates properly.

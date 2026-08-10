@@ -159,12 +159,23 @@ _(Note: AI will add paths to this map as files are created)._
 - `lib/supabase/client.ts` — Browser-side Supabase client (anon key)
 - `lib/supabase/middleware.ts` — Middleware Supabase client
 
+## 📂 .agents/
+
+- `.agents/AGENTS.md` — Universal project rules, including mandatory curator-skill activation
+- `.agents/skills/tilobox-seo-curator/SKILL.md` — Canonical Codex and Gemini listing workflow
+- `.agents/skills/tilobox-seo-curator/agents/openai.yaml` — Codex skill UI metadata
+- `.agents/skills/tilobox-seo-curator/references/quality-policy.md` — Hard and advisory listing quality gates
+- `.agents/skills/tilobox-seo-curator/references/evidence-template.md` — Private claim-to-source ledger template
+- `.agents/skills/tilobox-seo-curator/references/mcp-contract.md` — Current MCP payload and status rules
+- `.agents/skills/tilobox-seo-curator/scripts/validate_article.py` — Deterministic Markdown preflight checker
+
 ## 📂 docs/
 
 - `docs/PROJECT-DESCRIPTION.md` — Product overview, architecture, stack, and schema
 - `docs/PROJECT-MCP-SPECIFICATION.md` — MCP authentication, tool, and receiver specification
 - `docs/PROJECT-APPLICATION-SPECIFICATION.md` — Routes, UX, SEO, themes, admin, environment, and constraints
 - `docs/project-tree.md` — This file (master directory map)
+- `docs/prompts/NEW-INSERT.md` — Compatibility pointer to the canonical TiloBox curator skill
 
 ### 📂 docs/phases/
 

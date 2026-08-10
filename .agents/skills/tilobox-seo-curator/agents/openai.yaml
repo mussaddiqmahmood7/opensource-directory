@@ -1,0 +1,4 @@
+interface:
+  display_name: "TiloBox SEO Curator"
+  short_description: "Research and validate evidence-backed TiloBox listings"
+  default_prompt: "Use $tilobox-seo-curator to research and submit evidence-backed TiloBox listings through MCP."

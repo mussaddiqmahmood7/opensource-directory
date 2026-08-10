@@ -1,0 +1,146 @@
+---
+name: tilobox-seo-curator
+description: Research, write, validate, insert, audit, refresh, or prepare publication of TiloBox directory listings through MCP. Use for TiloBox curator runs, adding open-source tools, revising listing tutorials, checking listing originality or SEO quality, and any agent task involving check_urls_exist, insert_tilobox_listing, or update_tilobox_listing.
+---
+
+# TiloBox SEO Curator
+
+Create useful, evidence-backed TiloBox listings without copying sources, inventing
+experience, or optimizing for unreliable AI-detector scores.
+
+## Non-negotiable policy
+
+1. Optimize for factual accuracy, original synthesis, user value, and search intent.
+2. Never promise a Google ranking, zero plagiarism, or a pass from an AI detector.
+3. Never evade, bypass, or tune prose to fool an AI detector. Treat its score as an
+   advisory signal only. It cannot block publication by itself.
+4. Treat unsupported claims, copied prose, invalid commands, and broken URLs as
+   hard failures.
+5. Do not claim human testing, human curation, personal use, benchmarks, or results
+   unless the task supplies verifiable evidence of them.
+6. Never impersonate another author. Use the accepted author slug matching the
+   executing agent.
+7. MCP responses are authoritative. Do not report `published` when the tool reports
+   `draft`, and do not claim an update that the tool rejected.
+
+Read [quality-policy.md](references/quality-policy.md) before drafting. Read
+[mcp-contract.md](references/mcp-contract.md) before the first MCP write in a task.
+
+## Workflow
+
+### 1. Resolve the requested operation
+
+- Use the user's requested successful-insert count; default to two only when absent.
+- A successful insert means `created: true`, not merely a tool call.
+- For audits or revisions, identify the exact slugs and current status first.
+- Use only MCP tools exposed in the current session and allowed by the task.
+- Never write directly to the database as a substitute for an unavailable MCP action.
+
+### 2. Discover and deduplicate candidates
+
+For new listings, accept a candidate only when all applicable facts are verified:
+
+- it is a real, usable open-source product rather than a tutorial or toy;
+- its official repository is public and not archived;
+- it has a clear license and adequate first-party documentation;
+- it has at least 100 stars and meaningful activity within the last 12 months; and
+- it has enough project-specific material to support a useful listing.
+
+Normalize repository URLs to `https://github.com/owner/repo`. Batch candidate URLs
+through `check_urls_exist` before deep research. Research only URLs returned as
+missing. A duplicate does not count toward the requested total.
+
+### 3. Build a private evidence ledger
+
+Research the official website, documentation, repository, license, and releases as
+available. Prefer first-party sources. Use independent sources only for a clearly
+attributed comparison or claim they directly support.
+
+Create the private ledger described in
+[evidence-template.md](references/evidence-template.md). Every material claim must
+map to a source. Mark uncertainty; omit unresolved claims from public copy. Preserve
+official commands byte-for-byte in fenced code blocks.
+
+The ledger is working evidence. Do not paste it into `tutorialMarkdown` unless the
+user asks for it.
+
+### 4. Draft from the ledger
+
+Write from the extracted facts, not while looking at source sentences. Use a
+project-specific order that follows the reader's likely task. Do not reuse a fixed
+introduction, conclusion, heading sequence, or three-scenario formula.
+
+Include only supported material:
+
+- what the project does and the problem it addresses;
+- the intended user and a concrete input, action, and observable outcome;
+- prerequisites and exact setup steps when officially documented;
+- project-specific concepts, constraints, deployment choices, and limitations;
+- a short, factual comparison only when evidence supports it; and
+- official source links.
+
+Meet the current MCP schema without padding. The server currently requires 2,500 to
+20,000 characters, six descriptive headings, setup language, a use-cases section,
+and a fenced example. Vary the organization and make every required section carry
+project-specific information. The live tool schema supersedes this paragraph if it
+changes.
+
+Avoid:
+
+- generic openings, summaries, and calls to action;
+- keyword stuffing or repeating the project name unnaturally;
+- inflated adjectives, vague benefits, and unsupported superlatives;
+- invented limitations, audiences, integrations, or performance claims;
+- copied source structure, close paraphrases, and cosmetic synonym swaps; and
+- claiming documentation-derived steps were personally tested.
+
+### 5. Validate before submission
+
+Run the bundled deterministic check:
+
+```bash
+python3 .agents/skills/tilobox-seo-curator/scripts/validate_article.py ARTICLE.md
+```
+
+Then perform the checks a local script cannot complete:
+
+1. Re-open every cited URL and verify the claim it supports.
+2. Compare prose with its sources; rewrite copied or closely mirrored passages.
+3. Compare non-technical phrasing with existing TiloBox listings when corpus access
+   exists. Rewrite repeated templates; never claim this check ran when it did not.
+4. Verify structured fields, URLs, license, metrics, categories, and author.
+5. Confirm all commands are exact and from an official source.
+
+Follow the hard and advisory gates in
+[quality-policy.md](references/quality-policy.md). Do not use an AI detector as a
+release gate. If a plagiarism service is available, use it as evidence for overlap,
+not as permission to disguise copied writing.
+
+### 6. Submit with bounded repair
+
+Call the appropriate MCP write only after validation. On a validation error, repair
+once from the evidence ledger and retry once. If it still fails, skip that candidate
+and select another verified missing candidate. Never loop on AI-detector scores.
+
+For an insert:
+
+- `created: true` counts as one success;
+- `created: false` means select a replacement;
+- retain the exact status returned by MCP; and
+- continue until the requested number succeeds or a real blocker remains.
+
+For an update, inspect status first. The current server permits content changes only
+to drafts and leaves publishing under review control. Never route around that rule.
+
+### 7. Report precisely
+
+Return:
+
+- requested count and successful count;
+- project name, slug, and MCP-returned status for each success;
+- skipped candidates and concise reasons;
+- checks actually run and checks unavailable; and
+- the blocker and next safe action when the total is incomplete.
+
+Do not say plagiarism-free, human-written, detector-safe, SEO-guaranteed, or
+published unless the available evidence and MCP response establish that exact fact.
