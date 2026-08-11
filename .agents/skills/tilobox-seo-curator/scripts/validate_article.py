@@ -39,16 +39,12 @@ def inspect(text):
     fences = text.count("```")
     urls = re.findall(r"https?://[^\s)>\]]+", text)
 
-    if len(text) < 2500:
-        errors.append("Current MCP contract requires at least 2,500 characters.")
-    if len(text) > 20000:
-        errors.append("Current MCP contract allows at most 20,000 characters.")
-    if len(headings) < 6:
-        errors.append("Current MCP contract requires at least six headings.")
-    if not re.search(r"use cases?", text, re.IGNORECASE):
-        errors.append("Current MCP contract requires a use-cases section.")
-    if not re.search(r"install|setup|deploy|getting started", text, re.IGNORECASE):
-        errors.append("Current MCP contract requires setup or installation guidance.")
+    if len(text) < 2000:
+        errors.append("Current MCP contract requires at least 2,000 characters.")
+    if len(text) > 12000:
+        errors.append("Current MCP contract allows at most 12,000 characters.")
+    if len(headings) < 3:
+        errors.append("Current MCP contract requires at least three headings.")
     if fences < 2 or fences % 2:
         errors.append("Include at least one complete fenced code block.")
     if not urls:

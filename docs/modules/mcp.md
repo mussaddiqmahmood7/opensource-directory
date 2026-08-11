@@ -38,15 +38,71 @@
 - **Purpose:** Creates the Streamable HTTP MCP server, exposes read or write tools according to the authenticated principal, applies safe CORS, and returns RFC 9728 OAuth challenges.
 - **Uses:** `lib/mcp/auth.ts`, `lib/mcp/handlers.ts`, `lib/mcp/schemas.ts`, Model Context Protocol SDK, Next.js responses
 - **Used By:** `app/api/mcp/tilobox-connect-v1/route.ts`
-- **Notes:** Browser origins must be explicitly allowlisted; no wildcard CORS or public tool manifest is served.
+- **Notes:** Registers controlled publication tools and logs no bearer values, request bodies, article text, or private evidence.
 
 ### MCP Schemas
 
 - **Path:** `lib/mcp/schemas.ts`
-- **Purpose:** Defines field-documented Zod schemas for listing research, tutorial quality, search, metrics, deduplication, and submission operations.
-- **Uses:** `zod`, `lib/taxonomy.ts`
+- **Purpose:** Defines field-documented Zod schemas for evidence-gated listing insertion/publication, tutorial quality, search, metrics, deduplication, and submissions.
+- **Uses:** `zod`, `lib/taxonomy.ts`, `lib/mcp/evidence-schemas.ts`
 - **Used By:** `lib/mcp/server-route.ts`, MCP handler modules
-- **Notes:** Tutorials remain one Markdown field and require 2,500–20,000 characters, six headings, setup, use cases, and a fenced example.
+- **Notes:** Tutorials require 2,000–12,000 characters, three headings, citations, and a source-mapped fenced example without a fixed universal outline.
+
+### MCP Evidence Schemas
+
+- **Path:** `lib/mcp/evidence-schemas.ts`
+- **Purpose:** Requires fresh source records, claim-to-source mappings, technical excerpts, repository metrics, license evidence, release evidence, and publication intent.
+- **Uses:** `zod`
+- **Used By:** `lib/mcp/schemas.ts`, `lib/mcp/listing-quality-gate.ts`, MCP clients through discovered input schemas
+- **Notes:** Every referenced evidence URL must be declared; repository, license, and release source kinds are mandatory.
+
+### MCP Directory Revalidation
+
+- **Path:** `lib/mcp/directory-revalidation.ts`
+- **Purpose:** Invalidates cached homepage, browse, sitemap, tool, and collection surfaces after controlled MCP publication.
+- **Uses:** Next.js cache and path revalidation
+- **Used By:** `lib/mcp/listing-write-handlers.ts`
+- **Notes:** Runs only after a transaction returns a published status.
+
+### MCP Safe Source Fetch
+
+- **Path:** `lib/mcp/safe-source-fetch.ts`
+- **Purpose:** Fetches bounded evidence text while rejecting credentials, non-HTTPS URLs, local/private/reserved addresses, unsafe redirects, oversized bodies, and timeouts.
+- **Uses:** Node DNS, IP utilities, Web Fetch API
+- **Used By:** `lib/mcp/listing-quality-gate.ts`
+- **Notes:** Limits each source response to 1.5 MB and validates every redirect target before following it.
+
+### MCP Content Similarity
+
+- **Path:** `lib/mcp/content-similarity.ts`
+- **Purpose:** Normalizes prose, measures shingle containment and longest shared runs, extracts fenced blocks, and creates stable SHA-256 content fingerprints.
+- **Uses:** Node crypto
+- **Used By:** `lib/mcp/listing-quality-gate.ts`
+- **Notes:** Removes code and URLs from prose comparison so necessary technical strings do not dominate plagiarism checks.
+
+### MCP Listing Quality Gate
+
+- **Path:** `lib/mcp/listing-quality-gate.ts`
+- **Purpose:** Enforces source reachability, freshness, inline claim mappings and coverage, technical excerpts, GitHub facts, license/release evidence, source originality, and corpus uniqueness.
+- **Uses:** `db/index.ts`, `db/schema.ts`, `lib/mcp/safe-source-fetch.ts`, `lib/mcp/content-similarity.ts`, `lib/mcp/github-evidence-check.ts`
+- **Used By:** `lib/mcp/listing-write-handlers.ts`
+- **Notes:** Returns a structured report; any failed check blocks insertion or publication, while AI-detector scores are intentionally absent.
+
+### MCP GitHub Evidence Check
+
+- **Path:** `lib/mcp/github-evidence-check.ts`
+- **Purpose:** Verifies repository identity, archive state, stars, last commit, activity threshold, payload metrics, SPDX license evidence, and latest-release evidence.
+- **Uses:** `lib/mcp/safe-source-fetch.ts`, GitHub REST API, `GITHUB_TOKEN` when configured
+- **Used By:** `lib/mcp/listing-quality-gate.ts`
+- **Notes:** Allows small metric drift but requires repository identity, recency, license, and release state to match current GitHub data.
+
+### MCP Quality Attempt Budget
+
+- **Path:** `lib/mcp/quality-attempts.ts`
+- **Purpose:** Enforces one initial evidence-gate attempt plus one repair attempt per repository insert or draft publication in a 24-hour window.
+- **Uses:** `lib/redis.ts`, Node crypto
+- **Used By:** `lib/mcp/listing-write-handlers.ts`
+- **Notes:** Stores only a SHA-256 identity digest and expiring counter; excess calls return `quality-retry-limit` before network verification.
 
 ### MCP Authentication
 
@@ -75,10 +131,10 @@
 ### MCP Listing Write Handlers
 
 - **Path:** `lib/mcp/listing-write-handlers.ts`
-- **Purpose:** Inserts a complete researched draft atomically and improves validated draft content without publishing.
-- **Uses:** `db/index.ts`, `db/schema.ts`, `lib/mcp/schemas.ts`, `lib/mcp/taxonomy-records.ts`, `lib/taxonomy.ts`
+- **Purpose:** Inserts an evidence-passed listing as published or draft, repairs draft content, and publishes drafts only after a fresh server quality report passes.
+- **Uses:** `db/index.ts`, `db/schema.ts`, `lib/mcp/schemas.ts`, `lib/mcp/listing-quality-gate.ts`, `lib/mcp/taxonomy-records.ts`, `lib/mcp/directory-revalidation.ts`
 - **Used By:** `lib/mcp/handlers.ts`
-- **Notes:** Deduplicates by canonical source URL and slug, initializes current/previous stars to the same baseline, and rejects content changes to published listings.
+- **Notes:** Core listing, taxonomy, private review, and status are atomic; failed gates write nothing and published content remains locked.
 
 ### MCP Taxonomy Records
 

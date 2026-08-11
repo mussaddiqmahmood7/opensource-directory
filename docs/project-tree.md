@@ -11,7 +11,7 @@ _(Note: AI will add paths to this map as files are created)._
 - `app/page.tsx` — Dynamic homepage composing discovery, submission, and contact sections
 - `app/globals.css` — Global styles (Tailwind v4 + 5 themes + font size and alternating section surfaces)
 - `app/favicon.ico` — Favicon
-- `app/sitemap.ts` — Auto-generated sitemap
+- `app/sitemap.ts` — Published-tool and non-thin collection sitemap using truthful modification dates
 - `app/about/page.tsx` — Short founder story with GitHub avatar and profile links
 
 ### 📂 app/api/
@@ -108,6 +108,7 @@ _(Note: AI will add paths to this map as files are created)._
 
 - `db/schema.ts` — Relational Drizzle schema for listings, taxonomy, alternatives, and authors
 - `db/community-schema.ts` — Submission and contact-message Drizzle tables
+- `db/quality-schema.ts` — Private listing evidence and quality-review table factory
 - `db/index.ts` — Drizzle client (postgres driver via DATABASE_URL)
 
 ## 📂 drizzle/
@@ -119,6 +120,8 @@ _(Note: AI will add paths to this map as files are created)._
 - `drizzle/meta/0002_snapshot.json` — Relational taxonomy schema snapshot
 - `drizzle/0003_normalized-alternatives.sql` — Alternative target normalization, migration, RLS, and indexes
 - `drizzle/meta/0003_snapshot.json` — Normalized alternatives schema snapshot
+- `drizzle/0005_nasty_apocalypse.sql` — Private evidence-review table, fingerprint constraint, RLS, and revoked public access
+- `drizzle/meta/0005_snapshot.json` — Evidence-gated listing schema snapshot
 
 ## 📂 lib/
 
@@ -138,13 +141,24 @@ _(Note: AI will add paths to this map as files are created)._
 ### 📂 lib/mcp/
 
 - `lib/mcp/schemas.ts` — Zod schemas for MCP validation
+- `lib/mcp/evidence-schemas.ts` — Private evidence-manifest and publication-mode schemas
+- `lib/mcp/directory-revalidation.ts` — Published directory, collection, tool, and sitemap cache invalidation
+- `lib/mcp/safe-source-fetch.ts` — SSRF-resistant bounded public HTTPS evidence retrieval
+- `lib/mcp/content-similarity.ts` — Source/corpus overlap, code extraction, and content fingerprints
+- `lib/mcp/github-evidence-check.ts` — GitHub repository, activity, license, metric, and release verification
+- `lib/mcp/listing-quality-gate.ts` — Server-enforced evidence, GitHub, plagiarism, and duplication checks
+- `lib/mcp/quality-attempts.ts` — Redis-backed one-repair quality-attempt budget
 - `lib/mcp/auth.ts` — Service/OAuth bearer validation, canonical resources, scopes, origins, and CORS
 - `lib/mcp/server-route.ts` — Scope-aware Streamable HTTP MCP transport and tool registration
 - `lib/mcp/handlers.ts` — Stable MCP handler export surface
 - `lib/mcp/listing-read-handlers.ts` — Listing search, URL checks, and single metric updates
-- `lib/mcp/listing-write-handlers.ts` — Transactional researched draft insertion and content updates
+- `lib/mcp/listing-write-handlers.ts` — Evidence-gated insertion, draft repair, and controlled publication
 - `lib/mcp/submission-handlers.ts` — Pending-submission reads and status updates
 - `lib/mcp/taxonomy-records.ts` — Transactional MCP author/category/tag relationship helpers
+
+### 📂 lib/seo/
+
+- `lib/seo/collection-indexing.ts` — Shared minimum-item threshold and robots policy for pSEO collections
 
 ### 📂 lib/queries/
 

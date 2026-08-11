@@ -17,10 +17,8 @@
 /api/v1/track-click          → POST endpoint — writes to Redis only, never Postgres directly
 /api/v1/submit               → Validated and rate-limited public tool submission endpoint
 /api/v1/contact              → Validated and rate-limited public contact endpoint
-/sitemap.xml                 → Auto-generated from all published slugs
+/sitemap.xml                 → Published tools plus indexable collection pages
 ```
-
----
 
 ## 7. Programmatic SEO — Tool Page (`app/tools/[slug]/page.tsx`)
 
@@ -55,7 +53,7 @@ export async function generateMetadata({
     openGraph: {
       title,
       description,
-      url: `https://tilobox.com/tools/${tool.slug}`,
+      url: `https://www.tilobox.com/tools/${tool.slug}`,
       siteName: 'TiloBox',
       images: [
         {
@@ -65,7 +63,7 @@ export async function generateMetadata({
         },
       ],
     },
-    alternates: { canonical: `https://tilobox.com/tools/${tool.slug}` },
+    alternates: { canonical: `https://www.tilobox.com/tools/${tool.slug}` },
   };
 }
 ```
@@ -77,11 +75,19 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: tool.name,
-  operatingSystem: 'Web, Windows, macOS, Linux',
   applicationCategory: tool.schemaCategory ?? 'DeveloperApplication',
-  offers: { '@type': 'Offer', price: '0.00', priceCurrency: 'USD' },
+  url: `https://www.tilobox.com/tools/${tool.slug}`,
 };
 ```
+
+Operating systems, prices, ratings, and offers are omitted unless a future verified
+structured field supports them. The homepage declares an explicit canonical URL.
+
+Collection pages use `noindex,follow` when fewer than three published tools match.
+Thin collections remain navigable for users but are excluded from the sitemap.
+Strong category, alternative, license, and popularity collections are included.
+Only tool routes with real `updated_at` values emit `lastModified`; static and
+derived routes never use the current request time as a synthetic modification date.
 
 ---
 
@@ -208,7 +214,8 @@ Rendered homepage sections alternate between opaque base and raised surfaces by 
 3. **Meta row** — license, stars count, last commit date, tags
 4. **Overview** — `quickSummary` with `description` fallback
 5. **Guided Learning** — `tutorialMarkdown` rendered with contents navigation, reading metadata, compact lazy-loaded images, responsive tables, and VS Code-style copyable code blocks
-6. **Related Tools** — same category or overlapping tags, max 4
+6. **Related Tools** — same category or overlapping tags, max 4; category,
+   alternative, and license values link to their relevant collections
 7. **JSON-LD** — injected via `<script type="application/ld+json">`
 
 ---
@@ -234,7 +241,7 @@ Rendered homepage sections alternate between opaque base and raised surfaces by 
 ### Phase 3 — MCP Server
 
 - `/api/mcp/tilobox-connect-v1` route with `Authorization: Bearer` check
-- `insert_tilobox_listing` tool handler with Zod validation + `onConflictDoNothing`
+- Evidence-gated `insert_tilobox_listing` and `publish_tilobox_listing` handlers
 - `update_stars_and_commit` tool handler
 - MCP tool discovery/manifest response so external agents can introspect available tools
 
@@ -242,7 +249,7 @@ Rendered homepage sections alternate between opaque base and raised surfaces by 
 
 - `/admin` dashboard with Supabase Auth gate
 - `/admin/listings` edit + publish flow
-- `/sitemap.xml` auto-generated from published slugs
+- `/sitemap.xml` generated from published tools and non-thin collections
 
 ---
 

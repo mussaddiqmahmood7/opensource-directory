@@ -10,6 +10,7 @@ import {
   primaryKey,
 } from 'drizzle-orm/pg-core';
 import { sql, relations } from 'drizzle-orm';
+import { createListingQualityReviews } from './quality-schema';
 export { contactMessages, submissions } from './community-schema';
 
 // ──────────────────────────────────────────────
@@ -98,6 +99,8 @@ export const listings = pgTable(
     };
   }
 );
+
+export const listingQualityReviews = createListingQualityReviews(listings.id);
 
 // ──────────────────────────────────────────────
 // Categories
@@ -206,6 +209,10 @@ export const listingsRelations = relations(listings, ({ one, many }) => ({
   listingCategories: many(listingCategories),
   listingTags: many(listingTags),
   listingAlternatives: many(listingAlternatives),
+  qualityReview: one(listingQualityReviews, {
+    fields: [listings.id],
+    references: [listingQualityReviews.listingId],
+  }),
 }));
 
 export const categoriesRelations = relations(categories, ({ many }) => ({
@@ -259,6 +266,16 @@ export const listingAlternativesRelations = relations(
     alternative: one(alternatives, {
       fields: [listingAlternatives.alternativeId],
       references: [alternatives.id],
+    }),
+  })
+);
+
+export const listingQualityReviewsRelations = relations(
+  listingQualityReviews,
+  ({ one }) => ({
+    listing: one(listings, {
+      fields: [listingQualityReviews.listingId],
+      references: [listings.id],
     }),
   })
 );

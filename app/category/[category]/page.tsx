@@ -14,6 +14,7 @@ import { getBrowseStats } from '@/lib/queries/stats';
 import { BrowseFilters } from '@/components/browse-filters';
 import { FAQSection } from '@/components/sections/faq-section';
 import { getCategoryFaqs } from '@/lib/content/page-faqs';
+import { collectionRobots } from '@/lib/seo/collection-indexing';
 
 // Revalidate this page in the background every hour if no tag invalidation hits it
 export const revalidate = 3600;
@@ -36,7 +37,10 @@ export async function generateMetadata({
   params: Promise<{ category: string }>;
 }): Promise<Metadata> {
   const { category: categorySlug } = await params;
-  const category = await getCategoryBySlug(categorySlug);
+  const [category, stats] = await Promise.all([
+    getCategoryBySlug(categorySlug),
+    getBrowseStats(),
+  ]);
 
   if (!category) {
     return { title: 'Category Not Found' };
@@ -45,6 +49,8 @@ export async function generateMetadata({
   const title = `Top ${category.name} Tools`;
   const description = `Explore the best free and open-source ${category.name} tools and alternatives.`;
   const url = `https://www.tilobox.com/category/${categorySlug}`;
+  const count =
+    stats.categories.find((item) => item.slug === categorySlug)?.count ?? 0;
 
   return {
     title,
@@ -58,6 +64,7 @@ export async function generateMetadata({
     alternates: {
       canonical: url,
     },
+    robots: collectionRobots(count),
   };
 }
 

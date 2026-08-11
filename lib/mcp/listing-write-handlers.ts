@@ -1,9 +1,16 @@
 import { db } from '@/db';
-import { listings } from '@/db/schema';
+import { listingQualityReviews, listings } from '@/db/schema';
 import { eq, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { categoryDisplayName } from '@/lib/taxonomy';
-import { InsertListingSchema, UpdateListingSchema } from './schemas';
+import {
+  InsertListingSchema,
+  PublishListingSchema,
+  UpdateListingSchema,
+} from './schemas';
+import { runListingQualityGate } from './listing-quality-gate';
+import { consumeQualityAttempt } from './quality-attempts';
+import { revalidatePublishedDirectory } from './directory-revalidation';
 import {
   attachCategories,
   ensureAuthor,
@@ -31,29 +38,74 @@ function projectImageUrl(input: z.infer<typeof InsertListingSchema>) {
   return null;
 }
 
+async function findDuplicate(sourceUrl: string, slug: string) {
+  return db.query.listings.findFirst({
+    where: or(eq(listings.sourceUrl, sourceUrl), eq(listings.slug, slug)),
+    columns: { slug: true },
+  });
+}
+
 export async function insertTiloBoxListingTool(
   input: z.infer<typeof InsertListingSchema>
 ) {
-  const normalizedGithubUrl = input.githubUrl
-    ? normalizeGithubUrl(input.githubUrl)
-    : null;
-  const sourceUrl = normalizedGithubUrl ?? input.websiteUrl;
-  if (!sourceUrl) throw new Error('A canonical source URL is required.');
+  const normalizedGithubUrl = normalizeGithubUrl(input.githubUrl);
+  const sourceUrl = normalizedGithubUrl;
+  const duplicate = await findDuplicate(sourceUrl, input.slug);
+  if (duplicate) {
+    return {
+      success: true,
+      created: false,
+      slug: duplicate.slug,
+      reason: 'already-exists',
+    };
+  }
 
-  return db.transaction(async (tx) => {
-    const duplicate = await tx.query.listings.findFirst({
+  const attempt = await consumeQualityAttempt('insert', sourceUrl);
+  if (!attempt.allowed) {
+    return {
+      success: false,
+      created: false,
+      status: 'rejected' as const,
+      reason: 'quality-retry-limit',
+      ...attempt,
+    };
+  }
+
+  const qualityReport = await runListingQualityGate({
+    slug: input.slug,
+    githubUrl: normalizedGithubUrl,
+    websiteUrl: input.websiteUrl,
+    license: input.license,
+    tutorialMarkdown: input.tutorialMarkdown,
+    githubMetrics: input.githubMetrics,
+    evidenceManifest: input.evidenceManifest,
+  });
+  if (!qualityReport.passed) {
+    return {
+      success: false,
+      created: false,
+      status: 'rejected' as const,
+      reason: 'quality-gate-failed',
+      qualityReport,
+    };
+  }
+
+  const requestedStatus =
+    input.publicationMode === 'publish-if-passed' ? 'published' : 'draft';
+  const result = await db.transaction(async (tx) => {
+    const concurrentDuplicate = await tx.query.listings.findFirst({
       where: or(
         eq(listings.sourceUrl, sourceUrl),
         eq(listings.slug, input.slug)
       ),
       columns: { slug: true },
     });
-    if (duplicate) {
+    if (concurrentDuplicate) {
       return {
         success: true,
         created: false,
-        slug: duplicate.slug,
-        reason: 'already-exists',
+        slug: concurrentDuplicate.slug,
+        reason: 'already-exists' as const,
       };
     }
 
@@ -63,7 +115,6 @@ export async function insertTiloBoxListingTool(
     const metaTitle = primaryAlternative
       ? `${input.name} — Free Open Source Alternative to ${primaryAlternative}`
       : `${input.name} — Free ${primaryCategory} Tool`;
-
     const [created] = await tx
       .insert(listings)
       .values({
@@ -78,32 +129,41 @@ export async function insertTiloBoxListingTool(
         imageUrl: projectImageUrl(input),
         license: input.license,
         metaTitle,
-        metaDescription: `${input.tagline}. Explore verified setup guidance and practical use cases on TiloBox.`,
+        metaDescription: `${input.tagline}. Review verified setup guidance and project-specific workflows on TiloBox.`,
         tutorialMarkdown: input.tutorialMarkdown,
         authorId: author.id,
-        status: 'draft',
+        status: requestedStatus,
         source: 'mcp',
-        ...(input.githubMetrics
-          ? {
-              starsCount: input.githubMetrics.starsCount,
-              starsCountPrev: input.githubMetrics.starsCount,
-              lastCommitAt: new Date(input.githubMetrics.lastCommitAt),
-            }
-          : {}),
+        starsCount: input.githubMetrics.starsCount,
+        starsCountPrev: input.githubMetrics.starsCount,
+        lastCommitAt: new Date(input.githubMetrics.lastCommitAt),
       })
       .returning({ id: listings.id, slug: listings.slug });
 
     await attachCategories(tx, created.id, input.category);
     await replaceTags(tx, created.id, input.tags);
     await replaceAlternatives(tx, created.id, input.alternatives);
+    await tx.insert(listingQualityReviews).values({
+      listingId: created.id,
+      evidenceManifest: input.evidenceManifest,
+      qualityReport,
+      contentFingerprint: qualityReport.contentFingerprint,
+      verifiedAt: new Date(qualityReport.checkedAt),
+    });
 
     return {
       success: true,
       created: true,
       slug: created.slug,
-      status: 'draft' as const,
+      status: requestedStatus,
+      qualityReport,
     };
   });
+
+  if (result.created && result.status === 'published') {
+    revalidatePublishedDirectory(result.slug);
+  }
+  return result;
 }
 
 export async function updateTiloBoxListingTool(
@@ -115,7 +175,7 @@ export async function updateTiloBoxListingTool(
   });
   if (!current) return { success: false, reason: 'not-found' };
   if (current.status !== 'draft') {
-    return { success: false, reason: 'published-admin-review-required' };
+    return { success: false, reason: 'published-content-locked' };
   }
 
   await db.transaction(async (tx) => {
@@ -129,18 +189,101 @@ export async function updateTiloBoxListingTool(
     if (input.tutorialMarkdown !== undefined) {
       updateData.tutorialMarkdown = input.tutorialMarkdown;
     }
-
     await tx
       .update(listings)
       .set(updateData)
       .where(eq(listings.id, current.id));
-    if (input.tags !== undefined) {
-      await replaceTags(tx, current.id, input.tags);
-    }
+    if (input.tags !== undefined) await replaceTags(tx, current.id, input.tags);
     if (input.alternatives !== undefined) {
       await replaceAlternatives(tx, current.id, input.alternatives);
     }
   });
+  return { success: true, status: 'draft-quality-review-required' };
+}
 
-  return { success: true, status: 'draft-review-required' };
+export async function publishTiloBoxListingTool(
+  input: z.infer<typeof PublishListingSchema>
+) {
+  const current = await db.query.listings.findFirst({
+    where: eq(listings.slug, input.slug),
+    columns: {
+      id: true,
+      slug: true,
+      status: true,
+      githubUrl: true,
+      websiteUrl: true,
+      license: true,
+      tutorialMarkdown: true,
+      starsCount: true,
+      lastCommitAt: true,
+    },
+  });
+  if (!current) return { success: false, reason: 'not-found' };
+  if (current.status === 'published') {
+    return { success: true, status: 'published', reason: 'already-published' };
+  }
+  if (!current.githubUrl || !current.tutorialMarkdown) {
+    return { success: false, reason: 'listing-evidence-fields-incomplete' };
+  }
+
+  const attempt = await consumeQualityAttempt('publish', current.slug);
+  if (!attempt.allowed) {
+    return {
+      success: false,
+      status: 'rejected' as const,
+      reason: 'quality-retry-limit',
+      ...attempt,
+    };
+  }
+
+  const qualityReport = await runListingQualityGate({
+    slug: current.slug,
+    githubUrl: current.githubUrl,
+    websiteUrl: current.websiteUrl,
+    license: current.license,
+    tutorialMarkdown: current.tutorialMarkdown,
+    githubMetrics: current.lastCommitAt
+      ? {
+          starsCount: current.starsCount ?? 0,
+          lastCommitAt: current.lastCommitAt.toISOString(),
+        }
+      : undefined,
+    evidenceManifest: input.evidenceManifest,
+  });
+  if (!qualityReport.passed) {
+    return {
+      success: false,
+      status: 'rejected' as const,
+      reason: 'quality-gate-failed',
+      qualityReport,
+    };
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(listings)
+      .set({ status: 'published', updatedAt: new Date() })
+      .where(eq(listings.id, current.id));
+    await tx
+      .insert(listingQualityReviews)
+      .values({
+        listingId: current.id,
+        evidenceManifest: input.evidenceManifest,
+        qualityReport,
+        contentFingerprint: qualityReport.contentFingerprint,
+        verifiedAt: new Date(qualityReport.checkedAt),
+      })
+      .onConflictDoUpdate({
+        target: listingQualityReviews.listingId,
+        set: {
+          evidenceManifest: input.evidenceManifest,
+          qualityReport,
+          contentFingerprint: qualityReport.contentFingerprint,
+          verifiedAt: new Date(qualityReport.checkedAt),
+          updatedAt: new Date(),
+        },
+      });
+  });
+  revalidatePublishedDirectory(current.slug);
+  return { success: true, status: 'published', qualityReport };
 }

@@ -22,7 +22,7 @@
 - **Purpose:** Fetches a published tool and related listings, generates pSEO metadata and SoftwareApplication JSON-LD, and delegates the visual page to ToolDetailContent.
 - **Uses:** `db/index.ts`, `db/schema.ts`, `drizzle-orm`, `components/tool-detail-content.tsx`
 - **Used By:** Next.js routing (`/tools/[slug]`)
-- **Notes:** Returns `notFound()` for missing or unpublished tools, mounts the visit tracker, and never adds `aggregateRating` to JSON-LD.
+- **Notes:** Returns `notFound()` for missing or unpublished tools and omits ratings, operating systems, prices, and offers unless structured verified fields exist.
 
 ### Visit Tracker
 
@@ -46,7 +46,15 @@
 - **Purpose:** Renders the full-width responsive tool header, project preview, actions, metadata, overview, guided tutorial, tags, and related tools.
 - **Uses:** `db/schema.ts` types, `components/tool-logo.tsx`, `components/tutorial-content.tsx`, `components/ui/container.tsx`, `lucide-react`
 - **Used By:** `app/tools/[slug]/page.tsx`
-- **Notes:** Uses the standard public-page container, preserves the source preview, and links every relational alternative target to its collection page.
+- **Notes:** Uses the standard public-page container and links category, license, alternative, and related-tool values to relevant internal pages.
+
+### Collection Indexing Policy
+
+- **Path:** `lib/seo/collection-indexing.ts`
+- **Purpose:** Defines the shared minimum of three published tools for an indexable category, alternative, license, or popularity collection.
+- **Uses:** Next.js Metadata type
+- **Used By:** Collection route metadata and `app/sitemap.ts`
+- **Notes:** Thin pages remain crawlable through `noindex,follow` but are excluded from the sitemap.
 
 ### components/tool-logo.tsx
 

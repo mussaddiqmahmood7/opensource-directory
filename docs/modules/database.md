@@ -3,10 +3,34 @@
 ### Database Schema
 
 - **Path:** `db/schema.ts`
-- **Purpose:** Defines listings, relational authors/categories/tags/alternatives, junctions, and ranking and foreign-key indexes.
-- **Uses:** `drizzle-orm/pg-core`, `drizzle-orm`
+- **Purpose:** Defines listings, private quality reviews, relational authors/categories/tags/alternatives, junctions, and ranking and foreign-key indexes.
+- **Uses:** `drizzle-orm/pg-core`, `drizzle-orm`, `db/quality-schema.ts`
 - **Used By:** `db/index.ts`, API routes, listing queries, admin actions, Drizzle Kit
-- **Notes:** Tutorial and use cases remain in one listing Markdown field; category purpose, license, tags, and alternative targets are separate facets.
+- **Notes:** Public content remains on listings; evidence manifests and quality reports use a separate private one-to-one record.
+
+### Listing Quality Schema
+
+- **Path:** `db/quality-schema.ts`
+- **Purpose:** Defines the private one-to-one evidence manifest, quality report, fingerprint, and verification timestamps for an accepted MCP listing.
+- **Uses:** `drizzle-orm/pg-core`, `db/schema.ts` listing identifier supplied by the schema factory
+- **Used By:** `db/schema.ts`, `lib/mcp/listing-write-handlers.ts`, Drizzle Kit
+- **Notes:** The fingerprint is unique; the deployment migration enables RLS and revokes anonymous and authenticated access.
+
+### Listing Quality Review Migration
+
+- **Path:** `drizzle/0005_nasty_apocalypse.sql`
+- **Purpose:** Creates the private listing-quality review table, cascading listing foreign key, unique content fingerprint, RLS, and restricted privileges.
+- **Uses:** PostgreSQL JSONB, timestamptz, B-tree uniqueness, RLS, role revocation
+- **Used By:** Drizzle database deployment workflow
+- **Notes:** Must be applied before deploying the MCP v3 write handlers.
+
+### Listing Quality Schema Snapshot
+
+- **Path:** `drizzle/meta/0005_snapshot.json`
+- **Purpose:** Records the Drizzle schema state containing the private listing-quality review table.
+- **Uses:** Drizzle Kit metadata format
+- **Used By:** Future Drizzle migration generation
+- **Notes:** Must remain synchronized with migration journal entry 0005 and `db/schema.ts`.
 
 ### Community Schema
 

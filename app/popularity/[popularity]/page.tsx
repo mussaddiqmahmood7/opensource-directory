@@ -10,6 +10,7 @@ import { getBrowseStats } from '@/lib/queries/stats';
 import { BrowseFilters } from '@/components/browse-filters';
 import { FAQSection } from '@/components/sections/faq-section';
 import { getPopularityFaqs } from '@/lib/content/page-faqs';
+import { collectionRobots } from '@/lib/seo/collection-indexing';
 
 // Revalidate this page in the background every hour if no tag invalidation hits it
 export const revalidate = 3600;
@@ -28,10 +29,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { popularity: rawPopularity } = await params;
   const popularityName = decodeURIComponent(rawPopularity);
+  const stats = await getBrowseStats();
 
   const title = `Top Tools with ${popularityName} Stars`;
   const description = `Explore the best free and open-source tools with ${popularityName} GitHub stars.`;
   const url = `https://www.tilobox.com/popularity/${rawPopularity}`;
+  const count =
+    stats.stars.find((item) => item.name === popularityName)?.count ?? 0;
 
   return {
     title,
@@ -45,6 +49,7 @@ export async function generateMetadata({
     alternates: {
       canonical: url,
     },
+    robots: collectionRobots(count),
   };
 }
 

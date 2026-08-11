@@ -14,6 +14,7 @@ import { getBrowseStats } from '@/lib/queries/stats';
 import { BrowseFilters } from '@/components/browse-filters';
 import { FAQSection } from '@/components/sections/faq-section';
 import { getAlternativeFaqs } from '@/lib/content/page-faqs';
+import { collectionRobots } from '@/lib/seo/collection-indexing';
 
 // Revalidate this page in the background every hour if no tag invalidation hits it
 export const revalidate = 3600;
@@ -36,13 +37,18 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const alternative = await getAlternativeBySlug(slug);
+  const [alternative, stats] = await Promise.all([
+    getAlternativeBySlug(slug),
+    getBrowseStats(),
+  ]);
   if (!alternative) return {};
   const originalName = alternative.name;
 
   const title = `Best Free & Open Source Alternatives to ${originalName}`;
   const description = `Find the best free, self-hosted, and open-source alternatives to ${originalName}. Explore features, pricing, and comparisons on TiloBox.`;
   const url = `https://www.tilobox.com/alternative/${slug}`;
+  const count =
+    stats.alternatives.find((item) => item.slug === slug)?.count ?? 0;
 
   return {
     title,
@@ -56,6 +62,7 @@ export async function generateMetadata({
     alternates: {
       canonical: url,
     },
+    robots: collectionRobots(count),
   };
 }
 

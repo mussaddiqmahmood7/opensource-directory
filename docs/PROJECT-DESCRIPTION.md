@@ -6,11 +6,11 @@
 
 TiloBox is an open-source software directory and discovery platform for repositories, self-hosted applications, free tools, developer utilities, AI projects, and design resources.
 
-The platform uses a reviewed content workflow:
+The platform uses an evidence-gated content workflow:
 
-- External agents call the TiloBox MCP server to research and create complete draft listings.
-- Zod validation rejects incomplete metadata and shallow tutorial content.
-- The custom Next.js admin interface reviews, edits, and publishes drafts.
+- External agents submit complete listings plus a private claim-to-source manifest.
+- Zod and server-side network, GitHub, originality, and corpus checks reject unsupported or duplicated content.
+- Passed listings can publish atomically or remain drafts; repaired drafts must pass the same gate before publication.
 - Each published listing receives an SEO landing page with canonical metadata and SoftwareApplication JSON-LD.
 
 The core value is contextual discovery: visitors receive verified setup guidance and practical use cases rather than a repository-link dump.
@@ -24,7 +24,7 @@ The core value is contextual discovery: visitors receive verified setup guidance
                                       [Supabase PostgreSQL + Redis]
                                                     |
                                                     v
-                                   [Admin review --> Public directory]
+                              [Quality gate --> Draft or public directory]
 ```
 
 TiloBox remains a passive MCP receiver. It contains no AI SDK or internal agent scheduler. External agents decide when to run and gather information from official sources.
@@ -34,8 +34,8 @@ TiloBox is responsible for:
 - OAuth 2.1-style discovery, PKCE authorization, and bearer-token validation.
 - Detailed MCP tool descriptions and full Zod object validation.
 - Source-URL and slug deduplication.
-- Atomic draft insertion with author, category, and tag relationships.
-- Tutorial quality gates and enforced admin-only publishing.
+- Atomic evidence-gated insertion with author, category, tag, private review, and final status relationships.
+- Controlled automatic publishing only after every hard gate passes.
 - Published search, browsing, ranking, and SEO rendering.
 - Redis-buffered, daily deduplicated visit tracking.
 
@@ -57,7 +57,7 @@ Production static generation is limited to two concurrent workers to protect the
 
 ### Listings
 
-`listings` stores core identity, URLs, verified metadata, license, GitHub metrics, visit totals, SEO fields, one `tutorial_markdown` document, workflow state, source, timestamps, and a required author relationship.
+`listings` stores core identity, URLs, verified metadata, license, GitHub metrics, visit totals, SEO fields, one `tutorial_markdown` document, workflow state, source, timestamps, and a required author relationship. `listing_quality_reviews` privately stores the submitted evidence manifest, deterministic quality report, content fingerprint, and verification time.
 
 The tutorial remains one Markdown field per listing. It contains overview, prerequisites, setup, quick start, practical use cases, troubleshooting, and official resources. It is agent-writable only through the quality-validated MCP schema and remains reviewable in admin.
 
@@ -76,7 +76,8 @@ Alternative targets are normalized through `alternatives` and `listing_alternati
 
 ### Workflow and security
 
-- MCP inserts always create drafts; agents cannot publish.
+- MCP inserts publish only after independent evidence and originality checks pass; agents can request a passed draft instead.
+- Draft publication re-runs the same gate with fresh evidence.
 - Public reads expose only published listings and their taxonomy relationships.
 - Submissions and contact messages are inaccessible through anonymous Data API access.
 - Every public-schema application table has RLS enabled.

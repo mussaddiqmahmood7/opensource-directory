@@ -6,6 +6,7 @@ import {
   checkUrlsExistTool,
   getPendingSubmissionsTool,
   insertTiloBoxListingTool,
+  publishTiloBoxListingTool,
   searchTiloboxTool,
   updateStarsAndCommitTool,
   updateSubmissionStatusTool,
@@ -15,6 +16,7 @@ import {
   CheckUrlsSchema,
   GetPendingSubmissionsSchema,
   InsertListingSchema,
+  PublishListingSchema,
   SearchTiloboxSchema,
   UpdateListingSchema,
   UpdateStarsSchema,
@@ -32,7 +34,7 @@ import {
 const readTools = new Set(['check_urls_exist', 'search_tilobox']);
 
 function getMcpServer(scopes: string[]) {
-  const server = new McpServer({ name: 'TiloBox MCP', version: '2.0.0' });
+  const server = new McpServer({ name: 'TiloBox MCP', version: '3.0.0' });
   const allows = (tool: string) =>
     scopes.includes(readTools.has(tool) ? MCP_SCOPE_READ : MCP_SCOPE_WRITE);
   const result = (value: unknown) => ({
@@ -62,7 +64,7 @@ function getMcpServer(scopes: string[]) {
   if (allows('insert_tilobox_listing'))
     server.tool(
       'insert_tilobox_listing',
-      'Create a reviewable draft listing after researching official sources.',
+      'Verify a complete evidence manifest and create a published listing only when every server quality gate passes; publicationMode can retain a passed draft.',
       InsertListingSchema.shape,
       async (params) =>
         result(
@@ -71,10 +73,22 @@ function getMcpServer(scopes: string[]) {
           )
         )
     );
+  if (allows('publish_tilobox_listing'))
+    server.tool(
+      'publish_tilobox_listing',
+      'Re-run all evidence, source-overlap, corpus-duplication, repository, release, license, link, and technical-excerpt gates before publishing an existing draft.',
+      PublishListingSchema.shape,
+      async (params) =>
+        result(
+          await publishTiloBoxListingTool(
+            params as z.infer<typeof PublishListingSchema>
+          )
+        )
+    );
   if (allows('update_tilobox_listing'))
     server.tool(
       'update_tilobox_listing',
-      'Improve an existing draft listing by slug; publishing remains human-controlled.',
+      'Improve an existing draft listing by slug; call publish_tilobox_listing with fresh evidence for controlled publication.',
       UpdateListingSchema.shape,
       async (params) =>
         result(
@@ -160,10 +174,10 @@ export async function handleMcpRequest(request: Request) {
 
   console.info('MCP Route Hit', {
     method: request.method,
-    url: request.url,
+    path: new URL(request.url).pathname,
     origin,
-    headers: Object.fromEntries(request.headers.entries()),
-    body: bodyText,
+    hasAuthorization: Boolean(request.headers.get('authorization')),
+    contentLength: request.headers.get('content-length'),
   });
 
   if (!isAllowedOrigin(request)) {

@@ -1,53 +1,71 @@
 # Private Evidence Ledger
 
-Complete this structure before drafting. Keep it out of the public article unless
-the user explicitly requests the ledger.
+Build these notes before drafting, then translate verified entries into the live
+`evidenceManifest` object. Keep excerpts and the ledger out of public prose.
 
 ```md
 # Candidate
 
 - Name:
-- Canonical repository:
+- Canonical GitHub repository:
 - Official website/docs:
-- License source:
-- Archived: yes/no/uncertain
-- Stars and observed date:
-- Latest meaningful activity and observed date:
-- Existing-URL check result:
+- Archived: false/uncertain
+- Stars and access timestamp:
+- Latest commit and access timestamp:
+
+# Sources (3–10)
+
+| URL | Kind                                                             | Accessed at | Fetchable? |
+| --- | ---------------------------------------------------------------- | ----------- | ---------- |
+|     | repository/readme/documentation/license/release/security/website |             |            |
 
 # Reader task
 
 - Intended reader:
 - Input or starting state:
-- Action they need to complete:
+- Action:
 - Observable outcome:
 
-# Claims
+# Claims (5–40)
 
-| ID  | Atomic claim | Official source URL | Source location | Certain? |
-| --- | ------------ | ------------------- | --------------- | -------- |
-| C1  |              |                     |                 | yes/no   |
+| Exact claim used in article | Cited source URL | Exact supporting excerpt |
+| --------------------------- | ---------------- | ------------------------ |
+|                             |                  |                          |
 
-# Exact technical strings
+# Technical excerpts (1–12)
 
-- Command/config/API name:
-- Exact source URL and location:
-- Preserve exactly: yes/no
+| Exact fenced block | Official source URL | Source location |
+| ------------------ | ------------------- | --------------- |
+|                    |                     |                 |
 
-# Article-specific value
+# Repository evidence
 
-- Concepts unique to this project:
-- Supported constraints or limitations:
-- Supported comparison facts:
-- Details absent from existing TiloBox pages:
+- URL:
+- Stars:
+- Latest commit ISO datetime:
+- Archived: false
+
+# License evidence
+
+- Identifier:
+- Official source URL:
+
+# Release evidence
+
+- Status: verified/no-releases
+- Latest tag and published ISO datetime, when verified:
+- Official releases URL:
 
 # Exclusions
 
 - Uncertain claims omitted:
-- Claims available only from non-official sources:
-- Checks not run or evidence unavailable:
+- Checks unavailable:
 ```
 
-Split compound statements into atomic claims. “Supports X and Y on Z” is three
-claims when each part needs separate support. Record an access date for facts that
-can change, including stars, releases, compatibility, and project activity.
+Every evidence URL referenced by a claim, technical excerpt, repository, license, or
+release record must also appear in `sources`. Article claim text must match the
+manifest claim, the article must cite its source URL, and the supporting excerpt must
+exist in the server-fetched source.
+
+Do not submit an uncertain field as certain. If required evidence cannot be obtained,
+skip the candidate.

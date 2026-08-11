@@ -66,12 +66,6 @@ export default async function ToolDetailPage({
     name: tool.name,
     description: tool.metaDescription || tool.tagline,
     applicationCategory: tool.schemaCategory ?? 'DeveloperApplication',
-    operatingSystem: 'Windows, macOS, Linux, Web', // Can be refined later based on actual tool data
-    offers: {
-      '@type': 'Offer',
-      price: '0.00',
-      priceCurrency: 'USD',
-    },
     url: `https://www.tilobox.com/tools/${tool.slug}`,
     ...(tool.imageUrl ? { image: tool.imageUrl } : {}),
   };

@@ -79,11 +79,11 @@ Include only supported material:
 - a short, factual comparison only when evidence supports it; and
 - official source links.
 
-Meet the current MCP schema without padding. The server currently requires 2,500 to
-20,000 characters, six descriptive headings, setup language, a use-cases section,
-and a fenced example. Vary the organization and make every required section carry
-project-specific information. The live tool schema supersedes this paragraph if it
-changes.
+Meet the current MCP schema without padding. The server currently requires 2,000 to
+12,000 characters, at least three descriptive headings, official source citations,
+and a fenced technical example mapped to its official source. Vary the organization
+and make every section carry project-specific information. The live tool schema
+supersedes this paragraph if it changes.
 
 Avoid:
 
@@ -126,11 +126,16 @@ For an insert:
 
 - `created: true` counts as one success;
 - `created: false` means select a replacement;
+- `quality-gate-failed` means repair only the reported failed checks, once;
+- use `publicationMode: publish-if-passed` for controlled direct publication or
+  `draft` when the listing should remain reviewable;
 - retain the exact status returned by MCP; and
 - continue until the requested number succeeds or a real blocker remains.
 
-For an update, inspect status first. The current server permits content changes only
-to drafts and leaves publishing under review control. Never route around that rule.
+For an update, inspect status first. The server permits content changes only to
+drafts. After repairing a draft, call `publish_tilobox_listing` with fresh evidence;
+it publishes only when every server quality gate passes. Never route around a failed
+gate.
 
 ### 7. Report precisely
 

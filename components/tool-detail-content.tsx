@@ -16,6 +16,7 @@ import { TutorialContent } from '@/components/tutorial-content';
 import { Container } from '@/components/ui/container';
 
 import type { ListingData } from '@/lib/queries/listings';
+import { categorySlug } from '@/lib/taxonomy';
 
 export function ToolDetailContent({
   tool,
@@ -46,9 +47,14 @@ export function ToolDetailContent({
               />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="bg-primary/10 text-primary rounded-full px-3 py-1 text-xs font-bold">
-                    {tool.category}
-                  </span>
+                  {tool.category && (
+                    <Link
+                      href={`/category/${categorySlug(tool.category)}`}
+                      className="bg-primary/10 text-primary hover:bg-primary/15 rounded-full px-3 py-1 text-xs font-bold transition-colors"
+                    >
+                      {tool.category}
+                    </Link>
+                  )}
                   {tool.alternatives.map((alternative) => (
                     <Link
                       key={alternative.slug}
@@ -95,7 +101,18 @@ export function ToolDetailContent({
             <MetaItem
               icon={<Scale className="h-4 w-4" />}
               label="License"
-              value={tool.license ?? 'N/A'}
+              value={
+                tool.license ? (
+                  <Link
+                    href={`/license/${encodeURIComponent(tool.license)}`}
+                    className="hover:text-primary transition-colors"
+                  >
+                    {tool.license}
+                  </Link>
+                ) : (
+                  'N/A'
+                )
+              }
             />
             <MetaItem
               icon={<Star className="h-4 w-4" />}
@@ -198,7 +215,7 @@ function MetaItem({
 }: {
   icon: React.ReactNode;
   label: string;
-  value: string;
+  value: React.ReactNode;
 }) {
   return (
     <div className="bg-card min-w-0 p-4 sm:p-5">

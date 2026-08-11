@@ -1,35 +1,26 @@
 import { z } from 'zod';
 import { CATEGORY_DISPLAY_NAMES, CATEGORY_SLUGS } from '@/lib/taxonomy';
+import {
+  EvidenceManifestSchema,
+  PublicationModeSchema,
+} from './evidence-schemas';
 
-const tutorialDescription = `Fact-checked Markdown based on the project's official README and documentation. Include descriptive headings for overview, prerequisites, installation or setup, quick start, at least three practical use cases, troubleshooting, and official resources. Include at least one copy-ready fenced code example. Never invent commands, features, URLs, or requirements.`;
+const tutorialDescription = `Fact-checked Markdown synthesized from the submitted evidence manifest. Organize it around project-specific reader tasks instead of a reusable template. Include official source citations and at least one verified fenced technical example. Never invent commands, features, URLs, requirements, or experience.`;
 
 const TutorialMarkdownSchema = z
   .string()
   .min(
-    2500,
-    'Tutorial must contain at least 2,500 characters of useful content.'
+    2000,
+    'Tutorial must contain at least 2,000 characters of useful content.'
   )
-  .max(20000)
+  .max(12000)
   .describe(tutorialDescription)
   .superRefine((markdown, ctx) => {
     const headings = markdown.match(/^#{2,4}\s+.+$/gm) ?? [];
-    if (headings.length < 6) {
+    if (headings.length < 3) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Tutorial must contain at least six descriptive headings.',
-      });
-    }
-    if (!/use cases?/i.test(markdown)) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'Tutorial must include a practical use-cases section.',
-      });
-    }
-    if (!/(install|setup|deploy|getting started)/i.test(markdown)) {
-      ctx.addIssue({
-        code: 'custom',
-        message:
-          'Tutorial must include verified installation or setup guidance.',
+        message: 'Tutorial must contain at least three descriptive headings.',
       });
     }
     if ((markdown.match(/```/g) ?? []).length < 2) {
@@ -68,7 +59,6 @@ export const InsertListingSchema = z
     githubUrl: z
       .string()
       .url()
-      .optional()
       .describe(
         'Canonical GitHub repository URL, without .git or a trailing slash.'
       ),
@@ -89,8 +79,8 @@ export const InsertListingSchema = z
       .url()
       .regex(/\.(png|jpe?g|webp|svg|gif)$/i, 'Must be a valid image URL')
       .optional(),
-    owner: z.string().trim().min(1).optional(),
-    repo: z.string().trim().min(1).optional(),
+    owner: z.string().trim().min(1),
+    repo: z.string().trim().min(1),
     category: z
       .array(z.enum(CATEGORY_SLUGS))
       .min(1)
@@ -138,14 +128,47 @@ export const InsertListingSchema = z
         'Specific technologies, features, or deployment traits; no categories.'
       ),
     tutorialMarkdown: TutorialMarkdownSchema,
-    githubMetrics: GithubMetricsSchema.optional(),
+    githubMetrics: GithubMetricsSchema,
+    evidenceManifest: EvidenceManifestSchema.describe(
+      'Private claim-to-source ledger verified by the server and stored outside the public listing.'
+    ),
+    publicationMode: PublicationModeSchema.describe(
+      'Publish automatically only after every server quality gate passes, or retain a passed listing as draft.'
+    ),
   })
   .superRefine((data, ctx) => {
-    if (!data.githubUrl && !data.websiteUrl) {
+    let repositoryParts: string[] = [];
+    try {
+      const repositoryUrl = new URL(data.githubUrl);
+      repositoryParts = repositoryUrl.pathname
+        .replace(/^\//, '')
+        .replace(/\.git$/i, '')
+        .split('/');
+      if (
+        repositoryUrl.protocol !== 'https:' ||
+        repositoryUrl.hostname !== 'github.com' ||
+        repositoryParts.length !== 2 ||
+        data.githubUrl.endsWith('/') ||
+        data.githubUrl.endsWith('.git')
+      ) {
+        throw new Error('non-canonical');
+      }
+    } catch {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'At least one of githubUrl or websiteUrl must be provided.',
-        path: ['websiteUrl'],
+        code: 'custom',
+        message: 'githubUrl must be canonical https://github.com/owner/repo.',
+        path: ['githubUrl'],
+      });
+    }
+    if (
+      repositoryParts.length === 2 &&
+      (repositoryParts[0].toLowerCase() !== data.owner.toLowerCase() ||
+        repositoryParts[1].toLowerCase() !== data.repo.toLowerCase())
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'owner and repo must match githubUrl.',
+        path: ['owner'],
       });
     }
     if (data.websiteUrlStatus === 'provided' && !data.websiteUrl) {
@@ -187,6 +210,14 @@ export const UpdateListingSchema = z.object({
   tutorialMarkdown: TutorialMarkdownSchema.optional(),
   tags: z.array(z.string().trim().min(2).max(40)).min(2).max(6).optional(),
   alternatives: z.array(z.string().trim().min(2).max(80)).max(3).optional(),
+});
+
+export const PublishListingSchema = z.object({
+  slug: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9-]+$/),
+  evidenceManifest: EvidenceManifestSchema,
 });
 
 export const GetPendingSubmissionsSchema = z.object({

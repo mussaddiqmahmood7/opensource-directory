@@ -10,6 +10,7 @@ import { getBrowseStats } from '@/lib/queries/stats';
 import { BrowseFilters } from '@/components/browse-filters';
 import { FAQSection } from '@/components/sections/faq-section';
 import { getLicenseFaqs } from '@/lib/content/page-faqs';
+import { collectionRobots } from '@/lib/seo/collection-indexing';
 
 // Revalidate this page in the background every hour if no tag invalidation hits it
 export const revalidate = 3600;
@@ -28,10 +29,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { license: rawLicense } = await params;
   const licenseName = decodeURIComponent(rawLicense);
+  const stats = await getBrowseStats();
 
   const title = `Top ${licenseName} Open Source Tools`;
   const description = `Explore the best free and open-source tools released under the ${licenseName} license.`;
   const url = `https://www.tilobox.com/license/${rawLicense}`;
+  const count =
+    stats.licenses.find((item) => item.name === licenseName)?.count ?? 0;
 
   return {
     title,
@@ -45,6 +49,7 @@ export async function generateMetadata({
     alternates: {
       canonical: url,
     },
+    robots: collectionRobots(count),
   };
 }
 

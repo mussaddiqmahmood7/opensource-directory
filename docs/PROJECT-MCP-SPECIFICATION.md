@@ -4,106 +4,125 @@
 
 ## Endpoint and transport
 
-The MCP endpoint is `https://www.tilobox.com/api/mcp/tilobox-connect-v1` and uses stateless Streamable HTTP. Clients initialize and discover tools through standard JSON-RPC `initialize` and `tools/list` requests. The old generic `/api/mcp` URL is retired and returns `404`.
+The stateless Streamable HTTP endpoint is
+`https://www.tilobox.com/api/mcp/tilobox-connect-v1`. The old `/api/mcp` route
+returns `404`. Invalid browser origins receive `403`; protected calls without a
+valid bearer credential receive `401` and protected-resource discovery metadata.
 
-Requests with an invalid browser `Origin` receive `403`. Requests without a valid bearer credential receive `401` with a `WWW-Authenticate` link to protected-resource metadata.
+Request logs contain method, path, origin, content length, and whether authorization
+was present. They never contain bearer values, request bodies, evidence excerpts, or
+listing drafts.
 
 ## Authentication
 
-Discovery endpoints:
-
-- `/.well-known/oauth-protected-resource/api/mcp/tilobox-connect-v1`
-- `/.well-known/oauth-authorization-server`
-- `/.well-known/openid-configuration` (compatibility discovery)
-
-OAuth uses a pre-registered client, the canonical resource `https://www.tilobox.com/api/mcp/tilobox-connect-v1`, S256 PKCE, five-minute single-use authorization codes, one-hour opaque access tokens, and rotated 30-day refresh tokens stored as hashes in Redis. Redirect URIs must match the comma-separated exact `OAUTH_REDIRECT_URI` allowlist. The authorization endpoint requires an active TiloBox Supabase session; it redirects unauthenticated owners through `/login` before issuing a code. Clients should send the canonical `resource` parameter; Gemini Spark compatibility accepts an omitted resource and binds it to that endpoint, but rejects a different resource.
-
-OAuth supports `tilobox:read` and `tilobox:write`. Only Supabase user IDs in `MCP_OAUTH_WRITE_USER_IDS` can receive write scope; other signed-in users receive read scope. The configured `MCP_SECRET` remains a direct service bearer token for trusted server-to-server automation and has both scopes. Tokens in URL query strings are never accepted or logged.
+OAuth uses a pre-registered client, exact canonical resource, S256 PKCE, five-minute
+single-use authorization codes, one-hour opaque access tokens, and rotating 30-day
+refresh tokens stored as hashes in Redis. Only configured Supabase user IDs receive
+`tilobox:write`; other authenticated users receive `tilobox:read`. `MCP_SECRET` is a
+trusted service credential with both scopes.
 
 ## Agent research workflow
 
-An agent adding a listing must:
+1. Find a public, active GitHub repository with at least 100 stars.
+2. Call `check_urls_exist` before deep research.
+3. Read the repository, README, official documentation, license, and releases.
+4. Search TiloBox for related phrasing and tools.
+5. Build a private evidence manifest before drafting.
+6. Draft an independently organized, project-specific article from the notes.
+7. Call `insert_tilobox_listing` with `publish-if-passed` or `draft`.
+8. Repair only reported failed gates, at most once.
 
-1. Find the canonical repository or official product page.
-2. Call `check_urls_exist` before generating content.
-3. Read the official README, documentation, repository homepage metadata, and license source.
-4. Search TiloBox for duplicates and nearby tools.
-5. Verify the official website or explicitly report `websiteUrlStatus: not-available` after checking.
-6. Write a complete tutorial that passes the rubric below.
-7. Call `insert_tilobox_listing`; the result is always a draft.
-8. Leave publishing to an authenticated administrator.
+## Evidence manifest
+
+Every insertion and controlled draft publication carries:
+
+- Three to ten credential-free HTTPS sources with access timestamps no older than
+  seven days. Repository, license, and release kinds are mandatory.
+- Five to forty exact article claims. Each maps to a cited source URL and an exact
+  supporting source excerpt.
+- One to twelve technical excerpts. Every public fenced block must exactly match one
+  of them and exist in the referenced source.
+- Repository URL, star count, latest commit datetime, and `archived: false`.
+- License identifier and official license-file URL.
+- Latest release tag, timestamp, and URL, or verified evidence that no release exists.
+
+The manifest is private. It is stored in `listing_quality_reviews`, not rendered in
+the listing article or returned by public directory queries.
+
+## Server quality gate
+
+Before any insert or publish, the server independently:
+
+1. Rejects non-HTTPS, credential-bearing, local, private, or reserved source hosts.
+2. Validates every redirect and fetches bounded source responses with timeouts.
+3. Confirms evidence freshness and that every cited source is reachable.
+4. Checks inline claim citations, exact supporting excerpts, and at least 80% material-paragraph claim coverage.
+5. Checks every fenced technical block against an official source.
+6. Measures source-prose overlap and rejects excessive copied sequences.
+7. Compares the article with every existing TiloBox tutorial.
+8. Queries GitHub for repository identity, archive state, stars, latest commit,
+   license, and releases.
+9. Confirms payload metrics and license agree with the evidence.
+10. Creates a normalized content fingerprint and stores the passed report privately.
+
+A failure returns `success: false`, `reason: quality-gate-failed`, and structured
+checks. It creates no listing and never publishes a draft. AI-detector probability is
+not a gate. Redis permits one initial verification plus one repair per repository
+insert or draft publication in 24 hours; additional calls return
+`quality-retry-limit` before performing network checks.
 
 ## Listing content contract
 
-Required listing content includes:
+Required content includes canonical repository identity, official website status,
+one to three functional categories, two to six specific tags, zero to three genuine
+alternative products, verified GitHub metrics, verified license, and one tutorial
+between 2,000 and 12,000 characters.
 
-- Official name and lowercase hyphenated slug.
-- Specific 20–160 character tagline.
-- Factual 100–300 character two-sentence summary.
-- At least one canonical GitHub or website URL.
-- Verified website status.
-- One to three functional category slugs.
-- Two to six specific tags that are not category duplicates.
-- Zero to three established alternative products, stored as relationships.
-- Verified license identifier or exact license name.
-- One tutorial Markdown document between 2,500 and 20,000 characters.
+The tutorial needs at least three descriptive headings, official source citations,
+and one fenced technical example. It does not require a universal heading sequence,
+word target, or fixed set of use cases. Unsupported claims, invented experience,
+copied structure, invalid commands, and generic template reuse are prohibited.
 
-The tutorial must be based on official sources and include at least six descriptive headings covering:
+## Publication behavior
 
-- Overview and intended audience.
-- Prerequisites.
-- Installation, deployment, or setup.
-- Quick start.
-- At least three practical use cases.
-- Troubleshooting or limitations.
-- Official resources.
-- At least one copy-ready fenced code example.
+- `publicationMode: publish-if-passed` inserts as `published` only after every gate
+  passes in the same controlled workflow.
+- `publicationMode: draft` stores the passed listing as a draft.
+- `update_tilobox_listing` changes drafts but never publishes.
+- `publish_tilobox_listing` re-runs all gates using fresh evidence, stores the report,
+  and then publishes the draft.
+- Published content remains locked from MCP content updates.
 
-Invented commands, URLs, features, configuration, requirements, or licensing are prohibited.
+Insertion, taxonomy relationships, private quality review, and final status are
+written atomically. A concurrent duplicate is returned as `created: false`.
 
 ## Functional categories
 
-Accepted slugs:
+Accepted slugs are:
 
-`ai-ml`, `analytics`, `automation`, `communication`, `content-cms`, `databases`, `developer-tools`, `devops-infrastructure`, `design`, `education`, `finance`, `media`, `monitoring`, `productivity`, `security`, `other`.
-
-Categories describe purpose. License, language, framework, self-hosting, and deployment details belong in their dedicated field or tags.
+`ai-ml`, `analytics`, `automation`, `communication`, `content-cms`, `databases`,
+`developer-tools`, `devops-infrastructure`, `design`, `education`, `finance`,
+`media`, `monitoring`, `productivity`, `security`, `other`.
 
 ## Exposed tools
 
-### `check_urls_exist`
-
-Read-only bulk source-URL deduplication. Call before research-heavy generation.
-
-### `search_tilobox`
-
-Read-only published directory search by text, functional category, and tags.
-
-### `insert_tilobox_listing` (`tilobox:write`)
-
-Validates the full object schema, tutorial rubric, URL-status consistency, categories, and tags. The handler deduplicates by canonical `sourceUrl` and slug, writes core content plus taxonomy in one transaction, initializes optional GitHub metrics without a false trend spike, and always sets `status = draft` and `source = mcp`.
-
-### `update_tilobox_listing` (`tilobox:write`)
-
-Improves summary, tutorial, tags, or relational alternatives on a draft. Tutorial updates use the same quality rubric. Published listings are rejected so changes return to the human review workflow.
-
-### `update_stars_and_commit` (`tilobox:write`)
-
-Copies the current star count to the previous snapshot before writing verified stars and last-commit time.
-
-### `get_pending_submissions` (`tilobox:write`)
-
-Returns community submissions awaiting review.
-
-### `update_submission_status` (`tilobox:write`)
-
-Marks a processed submission approved or rejected.
+1. `check_urls_exist` — bulk canonical URL deduplication.
+2. `search_tilobox` — published listing search.
+3. `insert_tilobox_listing` — evidence-gated insert and optional publication.
+4. `update_tilobox_listing` — draft content repair.
+5. `publish_tilobox_listing` — evidence-gated draft publication.
+6. `update_stars_and_commit` — verified metric snapshot update.
+7. `get_pending_submissions` — community submission queue.
+8. `update_submission_status` — community submission resolution.
 
 ## Error behavior
 
-- `401` — missing or invalid bearer credential. Includes an RFC 9728 `resource_metadata` challenge.
+- `401` — missing or invalid bearer credential.
 - `403` — disallowed browser origin.
-- JSON-RPC invalid-params error — payload fails the complete Zod schema or tutorial rubric.
-- Tool result with `created: false` — canonical source or slug already exists.
-- Tool result with `reason: not-found` — update target does not exist.
-- `500` — unexpected receiver or database failure; secrets and request bodies are not logged.
+- Invalid params — payload fails the complete Zod contract.
+- `quality-gate-failed` — dynamic evidence or originality check failed.
+- `quality-retry-limit` — the initial attempt and one repair were already consumed.
+- `created: false` — source URL or slug already exists.
+- `not-found` — requested draft does not exist.
+- `published-content-locked` — an agent tried to rewrite published content.
+- `500` — unexpected receiver or database failure without secret/body logging.

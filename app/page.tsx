@@ -8,10 +8,15 @@ import { TopVisitedTableSection } from '@/components/sections/top-visited-table-
 import { ContactSection } from '@/components/sections/contact-section';
 import { FAQSection } from '@/components/sections/faq-section';
 import { getFaqsByPlacement } from '@/lib/queries/faqs';
+import type { Metadata } from 'next';
 
 // The directory homepage is shared by every visitor and changes only when
 // listings are curated, so serve it through ISR instead of querying on every hit.
 export const revalidate = 900;
+
+export const metadata: Metadata = {
+  alternates: { canonical: 'https://www.tilobox.com/' },
+};
 
 export default async function HomePage() {
   const homeFaqs = await getFaqsByPlacement('home');

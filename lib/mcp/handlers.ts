@@ -1,5 +1,6 @@
 export {
   insertTiloBoxListingTool,
+  publishTiloBoxListingTool,
   updateTiloBoxListingTool,
 } from './listing-write-handlers';
 export {
