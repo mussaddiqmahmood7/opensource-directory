@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { getBrowseStats, RankedListing } from '@/lib/queries/stats';
 import { Container } from '@/components/ui/container';
+import { MIN_INDEXABLE_COLLECTION_ITEMS } from '@/lib/seo/collection-indexing';
 
 type DirectoryItem = {
   href: string;
@@ -87,22 +88,34 @@ export async function CategoriesSection() {
   const { highlights } = stats;
 
   const categories = highlights.categories.map((category) => ({
-    href: `/category/${category.slug}`,
+    href:
+      category.count >= MIN_INDEXABLE_COLLECTION_ITEMS
+        ? `/category/${category.slug}`
+        : `/browse?categories=${encodeURIComponent(category.name)}`,
     title: category.name,
     count: category.count,
   }));
   const licenses = highlights.licenses.map((license) => ({
-    href: `/license/${encodeURIComponent(license.name)}`,
+    href:
+      license.count >= MIN_INDEXABLE_COLLECTION_ITEMS
+        ? `/license/${encodeURIComponent(license.name)}`
+        : `/browse?licenses=${encodeURIComponent(license.name)}`,
     title: license.name,
     count: license.count,
   }));
   const alternatives = highlights.alternatives.map((alternative) => ({
-    href: `/alternative/${alternative.slug}`,
+    href:
+      alternative.count >= MIN_INDEXABLE_COLLECTION_ITEMS
+        ? `/alternative/${alternative.slug}`
+        : `/browse?alternatives=${encodeURIComponent(alternative.slug)}`,
     title: alternative.name,
     count: alternative.count,
   }));
   const popularity = stats.stars.map((starGroup) => ({
-    href: `/popularity/${encodeURIComponent(starGroup.name)}`,
+    href:
+      starGroup.count >= MIN_INDEXABLE_COLLECTION_ITEMS
+        ? `/popularity/${encodeURIComponent(starGroup.name)}`
+        : `/browse?stars=${encodeURIComponent(starGroup.name)}`,
     title: starGroup.name,
     count: starGroup.count,
   }));

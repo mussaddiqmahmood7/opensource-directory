@@ -20,12 +20,12 @@ export async function generateMetadata({
   const title =
     tool.metaTitle ||
     (primaryAlternative
-      ? `${tool.name} — Free Open Source Alternative to ${primaryAlternative}`
-      : `${tool.name} — Free ${tool.category} Tool`);
+      ? `${tool.name} — Best Free & Open Source Alternative to ${primaryAlternative}`
+      : `${tool.name} — Best Free & Open Source ${tool.category} Tool`);
 
   const description =
     tool.metaDescription ||
-    `${tool.tagline}. Explore features, installation, and use cases on TiloBox.`;
+    `${tool.tagline}. Explore free self-hosted setup, features, and open-source alternatives on TiloBox.`;
 
   return {
     title,

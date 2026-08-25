@@ -51,10 +51,10 @@
 ### Collection Indexing Policy
 
 - **Path:** `lib/seo/collection-indexing.ts`
-- **Purpose:** Defines the shared minimum of three published tools for an indexable category, alternative, license, or popularity collection.
+- **Purpose:** Defines the shared minimum threshold of 10 published tools (`MIN_INDEXABLE_COLLECTION_ITEMS = 10`) required to create and index a standalone category, alternative, license, or popularity collection page.
 - **Uses:** Next.js Metadata type
-- **Used By:** Collection route metadata and `app/sitemap.ts`
-- **Notes:** Thin pages remain crawlable through `noindex,follow` but are excluded from the sitemap.
+- **Used By:** Collection route metadata, collection pages (`notFound` guard), `components/browse-filters.tsx`, `components/sections/categories-section.tsx`, and `app/sitemap.ts`
+- **Notes:** Thin collections (< 10 items) are excluded from static generation and sitemaps, and return 404 when directly requested, while navigation links gracefully route them to browse filters.
 
 ### components/tool-logo.tsx
 

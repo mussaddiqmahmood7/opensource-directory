@@ -25,9 +25,13 @@ export async function generateMetadata({
   const q = typeof params.q === 'string' ? params.q.trim().slice(0, 100) : '';
   const categories = ensureArray(params.categories);
 
-  let title = 'Browse Tools';
-  if (q) title = `Search: ${q}`;
-  else if (categories.length > 0) title = `${categories.join(', ')} Tools`;
+  let title = 'Browse Free & Open Source Tools Directory';
+  if (q) title = `Free & Open Source Tools matching "${q}"`;
+  else if (categories.length > 0)
+    title = `Best Free & Open Source ${categories.join(', ')} Tools`;
+
+  const description =
+    'Browse our curated directory of free and open-source software, self-hosted applications, and privacy-respecting alternatives to paid SaaS.';
 
   const licenses = ensureArray(params.licenses);
   const stars = ensureArray(params.stars);
@@ -41,6 +45,16 @@ export async function generateMetadata({
 
   return {
     title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: 'https://www.tilobox.com/browse',
+      siteName: 'TiloBox',
+    },
+    alternates: {
+      canonical: 'https://www.tilobox.com/browse',
+    },
     ...(hasFilters && { robots: { index: false, follow: true } }),
   };
 }

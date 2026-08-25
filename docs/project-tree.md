@@ -75,6 +75,7 @@ _(Note: AI will add paths to this map as files are created)._
 - `components/pagination-controls.tsx` — Standalone pagination controls for grid view
 - `components/view-toggle.tsx` — Toggle between grid and table views
 - `components/browse-filters.tsx` — URL-synced category, license, and popularity filters
+- `components/browse-filter-dropdowns.tsx` — Modular category, license, popularity, and alternative filter dropdowns
 
 ### 📂 components/layout/
 

@@ -10,16 +10,21 @@ import { getBrowseStats } from '@/lib/queries/stats';
 import { BrowseFilters } from '@/components/browse-filters';
 import { FAQSection } from '@/components/sections/faq-section';
 import { getLicenseFaqs } from '@/lib/content/page-faqs';
-import { collectionRobots } from '@/lib/seo/collection-indexing';
+import {
+  collectionRobots,
+  MIN_INDEXABLE_COLLECTION_ITEMS,
+} from '@/lib/seo/collection-indexing';
 
 // Revalidate this page in the background every hour if no tag invalidation hits it
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
   const stats = await getBrowseStats();
-  return stats.licenses.map((license) => ({
-    license: license.name,
-  }));
+  return stats.licenses
+    .filter((license) => license.count >= MIN_INDEXABLE_COLLECTION_ITEMS)
+    .map((license) => ({
+      license: license.name,
+    }));
 }
 
 export async function generateMetadata({
@@ -31,11 +36,19 @@ export async function generateMetadata({
   const licenseName = decodeURIComponent(rawLicense);
   const stats = await getBrowseStats();
 
-  const title = `Top ${licenseName} Open Source Tools`;
-  const description = `Explore the best free and open-source tools released under the ${licenseName} license.`;
-  const url = `https://www.tilobox.com/license/${rawLicense}`;
   const count =
     stats.licenses.find((item) => item.name === licenseName)?.count ?? 0;
+
+  if (count < MIN_INDEXABLE_COLLECTION_ITEMS) {
+    return {
+      title: 'License Not Found',
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = `Best Free & Open Source Tools under ${licenseName} License`;
+  const description = `Explore the best free and open-source developer software, self-hosted tools, and applications licensed under ${licenseName} on TiloBox.`;
+  const url = `https://www.tilobox.com/license/${rawLicense}`;
 
   return {
     title,
@@ -64,8 +77,9 @@ export default async function LicensePage({
   const licenseName = decodeURIComponent(rawLicense);
 
   const [stats, sp] = await Promise.all([getBrowseStats(), searchParams]);
+  const licenseEntry = stats.licenses.find((l) => l.name === licenseName);
 
-  if (!stats.licenses.find((l) => l.name === licenseName)) {
+  if (!licenseEntry || licenseEntry.count < MIN_INDEXABLE_COLLECTION_ITEMS) {
     notFound();
   }
 
@@ -73,7 +87,7 @@ export default async function LicensePage({
   const requestedPage = typeof sp.page === 'string' ? parseInt(sp.page, 10) : 1;
   const page =
     Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const sortBy = typeof sp.sort === 'string' ? sp.sort : 'createdAt';
+  const sortBy = typeof sp.sort === 'string' ? sp.sort : 'starsCount';
   const sortOrder = sp.order === 'asc' ? 'asc' : 'desc';
 
   const limit = 12;
@@ -99,13 +113,13 @@ export default async function LicensePage({
 
   const pageFaqs = getLicenseFaqs(licenseName);
 
-  const subtitle: React.ReactNode = `Explore the best free and open-source tools released under the ${licenseName} license.`;
+  const subtitle: React.ReactNode = `Explore the best free and open-source tools and software released under the ${licenseName} license.`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `Top ${licenseName} Tools`,
-    description: `A collection of the best free and open-source ${licenseName} tools.`,
+    name: `Best Free & Open Source ${licenseName} Tools`,
+    description: `A collection of the best free and open-source ${licenseName} tools and software.`,
     url: `https://www.tilobox.com/license/${rawLicense}`,
     numberOfItems: total,
     itemListElement: listings.map((tool, index) => ({
@@ -125,7 +139,8 @@ export default async function LicensePage({
         <div className="min-w-0">
           <div className="flex items-center gap-2 sm:gap-4">
             <h1 className="text-foreground text-[20px] leading-tight font-black tracking-tight whitespace-nowrap min-[360px]:text-[1.35rem] sm:text-4xl">
-              Top <span className="text-primary">{licenseName}</span> Tools
+              Best Free &amp; Open Source{' '}
+              <span className="text-primary">{licenseName}</span> Tools
             </h1>
             <span
               className="border-border bg-card text-muted-foreground hidden min-w-7 items-center justify-center rounded-sm border px-1.5 py-1 text-[0.65rem] font-bold min-[360px]:inline-flex sm:hidden"

@@ -3,9 +3,13 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BrowseStats } from '@/lib/queries/stats';
-import { MultiSelectDropdown } from '@/components/ui/multi-select-dropdown';
+import {
+  BrowseFilterDropdowns,
+  FilterType,
+} from '@/components/browse-filter-dropdowns';
 import { ViewToggle } from '@/components/view-toggle';
 import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { MIN_INDEXABLE_COLLECTION_ITEMS } from '@/lib/seo/collection-indexing';
 
 export function BrowseFilters({ stats }: { stats: BrowseStats }) {
   const router = useRouter();
@@ -37,9 +41,7 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
     };
   }, [mobileFiltersOpen]);
 
-  const getArrayParam = (key: string) => {
-    return searchParams.getAll(key);
-  };
+  const getArrayParam = (key: string) => searchParams.getAll(key);
 
   const pathCategorySlug = pathname.startsWith('/category/')
     ? pathname.replace('/category/', '')
@@ -48,10 +50,9 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
     ? stats.categories.find((c) => c.slug === pathCategorySlug)?.name
     : null;
 
-  const selectedCategoriesUrl = getArrayParam('categories');
   const selectedCategories = Array.from(
     new Set([
-      ...selectedCategoriesUrl,
+      ...getArrayParam('categories'),
       ...(pathCategoryName ? [pathCategoryName] : []),
     ])
   );
@@ -59,10 +60,9 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
   const pathAlternative = pathname.startsWith('/alternative/')
     ? pathname.replace('/alternative/', '')
     : null;
-  const selectedAlternativesUrl = getArrayParam('alternatives');
   const selectedAlternatives = Array.from(
     new Set([
-      ...selectedAlternativesUrl,
+      ...getArrayParam('alternatives'),
       ...(pathAlternative ? [pathAlternative] : []),
     ])
   );
@@ -70,17 +70,21 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
   const pathLicense = pathname.startsWith('/license/')
     ? decodeURIComponent(pathname.replace('/license/', ''))
     : null;
-  const selectedLicensesUrl = getArrayParam('licenses');
   const selectedLicenses = Array.from(
-    new Set([...selectedLicensesUrl, ...(pathLicense ? [pathLicense] : [])])
+    new Set([
+      ...getArrayParam('licenses'),
+      ...(pathLicense ? [pathLicense] : []),
+    ])
   );
 
   const pathPopularity = pathname.startsWith('/popularity/')
     ? decodeURIComponent(pathname.replace('/popularity/', ''))
     : null;
-  const selectedStarsUrl = getArrayParam('stars');
   const selectedStars = Array.from(
-    new Set([...selectedStarsUrl, ...(pathPopularity ? [pathPopularity] : [])])
+    new Set([
+      ...getArrayParam('stars'),
+      ...(pathPopularity ? [pathPopularity] : []),
+    ])
   );
 
   const handleNavigation = (
@@ -99,20 +103,32 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
 
     if (totalFilters === 1) {
       if (alts.length === 1) {
-        basePath = `/alternative/${alts[0]}`;
-        queryAlts = [];
+        const altCount =
+          stats.alternatives.find((a) => a.slug === alts[0])?.count ?? 0;
+        if (altCount >= MIN_INDEXABLE_COLLECTION_ITEMS) {
+          basePath = `/alternative/${alts[0]}`;
+          queryAlts = [];
+        }
       } else if (cats.length === 1) {
-        const catSlug = stats.categories.find((c) => c.name === cats[0])?.slug;
-        if (catSlug) {
-          basePath = `/category/${catSlug}`;
+        const cat = stats.categories.find((c) => c.name === cats[0]);
+        if (cat && cat.count >= MIN_INDEXABLE_COLLECTION_ITEMS) {
+          basePath = `/category/${cat.slug}`;
           queryCats = [];
         }
       } else if (lics.length === 1) {
-        basePath = `/license/${encodeURIComponent(lics[0])}`;
-        queryLics = [];
+        const licCount =
+          stats.licenses.find((l) => l.name === lics[0])?.count ?? 0;
+        if (licCount >= MIN_INDEXABLE_COLLECTION_ITEMS) {
+          basePath = `/license/${encodeURIComponent(lics[0])}`;
+          queryLics = [];
+        }
       } else if (strs.length === 1) {
-        basePath = `/popularity/${encodeURIComponent(strs[0])}`;
-        queryStrs = [];
+        const starCount =
+          stats.stars.find((s) => s.name === strs[0])?.count ?? 0;
+        if (starCount >= MIN_INDEXABLE_COLLECTION_ITEMS) {
+          basePath = `/popularity/${encodeURIComponent(strs[0])}`;
+          queryStrs = [];
+        }
       }
     }
 
@@ -133,7 +149,7 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
   };
 
   const handleToggle = (
-    type: 'categories' | 'alternatives' | 'licenses' | 'stars',
+    type: FilterType,
     value: string,
     isSelected: boolean
   ) => {
@@ -143,15 +159,10 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
       licenses: selectedLicenses,
       stars: selectedStars,
     };
+    lists[type] = isSelected
+      ? lists[type].filter((v) => v !== value)
+      : [...lists[type], value];
 
-    let newList = [...lists[type]];
-    if (isSelected) {
-      newList = newList.filter((v) => v !== value);
-    } else {
-      newList.push(value);
-    }
-
-    lists[type] = newList;
     handleNavigation(
       lists.categories,
       lists.alternatives,
@@ -160,9 +171,7 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
     );
   };
 
-  const handleClear = (
-    type: 'categories' | 'alternatives' | 'licenses' | 'stars'
-  ) => {
+  const handleClear = (type: FilterType) => {
     const lists = {
       categories: selectedCategories,
       alternatives: selectedAlternatives,
@@ -178,75 +187,12 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
     );
   };
 
-  const clearAllFilters = () => {
-    handleNavigation([], [], [], []);
-  };
-
   const activeFilterCount =
     selectedCategories.length +
     selectedLicenses.length +
     selectedStars.length +
     selectedAlternatives.length;
   const hasFilters = activeFilterCount > 0;
-
-  const renderFilterControls = (className: string) => (
-    <div className={className}>
-      {stats.alternatives && stats.alternatives.length > 0 && (
-        <MultiSelectDropdown
-          title="Alternatives"
-          options={stats.alternatives.map((alt) => ({
-            label: alt.name,
-            value: alt.slug,
-            count: alt.count,
-          }))}
-          selectedValues={selectedAlternatives}
-          onSelect={(value, isSelected) =>
-            handleToggle('alternatives', value, isSelected)
-          }
-          onClear={() => handleClear('alternatives')}
-        />
-      )}
-      <MultiSelectDropdown
-        title="Categories"
-        options={stats.categories.map((category) => ({
-          label: category.name,
-          value: category.name,
-          count: category.count,
-        }))}
-        selectedValues={selectedCategories}
-        onSelect={(value, isSelected) =>
-          handleToggle('categories', value, isSelected)
-        }
-        onClear={() => handleClear('categories')}
-      />
-      <MultiSelectDropdown
-        title="Licenses"
-        options={stats.licenses.map((license) => ({
-          label: license.name,
-          value: license.name,
-          count: license.count,
-        }))}
-        selectedValues={selectedLicenses}
-        onSelect={(value, isSelected) =>
-          handleToggle('licenses', value, isSelected)
-        }
-        onClear={() => handleClear('licenses')}
-      />
-      <MultiSelectDropdown
-        title="Popularity"
-        options={stats.stars.map((stars) => ({
-          label: stars.name,
-          value: stars.name,
-          count: stars.count,
-        }))}
-        selectedValues={selectedStars}
-        onSelect={(value, isSelected) =>
-          handleToggle('stars', value, isSelected)
-        }
-        onClear={() => handleClear('stars')}
-      />
-    </div>
-  );
 
   return (
     <>
@@ -281,7 +227,7 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
             </button>
             <button
               type="button"
-              onClick={clearAllFilters}
+              onClick={() => handleNavigation([], [], [], [])}
               disabled={!hasFilters}
               className="text-muted-foreground enabled:hover:bg-destructive/10 enabled:hover:text-destructive inline-flex h-9 items-center gap-1 rounded-sm px-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35"
               aria-label="Reset directory filters"
@@ -292,7 +238,16 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
           </div>
           {mobileFiltersOpen && (
             <div className="border-border bg-popover animate-in fade-in-0 slide-in-from-top-1 absolute top-[calc(100%+0.375rem)] left-0 z-50 w-full rounded-md border p-2 shadow-xl duration-150">
-              {renderFilterControls('grid gap-1.5')}
+              <BrowseFilterDropdowns
+                stats={stats}
+                selectedAlternatives={selectedAlternatives}
+                selectedCategories={selectedCategories}
+                selectedLicenses={selectedLicenses}
+                selectedStars={selectedStars}
+                onToggle={handleToggle}
+                onClear={handleClear}
+                className="grid gap-1.5"
+              />
             </div>
           )}
         </div>
@@ -307,12 +262,19 @@ export function BrowseFilters({ stats }: { stats: BrowseStats }) {
         <div className="text-muted-foreground flex items-center gap-2 text-sm font-semibold whitespace-nowrap">
           <SlidersHorizontal className="size-4" /> Filters
         </div>
-        {renderFilterControls(
-          'grid w-full flex-1 grid-cols-2 lg:grid-cols-4 gap-3 lg:max-w-4xl'
-        )}
+        <BrowseFilterDropdowns
+          stats={stats}
+          selectedAlternatives={selectedAlternatives}
+          selectedCategories={selectedCategories}
+          selectedLicenses={selectedLicenses}
+          selectedStars={selectedStars}
+          onToggle={handleToggle}
+          onClear={handleClear}
+          className="grid w-full flex-1 grid-cols-2 gap-3 lg:max-w-4xl lg:grid-cols-4"
+        />
         <button
           type="button"
-          onClick={clearAllFilters}
+          onClick={() => handleNavigation([], [], [], [])}
           disabled={!hasFilters}
           className="text-muted-foreground enabled:hover:bg-destructive/10 enabled:hover:text-destructive ml-auto flex h-9 items-center justify-center rounded-md px-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35"
         >

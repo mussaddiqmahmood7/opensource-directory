@@ -4,7 +4,6 @@ import { SearchBar } from '@/components/search-bar';
 import { ToolCard } from '@/components/tool-card';
 import {
   getListingsTableData,
-  getDistinctCategories,
   getCategoryBySlug,
 } from '@/lib/queries/listings';
 import { ListingsDataTable } from '@/components/listing-columns';
@@ -14,7 +13,10 @@ import { getBrowseStats } from '@/lib/queries/stats';
 import { BrowseFilters } from '@/components/browse-filters';
 import { FAQSection } from '@/components/sections/faq-section';
 import { getCategoryFaqs } from '@/lib/content/page-faqs';
-import { collectionRobots } from '@/lib/seo/collection-indexing';
+import {
+  collectionRobots,
+  MIN_INDEXABLE_COLLECTION_ITEMS,
+} from '@/lib/seo/collection-indexing';
 
 // Revalidate this page in the background every hour if no tag invalidation hits it
 export const revalidate = 3600;
@@ -25,10 +27,12 @@ const ensureArray = (val: string | string[] | undefined): string[] => {
 };
 
 export async function generateStaticParams() {
-  const categories = await getDistinctCategories();
-  return categories.map((cat) => ({
-    category: cat.slug,
-  }));
+  const stats = await getBrowseStats();
+  return stats.categories
+    .filter((cat) => cat.count >= MIN_INDEXABLE_COLLECTION_ITEMS)
+    .map((cat) => ({
+      category: cat.slug,
+    }));
 }
 
 export async function generateMetadata({
@@ -46,11 +50,24 @@ export async function generateMetadata({
     return { title: 'Category Not Found' };
   }
 
-  const title = `Top ${category.name} Tools`;
-  const description = `Explore the best free and open-source ${category.name} tools and alternatives.`;
-  const url = `https://www.tilobox.com/category/${categorySlug}`;
   const count =
     stats.categories.find((item) => item.slug === categorySlug)?.count ?? 0;
+
+  if (count < MIN_INDEXABLE_COLLECTION_ITEMS) {
+    return {
+      title: 'Category Not Found',
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const isToolsCategory = category.name.toLowerCase().endsWith('tools');
+  const categoryTitlePhrase = isToolsCategory
+    ? category.name
+    : `${category.name} Tools`;
+
+  const title = `Best Free & Open Source ${categoryTitlePhrase} & Software`;
+  const description = `Explore top-rated free and open-source ${category.name} tools, self-hosted applications, and developer utilities on TiloBox.`;
+  const url = `https://www.tilobox.com/category/${categorySlug}`;
 
   return {
     title,
@@ -76,9 +93,19 @@ export default async function CategoryPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { category: categorySlug } = await params;
-  const category = await getCategoryBySlug(categorySlug);
+  const [category, stats] = await Promise.all([
+    getCategoryBySlug(categorySlug),
+    getBrowseStats(),
+  ]);
 
   if (!category) {
+    notFound();
+  }
+
+  const count =
+    stats.categories.find((item) => item.slug === categorySlug)?.count ?? 0;
+
+  if (count < MIN_INDEXABLE_COLLECTION_ITEMS) {
     notFound();
   }
 
@@ -95,14 +122,13 @@ export default async function CategoryPage({
   const requestedPage = typeof sp.page === 'string' ? parseInt(sp.page, 10) : 1;
   const page =
     Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const sortBy = typeof sp.sort === 'string' ? sp.sort : 'visitCount';
+  const sortBy = typeof sp.sort === 'string' ? sp.sort : 'starsCount';
   const sortOrder = sp.order === 'asc' ? 'asc' : 'desc';
 
   const limit = 12;
   const offset = (Math.max(1, page) - 1) * limit;
 
-  const [stats, { data: listings, total }, categoryFaqs] = await Promise.all([
-    getBrowseStats(),
+  const [{ data: listings, total }, categoryFaqs] = await Promise.all([
     getListingsTableData({
       q,
       categories,
@@ -122,7 +148,7 @@ export default async function CategoryPage({
     notFound();
   }
 
-  let subtitle: React.ReactNode = `Explore the best free and open-source ${category.name} tools and alternatives.`;
+  let subtitle: React.ReactNode = `Explore the best free and open-source ${category.name} tools and software alternatives.`;
   if (q) {
     subtitle = (
       <>
@@ -148,8 +174,8 @@ export default async function CategoryPage({
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `Top ${category.name} Tools`,
-    description: `A collection of the best free and open-source ${category.name} tools.`,
+    name: `Best Free & Open Source ${category.name} Tools`,
+    description: `A curated collection of the best free, self-hosted, and open-source ${category.name} tools and software.`,
     url: `https://www.tilobox.com/category/${categorySlug}`,
     numberOfItems: total,
     itemListElement: listings.map((tool, index) => ({
@@ -163,13 +189,17 @@ export default async function CategoryPage({
     })),
   };
 
+  const isToolsCategory = category.name.toLowerCase().endsWith('tools');
+
   return (
     <Container className="py-6 sm:py-10">
       <div className="mb-5 grid grid-cols-[minmax(0,1fr)] gap-4 sm:mb-7 md:grid-cols-[1fr_minmax(20rem,28rem)] md:items-end md:gap-8">
         <div className="min-w-0">
           <div className="flex items-center gap-2 sm:gap-4">
             <h1 className="text-foreground text-[20px] leading-tight font-black tracking-tight whitespace-nowrap min-[360px]:text-[1.35rem] sm:text-4xl">
-              Top <span className="text-primary">{category.name}</span> Tools
+              Best Free &amp; Open Source{' '}
+              <span className="text-primary">{category.name}</span>
+              {!isToolsCategory && ' Tools'}
             </h1>
             <span
               className="border-border bg-card text-muted-foreground hidden min-w-7 items-center justify-center rounded-sm border px-1.5 py-1 text-[0.65rem] font-bold min-[360px]:inline-flex sm:hidden"

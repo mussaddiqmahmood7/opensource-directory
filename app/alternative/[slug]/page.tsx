@@ -4,7 +4,6 @@ import { SearchBar } from '@/components/search-bar';
 import { ToolCard } from '@/components/tool-card';
 import {
   getAlternativeBySlug,
-  getDistinctAlternatives,
   getListingsTableData,
 } from '@/lib/queries/listings';
 import { ListingsDataTable } from '@/components/listing-columns';
@@ -14,7 +13,10 @@ import { getBrowseStats } from '@/lib/queries/stats';
 import { BrowseFilters } from '@/components/browse-filters';
 import { FAQSection } from '@/components/sections/faq-section';
 import { getAlternativeFaqs } from '@/lib/content/page-faqs';
-import { collectionRobots } from '@/lib/seo/collection-indexing';
+import {
+  collectionRobots,
+  MIN_INDEXABLE_COLLECTION_ITEMS,
+} from '@/lib/seo/collection-indexing';
 
 // Revalidate this page in the background every hour if no tag invalidation hits it
 export const revalidate = 3600;
@@ -25,10 +27,12 @@ const ensureArray = (val: string | string[] | undefined): string[] => {
 };
 
 export async function generateStaticParams() {
-  const alternatives = await getDistinctAlternatives();
-  return alternatives.map((alt) => ({
-    slug: alt.slug,
-  }));
+  const stats = await getBrowseStats();
+  return stats.alternatives
+    .filter((alt) => alt.count >= MIN_INDEXABLE_COLLECTION_ITEMS)
+    .map((alt) => ({
+      slug: alt.slug,
+    }));
 }
 
 export async function generateMetadata({
@@ -44,11 +48,19 @@ export async function generateMetadata({
   if (!alternative) return {};
   const originalName = alternative.name;
 
-  const title = `Best Free & Open Source Alternatives to ${originalName}`;
-  const description = `Find the best free, self-hosted, and open-source alternatives to ${originalName}. Explore features, pricing, and comparisons on TiloBox.`;
-  const url = `https://www.tilobox.com/alternative/${slug}`;
   const count =
     stats.alternatives.find((item) => item.slug === slug)?.count ?? 0;
+
+  if (count < MIN_INDEXABLE_COLLECTION_ITEMS) {
+    return {
+      title: 'Alternative Not Found',
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = `Best Free & Open Source ${originalName} Alternatives`;
+  const description = `Looking for free, self-hosted, and open-source alternatives to ${originalName}? Explore verified open-source replacements, features, and GitHub repos on TiloBox.`;
+  const url = `https://www.tilobox.com/alternative/${slug}`;
 
   return {
     title,
@@ -74,9 +86,19 @@ export default async function AlternativePage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { slug } = await params;
-  const alternative = await getAlternativeBySlug(slug);
+  const [alternative, stats] = await Promise.all([
+    getAlternativeBySlug(slug),
+    getBrowseStats(),
+  ]);
 
   if (!alternative) {
+    notFound();
+  }
+
+  const count =
+    stats.alternatives.find((item) => item.slug === slug)?.count ?? 0;
+
+  if (count < MIN_INDEXABLE_COLLECTION_ITEMS) {
     notFound();
   }
   const originalName = alternative.name;
@@ -92,30 +114,27 @@ export default async function AlternativePage({
   const requestedPage = typeof sp.page === 'string' ? parseInt(sp.page, 10) : 1;
   const page =
     Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const sortBy = typeof sp.sort === 'string' ? sp.sort : 'createdAt';
+  const sortBy = typeof sp.sort === 'string' ? sp.sort : 'starsCount';
   const sortOrder = sp.order === 'asc' ? 'asc' : 'desc';
 
   const limit = 12;
   const offset = (Math.max(1, page) - 1) * limit;
 
-  const [stats, { data: listings, total }, alternativeFaqs] = await Promise.all(
-    [
-      getBrowseStats(),
-      getListingsTableData({
-        q,
-        categories,
-        licenses,
-        stars,
-        alternatives,
-        sortBy,
-        sortOrder,
-        limit,
-        offset,
-        alternativeSlug: slug,
-      }),
-      Promise.resolve(getAlternativeFaqs(originalName)),
-    ]
-  );
+  const [{ data: listings, total }, alternativeFaqs] = await Promise.all([
+    getListingsTableData({
+      q,
+      categories,
+      licenses,
+      stars,
+      alternatives,
+      sortBy,
+      sortOrder,
+      limit,
+      offset,
+      alternativeSlug: slug,
+    }),
+    Promise.resolve(getAlternativeFaqs(originalName)),
+  ]);
 
   const totalPages = Math.ceil(total / limit);
   if (page > totalPages && total > 0) {
@@ -148,8 +167,8 @@ export default async function AlternativePage({
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `Alternatives to ${originalName}`,
-    description: `A collection of free and open-source alternatives to ${originalName}.`,
+    name: `Best Free & Open Source Alternatives to ${originalName}`,
+    description: `A collection of free, self-hosted, and open-source alternatives to ${originalName}.`,
     url: `https://www.tilobox.com/alternative/${slug}`,
     numberOfItems: total,
     itemListElement: listings.map((tool, index) => ({
@@ -169,8 +188,8 @@ export default async function AlternativePage({
         <div className="min-w-0">
           <div className="flex items-center gap-2 sm:gap-4">
             <h1 className="text-foreground text-[20px] leading-tight font-black tracking-tight whitespace-nowrap min-[360px]:text-[1.35rem] sm:text-4xl">
-              Best <span className="text-primary">{originalName}</span>{' '}
-              Alternatives
+              Best Free &amp; Open Source Alternatives to{' '}
+              <span className="text-primary">{originalName}</span>
             </h1>
             <span
               className="border-border bg-card text-muted-foreground hidden min-w-7 items-center justify-center rounded-sm border px-1.5 py-1 text-[0.65rem] font-bold min-[360px]:inline-flex sm:hidden"

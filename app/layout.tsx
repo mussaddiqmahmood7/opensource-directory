@@ -14,20 +14,29 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: 'TiloBox — Discover Free & Open Source Tools',
+    default:
+      'TiloBox — Discover Best Free & Open Source Software & Alternatives',
     template: '%s | TiloBox',
   },
   description:
-    'Discover the best free, open-source alternatives to paid tools. Browse developer utilities, AI models, SaaS tools, and self-hosted software — all in one place.',
+    'Discover the best free, self-hosted, and open-source software alternatives to paid SaaS. Browse developer utilities, AI models, and open-source projects.',
+  keywords: [
+    'free open source software',
+    'open source alternatives',
+    'self hosted tools',
+    'free developer tools',
+    'open source directory',
+    'best free alternatives',
+  ],
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tilobox.com'
   ),
   openGraph: {
     type: 'website',
     siteName: 'TiloBox',
-    title: 'TiloBox — Discover Free & Open Source Tools',
+    title: 'TiloBox — Discover Best Free & Open Source Software & Alternatives',
     description:
-      'Discover the best free, open-source alternatives to paid tools.',
+      'Discover the best free, self-hosted, and open-source alternatives to paid SaaS.',
     url: process.env.NEXT_PUBLIC_SITE_URL || 'https://www.tilobox.com',
   },
   icons: {

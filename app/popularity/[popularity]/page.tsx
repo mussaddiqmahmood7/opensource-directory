@@ -10,16 +10,21 @@ import { getBrowseStats } from '@/lib/queries/stats';
 import { BrowseFilters } from '@/components/browse-filters';
 import { FAQSection } from '@/components/sections/faq-section';
 import { getPopularityFaqs } from '@/lib/content/page-faqs';
-import { collectionRobots } from '@/lib/seo/collection-indexing';
+import {
+  collectionRobots,
+  MIN_INDEXABLE_COLLECTION_ITEMS,
+} from '@/lib/seo/collection-indexing';
 
 // Revalidate this page in the background every hour if no tag invalidation hits it
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
   const stats = await getBrowseStats();
-  return stats.stars.map((starGroup) => ({
-    popularity: starGroup.name,
-  }));
+  return stats.stars
+    .filter((starGroup) => starGroup.count >= MIN_INDEXABLE_COLLECTION_ITEMS)
+    .map((starGroup) => ({
+      popularity: starGroup.name,
+    }));
 }
 
 export async function generateMetadata({
@@ -31,11 +36,19 @@ export async function generateMetadata({
   const popularityName = decodeURIComponent(rawPopularity);
   const stats = await getBrowseStats();
 
-  const title = `Top Tools with ${popularityName} Stars`;
-  const description = `Explore the best free and open-source tools with ${popularityName} GitHub stars.`;
-  const url = `https://www.tilobox.com/popularity/${rawPopularity}`;
   const count =
     stats.stars.find((item) => item.name === popularityName)?.count ?? 0;
+
+  if (count < MIN_INDEXABLE_COLLECTION_ITEMS) {
+    return {
+      title: 'Popularity Range Not Found',
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = `Top Free & Open Source Tools with ${popularityName} GitHub Stars`;
+  const description = `Browse top-rated free and open-source software projects with ${popularityName} GitHub stars on TiloBox. Discover verified developer tools and self-hosted apps.`;
+  const url = `https://www.tilobox.com/popularity/${rawPopularity}`;
 
   return {
     title,
@@ -64,8 +77,9 @@ export default async function PopularityPage({
   const popularityName = decodeURIComponent(rawPopularity);
 
   const [stats, sp] = await Promise.all([getBrowseStats(), searchParams]);
+  const starEntry = stats.stars.find((s) => s.name === popularityName);
 
-  if (!stats.stars.find((s) => s.name === popularityName)) {
+  if (!starEntry || starEntry.count < MIN_INDEXABLE_COLLECTION_ITEMS) {
     notFound();
   }
 
@@ -73,7 +87,7 @@ export default async function PopularityPage({
   const requestedPage = typeof sp.page === 'string' ? parseInt(sp.page, 10) : 1;
   const page =
     Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const sortBy = typeof sp.sort === 'string' ? sp.sort : 'createdAt';
+  const sortBy = typeof sp.sort === 'string' ? sp.sort : 'starsCount';
   const sortOrder = sp.order === 'asc' ? 'asc' : 'desc';
 
   const limit = 12;
@@ -99,12 +113,12 @@ export default async function PopularityPage({
 
   const pageFaqs = getPopularityFaqs(popularityName);
 
-  const subtitle: React.ReactNode = `Explore the best free and open-source tools with ${popularityName} GitHub stars.`;
+  const subtitle: React.ReactNode = `Explore the best free and open-source tools and software with ${popularityName} GitHub stars.`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: `Top Tools with ${popularityName} Stars`,
+    name: `Top Free & Open Source Tools with ${popularityName} Stars`,
     description: `A collection of the best free and open-source tools with ${popularityName} stars.`,
     url: `https://www.tilobox.com/popularity/${rawPopularity}`,
     numberOfItems: total,
@@ -125,7 +139,7 @@ export default async function PopularityPage({
         <div className="min-w-0">
           <div className="flex items-center gap-2 sm:gap-4">
             <h1 className="text-foreground text-[20px] leading-tight font-black tracking-tight whitespace-nowrap min-[360px]:text-[1.35rem] sm:text-4xl">
-              Top Tools with{' '}
+              Top Free &amp; Open Source Tools with{' '}
               <span className="text-primary">{popularityName}</span> Stars
             </h1>
             <span

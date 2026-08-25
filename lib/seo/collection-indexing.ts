@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-export const MIN_INDEXABLE_COLLECTION_ITEMS = 3;
+export const MIN_INDEXABLE_COLLECTION_ITEMS = 10;
 
 export function collectionRobots(count: number): Metadata['robots'] {
   return count >= MIN_INDEXABLE_COLLECTION_ITEMS
