@@ -83,6 +83,8 @@ export const listingPreviewColumns = {
   name: true,
   tagline: true,
   imageUrl: true,
+  githubUrl: true,
+  websiteUrl: true,
   license: true,
   starsCount: true,
   visitCount: true,

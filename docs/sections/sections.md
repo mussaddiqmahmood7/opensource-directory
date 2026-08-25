@@ -8,12 +8,20 @@
 - **Used By:** `app/page.tsx`
 - **Notes:** Theme-native grid/glow decoration and stacked mobile actions; search has a stable Suspense fallback.
 
+### TopTrendingTableSection
+
+- **Path:** `components/sections/top-trending-table-section.tsx`
+- **Purpose:** Displays the top 10 most trending listings in the information-dense directory table format on the homepage.
+- **Uses:** `lib/queries/trending.ts`, `components/listing-columns.tsx`, `components/ui/container.tsx`, `next/link`, `lucide-react`
+- **Used By:** `app/page.tsx`
+- **Notes:** Shows top 10 fastest-growing open-source listings with links and star counts.
+
 ### TopVisitedTableSection
 
 - **Path:** `components/sections/top-visited-table-section.tsx`
 - **Purpose:** Displays the most visited listings in the preferred information-dense table format.
 - **Uses:** `lib/queries/listings.ts`, `components/listing-columns.tsx`, `components/ui/container.tsx`
-- **Used By:** `app/page.tsx`
+- **Used By:** Previous versions of `app/page.tsx`
 - **Notes:** Shows at most five tools and remains visible with an honest collection-state message while verified visit totals are zero.
 
 ### CategoriesSection

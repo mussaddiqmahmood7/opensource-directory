@@ -4,7 +4,7 @@ import { FeaturedSection } from '@/components/sections/featured-section';
 import { SubmitCtaSection } from '@/components/sections/submit-cta-section';
 import { Suspense } from 'react';
 import { SectionSkeleton } from '@/components/ui/tool-card-skeleton';
-import { TopVisitedTableSection } from '@/components/sections/top-visited-table-section';
+import { TopTrendingTableSection } from '@/components/sections/top-trending-table-section';
 import { ContactSection } from '@/components/sections/contact-section';
 import { FAQSection } from '@/components/sections/faq-section';
 import { getFaqsByPlacement } from '@/lib/queries/faqs';
@@ -26,7 +26,7 @@ export default async function HomePage() {
       <HeroSection />
 
       <Suspense fallback={<SectionSkeleton type="table" />}>
-        <TopVisitedTableSection />
+        <TopTrendingTableSection />
       </Suspense>
 
       <Suspense fallback={<SectionSkeleton />}>

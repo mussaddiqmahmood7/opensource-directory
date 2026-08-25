@@ -144,6 +144,13 @@ export default async function BrowsePage({
     }
   }
 
+  const hasActiveFilters =
+    Boolean(q) ||
+    categories.length > 0 ||
+    licenses.length > 0 ||
+    stars.length > 0 ||
+    alternatives.length > 0;
+
   return (
     <Container className="py-6 sm:py-10">
       <div className="mb-5 grid grid-cols-[minmax(0,1fr)] gap-4 sm:mb-7 md:grid-cols-[1fr_minmax(20rem,28rem)] md:items-end md:gap-8">
@@ -152,19 +159,23 @@ export default async function BrowsePage({
             <h1 className="text-foreground text-[20px] leading-tight font-black tracking-tight whitespace-nowrap min-[360px]:text-[1.35rem] sm:text-4xl">
               Browse Directory
             </h1>
-            <span
-              className="border-border bg-card text-muted-foreground hidden min-w-7 items-center justify-center rounded-sm border px-1.5 py-1 text-[0.65rem] font-bold min-[360px]:inline-flex sm:hidden"
-              aria-label={`${total} ${total === 1 ? 'result' : 'results'}`}
-              title={`${total} ${total === 1 ? 'result' : 'results'}`}
-            >
-              {total}
-            </span>
+            {hasActiveFilters && (
+              <span
+                className="border-border bg-card text-muted-foreground hidden min-w-7 items-center justify-center rounded-sm border px-1.5 py-1 text-[0.65rem] font-bold min-[360px]:inline-flex sm:hidden"
+                aria-label={`${total} ${total === 1 ? 'result' : 'results'}`}
+                title={`${total} ${total === 1 ? 'result' : 'results'}`}
+              >
+                {total}
+              </span>
+            )}
           </div>
           <div className="mt-3 hidden flex-wrap items-center gap-3 sm:flex">
             <p className="text-muted-foreground">{subtitle}</p>
-            <span className="border-border bg-card text-muted-foreground rounded-full border px-2.5 py-1 text-xs font-bold">
-              {total} {total === 1 ? 'result' : 'results'}
-            </span>
+            {hasActiveFilters && (
+              <span className="border-border bg-card text-muted-foreground rounded-full border px-2.5 py-1 text-xs font-bold">
+                {total} {total === 1 ? 'result' : 'results'}
+              </span>
+            )}
           </div>
         </div>
         <div className="w-full">

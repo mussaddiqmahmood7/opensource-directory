@@ -119,9 +119,7 @@ export function DataTable<TData, TValue>({
                         compact &&
                           header.column.id === 'starsCount' &&
                           'min-w-20',
-                        compact &&
-                          header.column.id === 'visitCount' &&
-                          'min-w-20'
+                        compact && header.column.id === 'links' && 'min-w-26'
                       )}
                     >
                       {header.isPlaceholder

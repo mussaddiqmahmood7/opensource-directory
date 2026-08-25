@@ -90,6 +90,7 @@ _(Note: AI will add paths to this map as files are created)._
 - `components/sections/featured-section.tsx` — Featured tools
 - `components/sections/recent-section.tsx` — Recently added tools
 - `components/sections/top-visited-table-section.tsx` — Table view of top visited tools
+- `components/sections/top-trending-table-section.tsx` — Table view of top 10 trending tools
 - `components/sections/submit-cta-section.tsx` — CTA to submit tools
 - `components/sections/contact-section.tsx` — Homepage contact form and response states
 

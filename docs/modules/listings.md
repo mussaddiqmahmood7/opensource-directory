@@ -99,10 +99,10 @@
 ### components/listing-columns.tsx
 
 - **Path:** `components/listing-columns.tsx`
-- **Purpose:** Defines a dense six-column listing table, compact cell content, row navigation, and single-column sorting controls.
+- **Purpose:** Defines a dense six-column listing table (Name, Category, License, Alternatives To, Stars, Links), compact cell content, direct GitHub/Website icon links, row navigation, and single-column sorting controls.
 - **Uses:** `@tanstack/react-table`, `components/ui/data-table.tsx`, `components/ui/button.tsx`, `next/link`, `next/navigation`, `lucide-react`
-- **Used By:** `app/browse/page.tsx`, `components/sections/top-visited-table-section.tsx`, `app/admin/listings/admin-listing-columns.tsx`
-- **Notes:** All valuable columns remain available on phones through horizontal scrolling; inactive sorts show a bidirectional icon and only the active sort shows its direction.
+- **Used By:** `app/browse/page.tsx`, `components/sections/top-trending-table-section.tsx`, `components/sections/top-visited-table-section.tsx`, `app/admin/listings/admin-listing-columns.tsx`
+- **Notes:** All valuable columns remain available on phones through horizontal scrolling; inactive sorts show a bidirectional icon and only the active sort shows its direction; links open externally without triggering row navigation.
 
 ### app/admin/listings/admin-listing-columns.tsx
 
@@ -144,10 +144,18 @@
 - **Used By:** `app/page.tsx`
 - **Notes:** Returns no section for an empty result set and tightens card gaps on small screens.
 
+### components/sections/top-trending-table-section.tsx
+
+- **Path:** `components/sections/top-trending-table-section.tsx`
+- **Purpose:** Fetches and renders the top 10 trending public listings in the responsive directory table on the homepage.
+- **Uses:** `lib/queries/trending.ts`, `components/listing-columns.tsx`, `components/ui/container.tsx`, `next/link`, `lucide-react`
+- **Used By:** `app/page.tsx`
+- **Notes:** Shows top 10 fastest-growing open-source listings with links and star counts, and disables interactive sorting on the homepage summary view.
+
 ### components/sections/top-visited-table-section.tsx
 
 - **Path:** `components/sections/top-visited-table-section.tsx`
 - **Purpose:** Fetches and renders the most visited public listings in the responsive directory table.
 - **Uses:** `lib/queries/listings.ts`, `components/listing-columns.tsx`, `components/ui/container.tsx`, `next/link`, `lucide-react`
-- **Used By:** `app/page.tsx`
+- **Used By:** Previous versions of `app/page.tsx`
 - **Notes:** Remains visible before visit totals exist, explains collection status, shows at most five listings, and disables interactive sorting.
