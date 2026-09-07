@@ -1,3 +1,22 @@
+<p align="center">
+  <img src="public/banner.png" alt="TiloBox — Open-Source Discovery Engine & Directory" width="100%" style="border-radius: 12px; margin-bottom: 16px;" />
+</p>
+
+<p align="center">
+  <strong>The Open-Source Software Discovery & Directory Platform</strong><br />
+  Evidence-Gated Listings • MCP Streamable HTTP • Curated Setup Guides • Programmatic SEO
+</p>
+
+<p align="center">
+  <a href="https://nextjs.org"><img src="https://img.shields.io/badge/Next.js-16_App_Router-black?style=flat-square&logo=next.js" alt="Next.js 16" /></a>
+  <a href="https://supabase.com"><img src="https://img.shields.io/badge/Database-Supabase_PostgreSQL-3ECF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" /></a>
+  <a href="https://orm.drizzle.team"><img src="https://img.shields.io/badge/ORM-Drizzle-C5F74F?style=flat-square&logo=drizzle&logoColor=black" alt="Drizzle" /></a>
+  <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/Protocol-MCP_Streamable_HTTP-0ea5e9?style=flat-square" alt="MCP Protocol" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-gray.svg?style=flat-square" alt="MIT License" /></a>
+</p>
+
+---
+
 # TiloBox
 
 TiloBox is an open-source software directory and digital discovery platform. It aggregates open-source GitHub repositories, free SaaS tools, developer utilities, self-hosted software, AI models, and design resources into a single, fast, searchable web application.

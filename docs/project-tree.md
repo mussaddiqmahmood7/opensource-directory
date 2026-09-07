@@ -238,7 +238,12 @@ _(Note: AI will add paths to this map as files are created)._
 
 ## 📂 public/
 
-_(Static assets)_
+- `public/banner.png` — Master 16:9 minimalist brand banner (The Obsidian Squircle) for README and social media
+- `public/og-default.png` — Default OpenGraph metadata image for social previews and unfurls
+- `public/banner-wide.png` — Alternate split-layout brand banner with isometric cube and metadata pills
+- `public/banner-platform.png` — Alternate developer ecosystem banner with floating glassmorphic UI cards
+- `public/favicon.ico` — Favicon
+- `public/file.svg`, `public/globe.svg`, `public/next.svg`, `public/vercel.svg`, `public/window.svg` — Next.js starter static vectors
 
 ## 📄 Config Files
 
