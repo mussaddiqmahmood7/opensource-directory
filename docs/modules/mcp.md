@@ -3,10 +3,18 @@
 ### TiloBox SEO Curator Skill
 
 - **Path:** `.agents/skills/tilobox-seo-curator/SKILL.md`
-- **Purpose:** Gives Codex and Gemini one evidence-first workflow for researching, validating, inserting, auditing, and revising TiloBox listings.
-- **Uses:** `references/quality-policy.md`, `references/evidence-template.md`, `references/mcp-contract.md`, `scripts/validate_article.py`, TiloBox MCP tools
+- **Purpose:** Gives Codex, Antigravity, and Gemini one evidence-first workflow for researching, validating, inserting, auditing, and revising TiloBox listings according to the Pure Web Application Standard.
+- **Uses:** `references/inclusion-criteria.md`, `references/quality-policy.md`, `references/evidence-template.md`, `references/mcp-contract.md`, `scripts/validate_candidate.mjs`, `scripts/validate_article.py`, TiloBox MCP tools
 - **Used By:** Project agents handling TiloBox listing content through MCP
-- **Notes:** Plagiarism and factuality are hard gates; AI-detector and ranking scores are advisory and never promised.
+- **Notes:** Mandates the 13 defined categories and rejects libraries, CLI tools, desktop apps, devops infrastructure, and widgets.
+
+### TiloBox Candidate Preflight Validator
+
+- **Path:** `.agents/skills/tilobox-seo-curator/scripts/validate_candidate.mjs`
+- **Purpose:** Deterministically evaluates candidate repository metadata, topics, taglines, and descriptions to ensure they pass the Pure Web Application Standard and match allowed categories.
+- **Uses:** Node.js standard runtime
+- **Used By:** `.agents/skills/tilobox-seo-curator/SKILL.md`
+- **Notes:** Blocks libraries, SDKs, CLI tools, devops/service meshes, desktop apps, and static site compilers before deep research starts.
 
 ### TiloBox Curator Validation Script
 

@@ -19,7 +19,7 @@
 
 # TiloBox
 
-TiloBox is an open-source software directory and digital discovery platform. It aggregates open-source GitHub repositories, free SaaS tools, developer utilities, self-hosted software, AI models, and design resources into a single, fast, searchable web application.
+TiloBox is an open-source software directory and digital discovery platform. It aggregates turnkey web applications, open-source websites, CRM platforms, and self-hosted business software into a single, fast, searchable web application.
 
 ## Core Features
 

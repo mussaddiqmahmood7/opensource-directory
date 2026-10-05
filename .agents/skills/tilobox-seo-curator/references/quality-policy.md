@@ -10,6 +10,8 @@ make at writing time.
 
 A listing must not proceed when any applicable gate fails:
 
+- The candidate fails the Pure Web Application Standard (is a code library, CLI tool, desktop-only app, devops/service mesh, static compiler, or embed widget; see [inclusion-criteria.md](inclusion-criteria.md)).
+- The candidate does not strictly match one of the 13 defined website categories.
 - The canonical project URL is broken, private, archived, or already listed.
 - The license, project identity, or core function is uncertain.
 - A material claim lacks a supporting source.

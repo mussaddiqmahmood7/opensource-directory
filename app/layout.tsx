@@ -19,12 +19,12 @@ export const metadata: Metadata = {
     template: '%s | TiloBox',
   },
   description:
-    'Discover the best free, self-hosted, and open-source software alternatives to paid SaaS. Browse developer utilities, AI models, and open-source projects.',
+    'Discover the best free, self-hosted, and open-source alternatives to paid SaaS. Browse turnkey websites, CRM platforms, and open-source business software.',
   keywords: [
     'free open source software',
     'open source alternatives',
     'self hosted tools',
-    'free developer tools',
+    'free business software',
     'open source directory',
     'best free alternatives',
   ],

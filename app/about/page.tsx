@@ -41,20 +41,13 @@ export default function AboutPage() {
               A simpler way to discover useful software.
             </h1>
             <p className="text-muted-foreground mt-4 text-lg sm:text-xl">
-              TiloBox is a free-first directory designed for discovering
-              credible open-source software, free SaaS products, developer
-              utilities, self-hosted tools, and practical AI resources.
+              TiloBox is a free-first directory built to help you find credible open-source software, free SaaS products, and self-hosted business tools.
             </p>
           </div>
 
           <div className="text-muted-foreground space-y-6 p-8 text-base leading-8 sm:p-12 sm:text-lg">
             <p>
-              Finding genuinely useful software should not require searching
-              through endless repositories, overwhelming product lists, and
-              outdated articles. We built TiloBox to solve this exact discovery
-              problem. By bringing the most promising tools together into one
-              searchable place, developers, makers, designers, and teams can
-              spend far less time hunting and more time building.
+              Finding genuinely useful software shouldn't require digging through endless GitHub repositories, overwhelming product lists, or outdated blogs. We built TiloBox to solve this exact problem. By bringing the most promising tools together into one searchable place, business owners, founders, and non-technical teams can spend far less time hunting and more time actually working.
             </p>
             <p>
               Our deep philosophy is simple:{' '}

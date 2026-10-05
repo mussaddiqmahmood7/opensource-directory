@@ -4,7 +4,7 @@
 
 ## 1. Product Overview
 
-TiloBox is an open-source software directory and discovery platform for repositories, self-hosted applications, free tools, developer utilities, AI projects, and design resources.
+TiloBox is an open-source software directory and discovery platform built exclusively for turnkey web applications, self-hosted business software, and SaaS platforms.
 
 The platform uses an evidence-gated content workflow:
 
@@ -63,14 +63,13 @@ The tutorial remains one Markdown field per listing. It contains overview, prere
 
 ### Functional taxonomy
 
-Categories describe what a tool does. The controlled category slugs are:
+Categories describe the website or turnkey web application type. The controlled category slugs are:
 
-- `ai-ml`, `analytics`, `automation`, `communication`
-- `content-cms`, `databases`, `developer-tools`, `devops-infrastructure`
-- `design`, `education`, `finance`, `media`
-- `monitoring`, `productivity`, `security`, `other`
+- `taxi-logistics`, `healthcare-medical`, `salon-barber-booking`, `education-schools`
+- `restaurants-food`, `hotels-hospitality`, `gyms-fitness`, `ecommerce-storefronts`
+- `portfolios-personal`, `landing-pages`, `jobboards-realestate`, `business-saas`, `content-publishing`
 
-`categories` and `tags` are related through `listing_categories` and `listing_tags`. Categories are functional purposes; tags are technologies, features, and deployment traits. License remains its own listing facet. “Open Source” is not a functional category.
+`categories` and `tags` are related through `listing_categories` and `listing_tags`. Categories are website and industry purposes; tags are technologies, frameworks, features, and deployment traits. License remains its own listing facet. “Open Source” is not a functional category.
 
 Alternative targets are normalized through `alternatives` and `listing_alternatives`. A listing can point to zero to three established products, each with a stable slug used by `/alternative/[slug]` collections and search.
 

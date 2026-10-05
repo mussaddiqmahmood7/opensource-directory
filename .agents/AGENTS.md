@@ -32,12 +32,14 @@ No single file (code or markdown) should exceed **300 lines**. If a file grows b
 - Always use **Tailwind CSS**.
 - The theme of the whole website must be standardized (consistent heading sizes, weights, body text, sub-headings). Avoid complex, unnecessary Tailwind logic. Keep styling simple, robust, and completely consistent.
 
-## 6. TiloBox Listing Workflow
+## 6. TiloBox Listing Workflow (Pure Web Application Standard)
 
-For every task that discovers, researches, inserts, audits, revises, or prepares
-publication of a TiloBox listing through MCP, you MUST activate and read
-`.agents/skills/tilobox-seo-curator/SKILL.md` before research or writes. Its linked
-quality policy and MCP contract are authoritative for agent-created listings.
+For every task that discovers, researches, inserts, audits, revises, or prepares publication of a TiloBox listing through MCP, you MUST activate and read `.agents/skills/tilobox-seo-curator/SKILL.md` before research or writes.
+
+- **Mandatory Web Application Standard**: TiloBox is strictly a directory for pure open-source websites, turnkey web applications, and web SaaS platforms. You MUST strictly follow [inclusion-criteria.md](skills/tilobox-seo-curator/references/inclusion-criteria.md).
+- **Hard Disqualifications**: NEVER add developer libraries/SDKs, CLI tools, desktop-only apps, DevOps/cloud plumbing (e.g. service meshes, K8s, firewalls), static site compilers, or embed widgets.
+- **13 Controlled Categories**: Every listing must strictly map into one of the 13 defined categories. Never use loose substring matching.
+- Its linked quality policy and MCP contract are authoritative for all agent-created listings.
 
 > [!TIP]
 > If you are tasked with creating a new file or updating an existing one, use the `documentation_manager` skill to handle the documentation updates properly.

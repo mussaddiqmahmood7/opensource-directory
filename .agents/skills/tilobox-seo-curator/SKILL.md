@@ -23,8 +23,7 @@ experience, or optimizing for unreliable AI-detector scores.
 7. MCP responses are authoritative. Do not report `published` when the tool reports
    `draft`, and do not claim an update that the tool rejected.
 
-Read [quality-policy.md](references/quality-policy.md) before drafting. Read
-[mcp-contract.md](references/mcp-contract.md) before the first MCP write in a task.
+Read [inclusion-criteria.md](references/inclusion-criteria.md) to understand the strict Web Application Standard. Read [quality-policy.md](references/quality-policy.md) before drafting. Read [mcp-contract.md](references/mcp-contract.md) before the first MCP write in a task.
 
 ## Workflow
 
@@ -36,15 +35,16 @@ Read [quality-policy.md](references/quality-policy.md) before drafting. Read
 - Use only MCP tools exposed in the current session and allowed by the task.
 - Never write directly to the database as a substitute for an unavailable MCP action.
 
-### 2. Discover and deduplicate candidates
+### 2. Discover and deduplicate candidates (Pure Web Application Standard)
 
-For new listings, accept a candidate only when all applicable facts are verified:
+For new listings, accept a candidate ONLY when all applicable facts are verified:
 
-- it is a real, usable open-source product rather than a tutorial or toy;
-- its official repository is public and not archived;
-- it has a clear license and adequate first-party documentation;
+- **Target Audience (Less Technical Persons)**: It must be useful for a business owner or non-technical end-user (e.g., a taxi company, hospital, barber, school, or independent creator). If it is a tool exclusively for software developers or IT engineers, REJECT IT immediately.
+- **Browser-First Web Application**: It must have an interactive graphical web interface accessible via a browser or deployable web server. REJECT all libraries, SDKs, CLI tools, desktop apps, service meshes, static compilers, and embed widgets as detailed in [inclusion-criteria.md](references/inclusion-criteria.md).
+- **Exact Category Fit**: It must directly belong to one of the 13 defined categories (`taxi-logistics`, `healthcare-medical`, `salon-barber-booking`, `education-schools`, `restaurants-food`, `hotels-hospitality`, `gyms-fitness`, `ecommerce-storefronts`, `portfolios-personal`, `landing-pages`, `jobboards-realestate`, `business-saas`, `content-publishing`). Never use naive keyword matching (e.g. matching "enterprise" as ERP, "dispatch" as taxi, or "scheduling" as barber).
+- its official repository is public, OSI-licensed, and not archived;
 - it has at least 100 stars and meaningful activity within the last 12 months; and
-- it has enough project-specific material to support a useful listing.
+- it has enough project-specific material to support a useful, high-quality listing.
 
 Normalize repository URLs to `https://github.com/owner/repo`. Batch candidate URLs
 through `check_urls_exist` before deep research. Research only URLs returned as

@@ -232,9 +232,15 @@ _(Note: AI will add paths to this map as files are created)._
 
 - `docs/server/server-actions.md` — Server action documentation
 
-### 📂 docs/utilities/
+## 📂 .agents/
 
-- `docs/utilities/utilities.md` — Utility function documentation
+- `.agents/AGENTS.md` — Global workspace rules and Pure Web Application Standard
+- `.agents/skills/tilobox-seo-curator/SKILL.md` — Authoritative SEO curation skill
+- `.agents/skills/tilobox-seo-curator/references/inclusion-criteria.md` — Pure Web Application Standard and 13 categories
+- `.agents/skills/tilobox-seo-curator/references/quality-policy.md` — Quality gates and content policy
+- `.agents/skills/tilobox-seo-curator/references/mcp-contract.md` — MCP evidence manifest and publishing contract
+- `.agents/skills/tilobox-seo-curator/scripts/validate_candidate.mjs` — Candidate preflight qualification script
+- `.agents/skills/tilobox-seo-curator/scripts/validate_article.py` — Tutorial markdown preflight validation script
 
 ## 📂 public/
 

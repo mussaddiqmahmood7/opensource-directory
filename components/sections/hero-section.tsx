@@ -25,8 +25,7 @@ export function HeroSection() {
           <span className="text-primary block">Keep your freedom.</span>
         </h1>
         <p className="text-muted-foreground mx-auto mt-6 max-w-2xl text-base leading-7 text-pretty sm:text-xl sm:leading-8">
-          Discover carefully reviewed open-source projects, free SaaS products,
-          and AI tools—without digging through noisy lists or paid placements.
+          Discover carefully reviewed turnkey websites, open-source business software, and web SaaS products—without digging through noisy lists or paid placements.
         </p>
 
         <div className="mx-auto mt-9 max-w-2xl sm:mt-11">
