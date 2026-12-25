@@ -44,3 +44,6 @@ next-env.d.ts
 # temp scripts
 /temp_db_script
 
+
+# supabase cli
+supabase/.temp/
